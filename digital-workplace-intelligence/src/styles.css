@@ -6,6 +6,10 @@
   --ink: #17241E; --ink-2: #405249; --ink-3: #5F7168; --line: #DCE4DC;
   --accent: #08744A; --accent-ink: #FFFFFF; --accent-soft: #E8F3EC;
   --good: #08744A; --good-soft: #E7F3EB; --warn: #955B13; --warn-soft: #FBF1DE; --bad: #A83F42; --bad-soft: #FBEAEA;
+  --insight: var(--accent); --insight-soft: var(--accent-soft); --flow: var(--accent); --flow-soft: var(--accent-soft);
+  --constraint: var(--bad); --constraint-soft: var(--bad-soft); --group-bg: var(--good-soft); --group-ink: var(--good);
+  --path: var(--good); --path-soft: var(--good-soft); --source-bg: var(--good-soft); --source-ink: var(--good);
+  --person-bg: var(--good-soft); --person-ink: var(--good); --person-border: var(--good); --handoff: var(--good);
   --c1: #08744A; --c2: #406A76; --c3: #7B6A38; --c4: #687C68; --c5: #8A5C72; --c6: #52758C;
   --side-bg: #172820; --side-ink: #BED1C4; --side-strong: #FFFFFF; --side-line: #355044; --side-hover: #244234; --side-active: #286047;
   --body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -13,22 +17,30 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #101914; --surface: #18241D; --sunken: #203027;
-    --ink: #F0F5F0; --ink-2: #C4D2C6; --ink-3: #A5B9A9; --line: #3A5140;
-    --accent: #80D8A7; --accent-ink: #102218; --accent-soft: #244735;
-    --good: #80D8A7; --good-soft: #244735; --warn: #EDC27D; --warn-soft: #49391F; --bad: #F2A4A4; --bad-soft: #4D2C2C;
-    --c1: #80D8A7; --c2: #8BB7C3; --c3: #D0BC80; --c4: #A6C4A8; --c5: #C9A1B7; --c6: #9DBDD0;
-    --side-bg: #0C1710; --side-ink: #B4C9B8; --side-strong: #FFFFFF; --side-line: #304637; --side-hover: #1B3123; --side-active: #28543A;
+    --bg: #111722; --surface: #1B2533; --sunken: #242F40;
+    --ink: #F1F4FA; --ink-2: #CBD5E3; --ink-3: #A6B7CA; --line: #3C4A5E;
+    --accent: #9AB3FF; --accent-ink: #111D3D; --accent-soft: #283957;
+    --good: #87CFA4; --good-soft: #233C31; --warn: #F0BF78; --warn-soft: #493820; --bad: #F0A0A7; --bad-soft: #4B2D36;
+    --insight: #C4AEF2; --insight-soft: #352F4C; --flow: #80D1E3; --flow-soft: #213D4C;
+    --constraint: var(--warn); --constraint-soft: var(--warn-soft); --group-bg: var(--sunken); --group-ink: var(--ink-2);
+    --path: var(--accent); --path-soft: var(--accent-soft); --source-bg: var(--sunken); --source-ink: var(--ink-2);
+    --person-bg: var(--sunken); --person-ink: var(--ink-2); --person-border: var(--line); --handoff: var(--flow);
+    --c1: #9AB3FF; --c2: #80D1E3; --c3: #C4AEF2; --c4: #F0BF78; --c5: #A8B8CC; --c6: #A6BBED;
+    --side-bg: #101A29; --side-ink: #B7C7DB; --side-strong: #FFFFFF; --side-line: #324156; --side-hover: #1D2B3F; --side-active: #294574;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #101914; --surface: #18241D; --sunken: #203027;
-  --ink: #F0F5F0; --ink-2: #C4D2C6; --ink-3: #A5B9A9; --line: #3A5140;
-  --accent: #80D8A7; --accent-ink: #102218; --accent-soft: #244735;
-  --good: #80D8A7; --good-soft: #244735; --warn: #EDC27D; --warn-soft: #49391F; --bad: #F2A4A4; --bad-soft: #4D2C2C;
-  --c1: #80D8A7; --c2: #8BB7C3; --c3: #D0BC80; --c4: #A6C4A8; --c5: #C9A1B7; --c6: #9DBDD0;
-  --side-bg: #0C1710; --side-ink: #B4C9B8; --side-strong: #FFFFFF; --side-line: #304637; --side-hover: #1B3123; --side-active: #28543A;
+  --bg: #111722; --surface: #1B2533; --sunken: #242F40;
+  --ink: #F1F4FA; --ink-2: #CBD5E3; --ink-3: #A6B7CA; --line: #3C4A5E;
+  --accent: #9AB3FF; --accent-ink: #111D3D; --accent-soft: #283957;
+  --good: #87CFA4; --good-soft: #233C31; --warn: #F0BF78; --warn-soft: #493820; --bad: #F0A0A7; --bad-soft: #4B2D36;
+  --insight: #C4AEF2; --insight-soft: #352F4C; --flow: #80D1E3; --flow-soft: #213D4C;
+  --constraint: var(--warn); --constraint-soft: var(--warn-soft); --group-bg: var(--sunken); --group-ink: var(--ink-2);
+  --path: var(--accent); --path-soft: var(--accent-soft); --source-bg: var(--sunken); --source-ink: var(--ink-2);
+  --person-bg: var(--sunken); --person-ink: var(--ink-2); --person-border: var(--line); --handoff: var(--flow);
+  --c1: #9AB3FF; --c2: #80D1E3; --c3: #C4AEF2; --c4: #F0BF78; --c5: #A8B8CC; --c6: #A6BBED;
+  --side-bg: #101A29; --side-ink: #B7C7DB; --side-strong: #FFFFFF; --side-line: #324156; --side-hover: #1D2B3F; --side-active: #294574;
   color-scheme: dark;
 }
 
@@ -917,6 +929,22 @@ h3 { font-size: 14px; }
 .wtabs button { border-radius: 0; padding-inline: 13px; }
 .wtabs button[aria-selected="true"] { box-shadow: inset 0 -2px 0 var(--accent); color: var(--accent); }
 .tip-pop, .legend-b { box-shadow: 0 8px 24px rgba(0, 0, 0, .16); }
+/* Semantic color roles: blue selects and acts, violet explains, cyan connects,
+   amber needs attention, green confirms a positive result. Light aliases retain its palette. */
+.d-r { background: var(--insight-soft) !important; }
+.matrix .zone { fill: var(--insight-soft); }
+.matrix .zone-l { fill: var(--insight); }
+.cid, .lg-id b, .r-body h3 em { color: var(--insight); }
+.integration-icon.sample, .integration .st-chip.info { background: var(--flow-soft); color: var(--flow); }
+.integration-flow > svg, .handoff-chain .ico, .integration .link { color: var(--flow); }
+.st-chip.bad, .tip-b.sig.bad { background: var(--constraint-soft); color: var(--constraint); }
+.case-avatar.all { background: var(--group-bg); color: var(--group-ink); }
+.tag.src { background: var(--source-bg); color: var(--source-ink); border-color: var(--source-bg); }
+.facilitator-avatar { background: var(--person-bg); color: var(--person-ink); border-color: var(--person-border); }
+.planchip.day { background: var(--path-soft); color: var(--path); }
+.handoffs .fs-step { color: var(--handoff); }
+.moment.on { background: var(--path-soft); }
+.moment.on .lost i, .pips i.on { background: var(--path); }
 @media (max-width: 1350px) {
   .relationship-grid { grid-template-columns: minmax(0, 1fr); }
 }
