@@ -24,9 +24,9 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #111722; --surface: #1B2533; --sunken: #242F40;
-    --ink: #F1F4FA; --ink-2: #CBD5E3; --ink-3: #A6B7CA; --line: #3C4A5E;
-    --accent: #9FC5AB; --accent-ink: #17281E; --accent-soft: #202D40;
+    --bg: #151B18; --surface: #1E2621; --sunken: #29332C;
+    --ink: #F1F5F1; --ink-2: #CEDBD0; --ink-3: #AABEB0; --line: #425248;
+    --accent: #9FC5AB; --accent-ink: #17281E; --accent-soft: #25332B;
     --good: #87CFA4; --good-soft: #233C31; --warn: #F0BF78; --warn-soft: #493820; --bad: #F0A0A7; --bad-soft: #4B2D36;
     --insight: #C4AEF2; --insight-soft: var(--sunken); --flow: #80D1E3; --flow-soft: var(--sunken);
     --constraint: var(--warn); --constraint-soft: var(--warn-soft); --group-bg: var(--sunken); --group-ink: var(--ink-2);
@@ -36,18 +36,18 @@
     --marker-fill: var(--sunken); --marker-ink: var(--ink-2); --quiet-copy: var(--ink-2);
     --quiet-shadow: none; --hover-fill: var(--surface);
     --control-shadow: none;
-    --selection-fill: #22362E; --selection-border: var(--line); --selection-shadow: inset 2px 0 0 var(--accent);
+    --selection-fill: #2A3A30; --selection-border: var(--line); --selection-shadow: inset 2px 0 0 var(--accent);
     --meeting-selection-shadow: inset 2px 0 0 var(--accent);
     --theme-select-fill: var(--side-hover); --theme-select-ink: var(--side-strong);
-    --c1: #8898AC; --c2: #738A9D; --c3: #A4B1C0; --c4: #6B8194; --c5: #9AA9B8; --c6: #7F94A8;
-    --side-bg: #101A29; --side-ink: #B7C7DB; --side-strong: #FFFFFF; --side-line: #324156; --side-hover: #1D2B3F; --side-active: #1D302A;
+    --c1: #8A9F91; --c2: #778E7D; --c3: #A8B8AA; --c4: #708574; --c5: #9AAB9E; --c6: #829787;
+    --side-bg: #121C16; --side-ink: #BCD0BF; --side-strong: #FFFFFF; --side-line: #34483A; --side-hover: #233229; --side-active: #254030;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #111722; --surface: #1B2533; --sunken: #242F40;
-  --ink: #F1F4FA; --ink-2: #CBD5E3; --ink-3: #A6B7CA; --line: #3C4A5E;
-  --accent: #9FC5AB; --accent-ink: #17281E; --accent-soft: #202D40;
+  --bg: #151B18; --surface: #1E2621; --sunken: #29332C;
+  --ink: #F1F5F1; --ink-2: #CEDBD0; --ink-3: #AABEB0; --line: #425248;
+  --accent: #9FC5AB; --accent-ink: #17281E; --accent-soft: #25332B;
   --good: #87CFA4; --good-soft: #233C31; --warn: #F0BF78; --warn-soft: #493820; --bad: #F0A0A7; --bad-soft: #4B2D36;
   --insight: #C4AEF2; --insight-soft: var(--sunken); --flow: #80D1E3; --flow-soft: var(--sunken);
   --constraint: var(--warn); --constraint-soft: var(--warn-soft); --group-bg: var(--sunken); --group-ink: var(--ink-2);
@@ -57,11 +57,11 @@
   --marker-fill: var(--sunken); --marker-ink: var(--ink-2); --quiet-copy: var(--ink-2);
   --quiet-shadow: none; --hover-fill: var(--surface);
   --control-shadow: none;
-  --selection-fill: #22362E; --selection-border: var(--line); --selection-shadow: inset 2px 0 0 var(--accent);
+  --selection-fill: #2A3A30; --selection-border: var(--line); --selection-shadow: inset 2px 0 0 var(--accent);
   --meeting-selection-shadow: inset 2px 0 0 var(--accent);
   --theme-select-fill: var(--side-hover); --theme-select-ink: var(--side-strong);
-  --c1: #8898AC; --c2: #738A9D; --c3: #A4B1C0; --c4: #6B8194; --c5: #9AA9B8; --c6: #7F94A8;
-  --side-bg: #101A29; --side-ink: #B7C7DB; --side-strong: #FFFFFF; --side-line: #324156; --side-hover: #1D2B3F; --side-active: #1D302A;
+  --c1: #8A9F91; --c2: #778E7D; --c3: #A8B8AA; --c4: #708574; --c5: #9AAB9E; --c6: #829787;
+  --side-bg: #121C16; --side-ink: #BCD0BF; --side-strong: #FFFFFF; --side-line: #34483A; --side-hover: #233229; --side-active: #254030;
   color-scheme: dark;
 }
 
