@@ -1,9 +1,26 @@
-import React, { useMemo, useState } from "react";
-import { TEAM_LEAD_CASE_PLAN, TEAM_LEAD_SIGNALS } from "../data.js";
+import React, { useEffect, useMemo, useState } from "react";
+import { RELATIONSHIP_CONTEXT, TEAM_LEAD_CASE_PLAN, TEAM_LEAD_SIGNALS, TOOLS } from "../data.js";
 import { Arrow, Icon, Info, Label, PersonPortrait, Status, WsHead } from "../ui.jsx";
 
 const findMeeting = (id) => TEAM_LEAD_CASE_PLAN.calendar.flatMap((day) => day.meetings).find((meeting) => meeting.id === id);
 const LOAD_ATTENTION = 80;
+const kickoffRoom = TOOLS.rooms.list.find((room) => RELATIONSHIP_CONTEXT.nextMeeting.detail.includes(room.name));
+const kickoffAttendees = Number.parseInt(RELATIONSHIP_CONTEXT.meeting.participants, 10);
+const ENGAGEMENT_STAGES = [
+  {
+    id: "kickoff", label: "Kickoff", steps: [
+      { id: "signals", label: "Conversation signals", icon: "transcript", source: RELATIONSHIP_CONTEXT.meeting.source, output: `${RELATIONSHIP_CONTEXT.meeting.decisions}; ${RELATIONSHIP_CONTEXT.takeaways.length} follow-ups`, detail: "Sample transcript signals are read from the relationship fixture; no transcript service is queried." },
+      { id: "notes", label: "Notes + invite brief", icon: "check", source: "Meeting excerpt · Case plan", output: "Invite brief outline", detail: "The synthetic meeting excerpt and next case commitment shape a local brief outline." },
+      { id: "room", label: "Room readiness", icon: "seats", source: "Attendees · Room fixture", output: `${kickoffRoom.name}: ${kickoffRoom.seats >= kickoffAttendees ? "seats fit" : "seat check"}; mic ${kickoffRoom.checks.Microphone === "fail" ? "flagged" : "clear"}`, detail: `${RELATIONSHIP_CONTEXT.meeting.participants} are compared with ${kickoffRoom.name}'s sample seating and equipment checks. This is not a live booking or room check.` },
+      { id: "video", label: "Video option", icon: "screen", source: "Meeting fixture", output: "Zoom option proposed", detail: "The fixture names Zoom as an illustrative option. No link is created or assigned to a real meeting." },
+      { id: "invite", label: "Attendee invite", icon: "date", source: "Attendees · Case plan", output: `${kickoffAttendees}-person invite draft`, detail: "A local invite draft is staged for review. No recipient, calendar, or email service is contacted." },
+    ],
+  },
+  { id: "discovery", label: "Discovery" },
+  { id: "milestone", label: "Milestone review" },
+  { id: "readout", label: "Client readout" },
+  { id: "followup", label: "Follow-up" },
+];
 
 function LoadMeter({ name, load, context = "sample load" }) {
   const committed = Math.min(load, LOAD_ATTENTION);
@@ -26,6 +43,19 @@ export default function CasePlan({ ctx }) {
   const [automationStates, setAutomationStates] = useState({});
   const [automationActivity, setAutomationActivity] = useState("");
   const [scenarioLoads, setScenarioLoads] = useState({});
+  const [kickoffTick, setKickoffTick] = useState(null);
+  const [kickoffReviewOpen, setKickoffReviewOpen] = useState(false);
+  const kickoff = ENGAGEMENT_STAGES[0];
+  const kickoffComplete = kickoffTick === kickoff.steps.length;
+  const kickoffStaged = kickoffTick === null ? 0 : Math.min(kickoffTick, kickoff.steps.length);
+  useEffect(() => {
+    if (kickoffTick === null || kickoffComplete) return undefined;
+    const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 120 : 700;
+    const timer = window.setTimeout(() => setKickoffTick((current) => current + 1), delay);
+    return () => window.clearTimeout(timer);
+  }, [kickoffTick, kickoffComplete]);
+  const startKickoff = () => { setKickoffReviewOpen(false); setKickoffTick(0); };
+  const resetKickoff = () => { setKickoffReviewOpen(false); setKickoffTick(null); };
   const selectedMember = TEAM_LEAD_CASE_PLAN.members.find((item) => item.id === member);
   const proposedLoad = selectedMember ? scenarioLoads[selectedMember.id] ?? selectedMember.load : null;
   const memberByName = (name) => TEAM_LEAD_CASE_PLAN.members.find((item) => item.name === name);
@@ -171,6 +201,23 @@ export default function CasePlan({ ctx }) {
           </article>)}
         </div>
         {automationActivity && <p className="case-automation-activity" role="status" aria-live="polite">{automationActivity}</p>}
+      </section>
+
+      <section className="card case-journey" aria-label="Engagement journey automation">
+        <div className="sec-head"><h2>Engagement journey <Info label="Journey automation boundary">Only kickoff has a sample run. Every step uses synthetic fixtures and stages a local preview. No transcript, notes, room, conferencing, invite, email, or calendar provider is contacted; nothing is saved or sent.</Info></h2><Label>Review-only sample</Label></div>
+        <div className="case-journey-stages" aria-label="Engagement stages">{ENGAGEMENT_STAGES.map((stage) => <span key={stage.id} className={stage.id === kickoff.id ? "current" : "future"}>{stage.label}{stage.id !== kickoff.id && <small>Later</small>}</span>)}</div>
+        <div className="case-run-head"><div><span className="cap-l">Stage 1 · kickoff</span><b>Run recommended steps</b></div><div className="row"><button className={kickoffTick === null ? "btn small primary" : "btn small"} disabled={kickoffTick !== null && !kickoffComplete} onClick={startKickoff}>{kickoffComplete ? "Replay kickoff" : kickoffTick === null ? "Run kickoff steps" : "Running kickoff…"}</button><button className="link" disabled={kickoffTick === null} onClick={resetKickoff}>Reset run</button></div></div>
+        <div className="case-run-progress"><span>{kickoffStaged}/{kickoff.steps.length} staged locally</span><div role="progressbar" aria-label="Kickoff staging progress" aria-valuemin="0" aria-valuemax={kickoff.steps.length} aria-valuenow={kickoffStaged}>{kickoff.steps.map((step, index) => <i key={step.id} className={index < kickoffStaged ? "complete" : ""} />)}</div></div>
+        <div className="case-run-trace" role="list" aria-label="Kickoff step trace">{kickoff.steps.map((step, index) => {
+          const state = kickoffTick === null || index > kickoffTick ? "Pending" : kickoffTick === index ? "Running" : "Staged locally";
+          return <div className={`case-run-step ${state === "Running" ? "running" : state === "Staged locally" ? "staged" : "pending"}`} role="listitem" key={step.id}>
+            <span className="case-run-step-icon"><Icon k={state === "Staged locally" ? "done" : step.icon} size={16} /></span>
+            <span className="case-run-step-text"><b>{step.label}</b><small>{state}</small></span>
+            <Info label={`${step.label} sample source`}>{step.source}. {step.detail} Output: {step.output}.</Info>
+          </div>;
+        })}</div>
+        {kickoffComplete && <div className="case-run-gate" role="status"><span><Icon k="priority" size={15} /><b>Review required</b><small>{kickoff.steps.length} outputs staged in this page only</small></span><button className="btn small primary" onClick={() => setKickoffReviewOpen((open) => !open)} aria-expanded={kickoffReviewOpen}>{kickoffReviewOpen ? "Hide staged outputs" : "Review staged outputs"}</button></div>}
+        {kickoffReviewOpen && kickoffComplete && <div className="case-run-review" aria-label="Staged kickoff outputs"><span className="cap-l">Local preview · no outbound action</span><ul>{kickoff.steps.map((step) => <li key={step.id}><b>{step.label}</b><span>{step.output}</span></li>)}</ul><small>Review these sample outputs before any real invitation, room, or meeting workflow.</small></div>}
       </section>
 
       <section className="card case-members" aria-label="Associate case load">
