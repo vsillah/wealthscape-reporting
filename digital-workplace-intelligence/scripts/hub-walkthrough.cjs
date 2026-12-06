@@ -5,6 +5,7 @@
 // Screenshots go to ./walkthrough-shots (git-ignored) or $SHOTS.
 const { chromium } = require('playwright');
 const OUT = process.env.SHOTS || require('path').join(__dirname, '..', 'walkthrough-shots');
+const BASE = process.env.BASE_URL || 'http://localhost:4174';
 require('fs').mkdirSync(OUT, { recursive: true });
 (async () => { const b = await chromium.launch(); const errs = []; const out = []; let fails = 0;
   const ok = (cond, msg) => { out.push((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) fails++; };
@@ -19,14 +20,19 @@ require('fs').mkdirSync(OUT, { recursive: true });
     const chips = () => p.textContent('.top-ctx');
     const spine = () => p.$$eval('.sp', e => e.map(x => x.querySelector('b').textContent + ':' + x.querySelector('.st-chip').textContent).join(' | '));
 
-    await p.goto('http://localhost:4174/'); await p.waitForTimeout(400);
+    await p.goto(BASE + '/'); await p.waitForTimeout(400);
     ok((await p.$$eval('.integration', e => e.length)) === 4 && /Zoom/.test(await p.textContent('.integrations')), tag + ' hub shows the tool connection map');
     ok(/Project Meridian/.test(await p.textContent('.relationship')) && /Illustrative relationship/.test(await p.textContent('.relationship')), tag + ' hub shows relationship context with fixture provenance');
+    ok(/Transcript available/.test(await p.textContent('.meeting-dossier')) && /Amara Nwosu/.test(await p.textContent('.relationship')), tag + ' hub shows transcript and facilitator context');
+    ok(/Google Calendar/.test(await p.textContent('.integration:has-text("Calendars")')) && /Outlook/.test(await p.textContent('.integration:has-text("Calendars")')), tag + ' hub names multiple calendar providers');
     await p.click('.relationship >> text=Check readiness'); await p.waitForTimeout(120);
     ok((await p.textContent('.ws-head h1')) === 'Room readiness' && /Today/.test(await bar()), tag + ' relationship context opens the next-meeting readiness destination');
     await p.click('.daybar >> text=Today'); await p.waitForTimeout(120);
     await p.click('.relationship >> text=Open decision brief'); await p.waitForTimeout(120);
     ok((await p.textContent('.ws-head h1')) === 'Decision brief' && /Today/.test(await bar()), tag + ' relationship context opens the report handoff destination');
+    await p.click('.daybar >> text=Today'); await p.waitForTimeout(120);
+    await p.click('.transcript-preview .link'); await p.waitForTimeout(120);
+    ok((await p.textContent('.ws-head h1')) === 'Case handoff' && /Today/.test(await bar()), tag + ' transcript preview opens the handoff workspace');
     await p.click('.daybar >> text=Today'); await p.waitForTimeout(120);
     ok((await p.$$eval('.integration[open]', e => e.length)) === 0, tag + ' tool connections start collapsed');
     await p.click('.integration:has-text("Zoom") summary'); await p.waitForTimeout(80);
@@ -66,10 +72,11 @@ require('fs').mkdirSync(OUT, { recursive: true });
     ok(/Set up/.test(await nba()) && /Day 1\//.test(await chips()), `${tag} returned to hub, Plan done, next is Set up (${(await chips()).replace(/\s+/g,' ').slice(-40)})`);
     // 3 Set up -> Room readiness
     await p.click('.ck-next .btn'); await p.waitForTimeout(200);
-    ok((await p.$eval('.chip[aria-pressed="true"]', e => e.textContent)).startsWith('Boston 12A'), `${tag} room preset carried into the tool`);
+    ok((await p.$eval('.room-card[aria-pressed="true"]', e => e.textContent)).startsWith('Boston 12A'), `${tag} room preset carried into the tool`);
+    ok((await p.$$eval('.room-card img', e => e.length === 4 && e.every(x => x.complete && x.naturalWidth > 0))) && /Digital whiteboard/.test(await p.textContent('.room-detail')), `${tag} rooms show image-backed setup cards and selected equipment metadata`);
     ok(/Sample/.test(await p.textContent('.tool .feed summary')) && !!(await p.$('.tool .feed .fd-next')), `${tag} tool shows its data status, confidence and next step`);
     // error state first, then recover to the group's room
-    await p.click('.chip:has-text("Chicago 9A")'); await p.click('text=Run readiness check'); await p.waitForTimeout(2200);
+    await p.click('.room-card:has-text("Chicago 9A")'); await p.click('text=Run readiness check'); await p.waitForTimeout(2200);
     ok(!!(await p.$('.callout.bad')), `${tag} error state shown when a check returns no data`); if (w === 1280 && scheme === 'light') await shot('6-rooms-error');
     await p.click('text=Pick Boston 12A instead');
     await p.click('text=Run readiness check'); await p.waitForTimeout(150);
@@ -117,9 +124,9 @@ require('fs').mkdirSync(OUT, { recursive: true });
     await p.click('.feeds .feed:nth-child(1) summary'); await p.click('.feeds .feed:nth-child(1) .feed-b .btn'); await p.waitForTimeout(150); ok((await p.textContent('.ws-head h1')) === 'Sources' && (await p.$$eval('.ledger a[href^="http"]', e => e.length)) === 4, `${tag} sources reachable from the hub with 4 public links`);
     await ovf('sources');
     // other workspaces still reachable and carry the return bar
-    for (const v of ['brief','outcomes','scorecard','claims','questions','gates','waves']) { await p.goto('http://localhost:4174/#' + v); await p.waitForTimeout(120); if (!(await p.$('.daybar'))) ok(false, `${tag} ${v} has return bar`); await ovf(v); }
+    for (const v of ['brief','outcomes','scorecard','claims','questions','gates','waves']) { await p.goto(BASE + '/#' + v); await p.waitForTimeout(120); if (!(await p.$('.daybar'))) ok(false, `${tag} ${v} has return bar`); await ovf(v); }
     // keyboard
-    await p.goto('http://localhost:4174/'); await p.waitForTimeout(300);
+    await p.goto(BASE + '/'); await p.waitForTimeout(300);
     // icon system and tooltips
     const a11y = await p.evaluate(() => ({ unlabeled: [...document.querySelectorAll('.tip-b')].filter(e => !e.getAttribute('aria-label')).length, tips: document.querySelectorAll('.tip-b').length, loud: [...document.querySelectorAll('svg.ico')].filter(e => e.getAttribute('aria-hidden') !== 'true').length, bare: [...document.querySelectorAll('.st-chip')].filter(e => !e.textContent.trim()).length }));
     ok(a11y.tips > 10 && a11y.unlabeled === 0 && a11y.loud === 0 && a11y.bare === 0, `${tag} ${a11y.tips} tooltip triggers all have an aria-label; icons are hidden from assistive tech; no status is icon-only`);
@@ -155,7 +162,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
     const ctx = await b.newContext({ viewport: { width: 390, height: 900 }, colorScheme: scheme, hasTouch: true }); const p = await ctx.newPage();
     p.on('pageerror', e => errs.push(tag + ' ' + String(e)));
     const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate });
-    await p.goto('http://localhost:4174/'); await p.waitForTimeout(500);
+    await p.goto(BASE + '/'); await p.waitForTimeout(500);
     const sel = '.sp.next .tip-b'; const state = async () => p.$eval('[role=tooltip]', e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.width > 100; }).catch(() => null);
     await p.tap(sel); await p.waitForTimeout(600); ok((await state()) === true && (await p.getAttribute(sel, 'aria-expanded')) === 'true', `${tag} first tap opens the tooltip, it stays open and fits the viewport`);
     if (rate === 1) await p.screenshot({ path: `${OUT}/390${scheme[0]}-11-tooltip-tap.png` });

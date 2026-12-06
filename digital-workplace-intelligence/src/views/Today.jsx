@@ -3,7 +3,7 @@ import { GROUPS, SERVED_BAR, INTEGRATIONS, RELATIONSHIP_CONTEXT } from "../data.
 import { CLAIMS, QUESTIONS, VIEW_LABEL } from "../evidence.js";
 import { dayStatus, FEEDS, WHEN_TEXT } from "../journey.js";
 import { byN, cap, needsMet, waveOrder, sequenceFor, NONE, pct } from "../model.js";
-import { WsHead, Status, Label, Arrow, Id, Meter, Icon, Info, Sig, Mins, More, Conf } from "../ui.jsx";
+import { WsHead, Status, Label, Arrow, Id, Meter, Icon, Info, Sig, Mins, More, Conf, ProviderMark } from "../ui.jsx";
 
 const STATE = { done: "Done", next: "Next", open: "Open", off: "Not on path", waiting: "Waiting" };
 const verb = (s) => (s.view === "today" ? "Close out" : s.done ? "Reopen" : "Open");
@@ -196,7 +196,10 @@ export default function Today({ ctx }) {
         </div>
         <div className="relationship-grid">
           <div className="relationship-thread">
-            <div className="relationship-account"><span className="integration-icon sample"><Icon k="scope" size={15} /></span><div><b>{RELATIONSHIP_CONTEXT.account}</b><small>Selected case workspace · sample context</small></div></div>
+            <div className="relationship-profile">
+              <div className="client-profile"><span className="client-mark">{RELATIONSHIP_CONTEXT.accountMark}</span><div><b>{RELATIONSHIP_CONTEXT.account}</b><small>{RELATIONSHIP_CONTEXT.accountDetail}</small></div></div>
+              <div className="facilitator-profile"><span className="facilitator-avatar">{RELATIONSHIP_CONTEXT.facilitator.initials}</span><div><span className="cap-l"><Icon k="facilitator" size={12} />Facilitator</span><b>{RELATIONSHIP_CONTEXT.facilitator.name}</b><small>{RELATIONSHIP_CONTEXT.facilitator.role}</small></div></div>
+            </div>
             <div className="relationship-row">
               <span className="cap-l"><Icon k="date" size={12} />Last contact</span>
               <div><b>{RELATIONSHIP_CONTEXT.lastContact.date} · {RELATIONSHIP_CONTEXT.lastContact.channel}</b><small>{RELATIONSHIP_CONTEXT.lastContact.detail} · {RELATIONSHIP_CONTEXT.lastContact.source}</small></div>
@@ -223,6 +226,21 @@ export default function Today({ ctx }) {
             </div>
           </div>
         </div>
+        <div className="meeting-dossier" aria-label="Meeting transcript and context">
+          <div className="meeting-dossier-head"><div><span className="cap-l"><Icon k="transcript" size={12} />Meeting record</span><h3>{RELATIONSHIP_CONTEXT.meeting.title}</h3></div><Label>Sample transcript</Label></div>
+          <div className="meeting-dossier-grid">
+            <div className="transcript-preview">
+              <div className="transcript-meta"><b>{RELATIONSHIP_CONTEXT.meeting.transcript}</b><span className="muted num">{RELATIONSHIP_CONTEXT.meeting.duration} · {RELATIONSHIP_CONTEXT.meeting.participants}</span></div>
+              <p>“{RELATIONSHIP_CONTEXT.meeting.excerpt}”</p>
+              <div className="row"><span className="muted"><Icon k="sample" size={12} /> {RELATIONSHIP_CONTEXT.meeting.source}</span><button className="link" onClick={() => go(RELATIONSHIP_CONTEXT.lastContact.view, { back: "today" })}>Open transcript <Arrow /></button></div>
+            </div>
+            <div className="meeting-facts">
+              <div><span className="cap-l"><Icon k="date" size={12} />Recorded</span><b>{RELATIONSHIP_CONTEXT.meeting.date}</b></div>
+              <div><span className="cap-l"><Icon k="handoff" size={12} />Captured</span><b>{RELATIONSHIP_CONTEXT.meeting.decisions}</b></div>
+              <div><span className="cap-l"><Icon k="do" size={12} />Next use</span><b>Decision brief and Thursday follow-up</b></div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section className="card integrations" aria-label="Tool connections">
@@ -235,7 +253,7 @@ export default function Today({ ctx }) {
             <details className="integration" key={x.id}>
               <summary>
                 <span className={"integration-icon " + (x.status === "sample" ? "sample" : "")}><Icon k={x.icon} size={15} /></span>
-                <span className="integration-title"><b>{x.name}</b><small>{x.role}</small></span>
+                <span className="integration-title"><b>{x.name}</b><small>{x.role}</small>{x.providers && <span className="provider-mini" aria-label="Available calendar providers">{x.providers.map((provider) => <ProviderMark key={provider.id} mark={provider.mark} tone={provider.tone} label={provider.name} />)}</span>}</span>
                 <Status sem={x.status}>{x.statusLabel}</Status>
               </summary>
               <div className="integration-body">
@@ -244,6 +262,9 @@ export default function Today({ ctx }) {
                   <Arrow />
                   <div><span className="cap-l"><Icon k="scope" size={12} />Appears in</span><b>{x.lands}</b></div>
                 </div>
+                {x.providers && <div className="provider-grid" aria-label="Calendar providers">
+                  {x.providers.map((provider) => <div className="provider" key={provider.id}><ProviderMark mark={provider.mark} tone={provider.tone} label={provider.name} /><div><b>{provider.name}</b><small>Illustrative connector</small></div><Status sem="sample">Sample</Status></div>)}
+                </div>}
                 <div className="integration-meta">
                   <p><span className="cap-l"><Icon k="blocked" size={12} />Access</span>{x.access}</p>
                   <p><span className="cap-l"><Icon k="waiting" size={12} />Refresh</span>{x.refresh}</p>

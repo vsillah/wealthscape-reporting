@@ -175,6 +175,13 @@ export const CAPABILITIES = [
 
 // Illustrative connector map for the hub. These are not live integrations or BCG
 // telemetry; each row shows the shape of a future permissioned data flow.
+export const CALENDAR_PROVIDERS = [
+  { id: "google-calendar", name: "Google Calendar", mark: "G", tone: "google", status: "sample" },
+  { id: "outlook", name: "Outlook", mark: "O", tone: "outlook", status: "sample" },
+  { id: "apple-calendar", name: "Apple Calendar", mark: "A", tone: "apple", status: "sample" },
+  { id: "zoom-scheduler", name: "Zoom Scheduler", mark: "Z", tone: "zoom", status: "sample" },
+];
+
 export const INTEGRATIONS = [
   {
     id: "email",
@@ -206,16 +213,17 @@ export const INTEGRATIONS = [
   },
   {
     id: "calendar",
-    name: "Calendar",
+    name: "Calendars",
     role: "Schedule context",
     icon: "date",
     status: "off",
-    statusLabel: "Not connected",
+    statusLabel: "Provider-ready",
     collects: "Event time, attendees, room and meeting type",
     lands: "Day spine and Room readiness",
     access: "Read-only event and room metadata",
     refresh: "On schedule change",
-    next: "Choose a calendar provider to continue",
+    next: "Choose a calendar provider in a live build",
+    providers: CALENDAR_PROVIDERS,
     view: "rooms",
   },
   {
@@ -239,14 +247,31 @@ export const INTEGRATIONS = [
 // to a client mailbox, meeting system, or case workspace.
 export const RELATIONSHIP_CONTEXT = {
   account: "Project Meridian",
+  accountDetail: "Consumer strategy case · illustrative client context",
+  accountMark: "PM",
   status: "sample",
   statusLabel: "Illustrative relationship",
+  facilitator: {
+    name: "Amara Nwosu",
+    role: "BCG project leader · sample facilitator",
+    initials: "AN",
+  },
   lastContact: {
     date: "Yesterday · 16:30",
     channel: "Zoom steering sync",
     detail: "4 participants · transcript available",
     source: "Meeting transcript fixture",
     view: "handoff",
+  },
+  meeting: {
+    title: "Options review · steering sync",
+    date: "Yesterday · 16:30",
+    duration: "42 min",
+    participants: "4 participants",
+    transcript: "Transcript available",
+    excerpt: "The team aligned on two options and asked for one clearer downside case before Thursday.",
+    decisions: "2 decisions captured",
+    source: "Synthetic Zoom transcript",
   },
   takeaways: [
     "Confirm the options-page decision before Thursday.",
@@ -316,11 +341,11 @@ export const TOOLS = {
   },
   rooms: {
     list: [
-      { id: "bos", name: "Boston 12A", seats: 14, alt: "Boston 12C", checks: { Display: "ok", Camera: "ok", Microphone: "fail", Network: "ok", "Remote view": "warn" }, note: "Room microphone is not responding. Remote participants would not hear the room." },
-      { id: "lon", name: "London 4C", seats: 10, alt: "London 4D", checks: { Display: "ok", Camera: "ok", Microphone: "ok", Network: "ok", "Remote view": "ok" }, note: "" },
-      { id: "atl", name: "Atlanta 7B", seats: 20, alt: "Atlanta 7D", checks: { Display: "fail", Camera: "ok", Microphone: "ok", Network: "warn", "Remote view": "ok" }, note: "Display will not pair, and the room network is running slow." },
+      { id: "bos", name: "Boston 12A", seats: 14, alt: "Boston 12C", image: "/assets/rooms/boston-12a.webp", setup: ["Video wall", "Digital whiteboard", "Ceiling mic"], checks: { Display: "ok", Camera: "ok", Microphone: "fail", Network: "ok", "Remote view": "warn" }, note: "Room microphone is not responding. Remote participants would not hear the room." },
+      { id: "lon", name: "London 4C", seats: 10, alt: "London 4D", image: "/assets/rooms/london-4c.webp", setup: ["Dual displays", "Digital whiteboard", "Glass wall"], checks: { Display: "ok", Camera: "ok", Microphone: "ok", Network: "ok", "Remote view": "ok" }, note: "" },
+      { id: "atl", name: "Atlanta 7B", seats: 20, alt: "Atlanta 7D", image: "/assets/rooms/atlanta-7b.webp", setup: ["Workshop display", "Wall whiteboard", "Ceiling audio"], checks: { Display: "fail", Camera: "ok", Microphone: "ok", Network: "warn", "Remote view": "ok" }, note: "Display will not pair, and the room network is running slow." },
       // Error state: the check returns no data for this room.
-      { id: "chi", name: "Chicago 9A", seats: 12, alt: "Chicago 9C", error: true, checks: { Display: "ok", Camera: "ok", Microphone: "ok", Network: "ok", "Remote view": "ok" }, note: "" },
+      { id: "chi", name: "Chicago 9A", seats: 12, alt: "Chicago 9C", image: "/assets/rooms/chicago-9a.webp", setup: ["Wall display", "Digital whiteboard", "Table mic"], error: true, checks: { Display: "ok", Camera: "ok", Microphone: "ok", Network: "ok", "Remote view": "ok" }, note: "" },
     ],
     baseline: { delayMin: 12 },
   },

@@ -187,9 +187,15 @@ function Rooms({ ctx }) {
         <Tile label="Faults found before the meeting" value={found} note="This session" good={found > 0} />
       </>}>
       <div className="fl">Room for the client session</div>
-      <div className="row">
-        {T.list.map((r) => <button key={r.id} className="chip" aria-pressed={roomId === r.id} onClick={() => pick(r.id)}>{r.name} · {r.seats} seats</button>)}
-        <Label>Sample rooms</Label>
+      <div className="room-grid" aria-label="Available conference rooms">
+        {T.list.map((r) => <button key={r.id} className="room-card" aria-pressed={roomId === r.id} onClick={() => pick(r.id)}>
+          <img src={r.image} alt={`${r.name} conference room`} />
+          <span className="room-card-body"><b>{r.name}</b><span className="room-card-meta"><Icon k="seats" size={12} />{r.seats} seats</span><span className="room-tags">{r.setup.map((item) => <span key={item}>{item}</span>)}</span></span>
+        </button>)}
+      </div>
+      <div className="room-detail">
+        <img src={room.image} alt="" />
+        <div><span className="cap-l"><Icon k="screen" size={12} />Selected room setup</span><h3>{room.name}</h3><p>{room.seats} seats · {room.setup.join(" · ")}</p><small>Image is a synthetic room illustration. Live builds would use the approved room catalog and current equipment metadata.</small></div>
       </div>
       <div className="row" style={{ marginTop: 14 }}>
         <button className="btn primary" onClick={() => set((p) => ({ action: null, result: null, run: p.run + 1, runRoom: p.roomId }))}>{ran ? "Run the check again" : "Run readiness check"}</button>
