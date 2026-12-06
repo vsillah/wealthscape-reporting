@@ -48,8 +48,10 @@ export default function CasePlan({ ctx }) {
           <span className="muted">{TEAM_LEAD_CASE_PLAN.horizon}</span>
         </div>
         <div className="case-member-grid" role="tablist" aria-label="Associate case load">
-          <button className={member === "all" ? "case-member selected" : "case-member"} role="tab" aria-selected={member === "all"} onClick={() => { setMember("all"); setSelectedMeeting(null); }}>
-            <span className="case-avatar all"><Icon k="seats" size={15} /></span>
+          <button className={member === "all" ? "case-member all-members selected" : "case-member all-members"} role="tab" aria-selected={member === "all"} onClick={() => { setMember("all"); setSelectedMeeting(null); }}>
+            <span className="case-portrait-stack" aria-hidden="true">
+              {TEAM_LEAD_CASE_PLAN.members.map((item) => <PersonPortrait key={item.id} name={item.name} src={item.portrait} decorative />)}
+            </span>
             <span><b>All team members</b><small>6 meetings · 4 milestones</small></span>
           </button>
           {TEAM_LEAD_CASE_PLAN.members.map((item) => (
