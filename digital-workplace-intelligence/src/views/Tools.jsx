@@ -1,13 +1,28 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { TOOLS, SERVED_BAR } from "../data.js";
 import { cap, byN, ratio, NONE, pct } from "../model.js";
-import { Label, Check, Arrow, AreaChip, WsHead } from "../ui.jsx";
+import { Label, Check, AreaChip, WsHead, Status, Icon, Info, More } from "../ui.jsx";
+import { FeedRow } from "./Today.jsx";
 import { VIEW_LABEL } from "../evidence.js";
+import { toolInit, feedFor } from "../journey.js";
+
+// Tool state lives in the day record for the active group, so it survives navigation
+// and the hub can read what happened. The group’s journey supplies the starting task.
+function useTool(ctx, tool) {
+  const hit = ctx.status.steps.find((x) => x.view === tool && x.preset);
+  const init = toolInit(tool, hit ? hit.preset : {});
+  const s = ctx.day.tools[tool] || init;
+  const set = (patch) => ctx.patchDay((d) => {
+    const cur = d.tools[tool] || init;
+    return { ...d, tools: { ...d.tools, [tool]: { ...cur, ...(typeof patch === "function" ? patch(cur) : patch) } } };
+  });
+  return [s, set];
+}
 
 function Tile({ label, value, from, good, note }) {
   return (
     <div className={"tile" + (good ? " good" : "")}>
-      <div className="tl">{label}</div>
+      <div className="tl"><Icon k={good ? "done" : "open"} size={12} />{label}</div>
       <div className="tv num">{value}</div>
       {from && <div className="tf num">{from}</div>}
       {note && <div className="tf">{note}</div>}
@@ -19,16 +34,17 @@ const TABS = ["finder", "rooms", "handoff", "support"];
 const EVIDENCE = { finder: ["C-08", "C-17", "C-22"], rooms: ["C-03", "C-15", "C-22"], handoff: ["C-16", "C-22"], support: ["C-05", "C-14", "C-22"] };
 
 // Reveals items one at a time, so a check reads as work being done.
-function useReveal(total, runKey) {
+function useReveal(total, runKey, instant) {
   const [st, setSt] = useState({ key: 0, n: 0 });
   useEffect(() => {
-    if (!runKey) return undefined;
+    if (!runKey || instant) return undefined;
     const reduce = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) { setSt({ key: runKey, n: total }); return undefined; }
     setSt({ key: runKey, n: 0 });
     const t = setInterval(() => setSt((s) => (s.key !== runKey || s.n >= total ? s : { key: runKey, n: s.n + 1 })), 320);
     return () => clearInterval(t);
   }, [runKey, total]);
+  if (instant) return total; // this run already finished, so do not replay it
   return st.key === runKey ? st.n : 0; // only the current run counts
 }
 
@@ -38,21 +54,26 @@ function Frame({ id, title, does, returns, moves, capId, outcome, ctx, tiles, ch
   const c = cap(capId);
   const o = byN(outcome);
   const on = plan.enabled.has(capId);
+  const feed = feedFor(id);
   return (
     <section className="tool">
       <h2 className="tool-title">{title}</h2>
-      <dl className="strip">
-        <div><dt>The BCGer does</dt><dd>{does}</dd></div>
-        <div><dt>The system returns</dt><dd>{returns}</dd></div>
-        <div><dt>The measure that moves</dt><dd>{moves}</dd></div>
-      </dl>
       <div className="tiles" aria-live="polite">{tiles}</div>
+      <FeedRow f={feed} />
+      <More summary="How this tool works">
+        <dl className="strip">
+          <div><dt>The BCGer does</dt><dd>{does}</dd></div>
+          <div><dt>The system returns</dt><dd>{returns}</dd></div>
+          <div><dt>The measure that moves</dt><dd>{moves}</dd></div>
+        </dl>
+      </More>
       <div className="card stage">{children}</div>
       <div className="invest">
-        <div><span className="cap-l">Investment behind this tool</span><b>{c.name}</b> <AreaChip area={c.area} />
-          <p className="muted">Serves outcome {o.n}. Needs met today {pct(ratio(o, NONE))}, with this in place {pct(ratio(o, new Set([capId])))}. The bar is {pct(SERVED_BAR)}.</p></div>
+        <div className="row"><span className="cap-l">Investment</span><b>{c.name}</b> <AreaChip area={c.area} />
+          <span className="num inv-m" title={`Needs met on outcome ${o.n}: today, then with this investment. The bar is ${pct(SERVED_BAR)}.`}>Outcome {o.n}: {pct(ratio(o, NONE))} <span aria-hidden="true">→</span><span className="sr"> to </span> <b>{pct(ratio(o, new Set([capId])))}</b></span>
+          <Info label="Investment behind this tool">{c.body} Serves outcome {o.n}: {o.text}. Needs met today {pct(ratio(o, NONE))}, with this in place {pct(ratio(o, new Set([capId])))}. The bar is {pct(SERVED_BAR)}.</Info></div>
         <div className="row">
-          <button className="btn small" onClick={() => ctx.seeEvidence(EVIDENCE[id])}>See evidence</button>
+          <button className="btn small" onClick={() => ctx.seeEvidence(EVIDENCE[id])}>Evidence</button>
           <button className={"btn small" + (on ? " done" : " primary")} aria-pressed={on} onClick={() => plan.toggle(capId)}>{on ? <><Check /> In the plan</> : "Add to the plan"}</button>
         </div>
       </div>
@@ -63,12 +84,8 @@ function Frame({ id, title, does, returns, moves, capId, outcome, ctx, tiles, ch
 // ─── 1. Trusted tool finder with a reuse-before-build check ─────────────────────
 function Finder({ ctx }) {
   const T = TOOLS.finder;
-  const [q, setQ] = useState("Market sizing");
-  const [reused, setReused] = useState(0);
-  const [built, setBuilt] = useState(0);
-  const [avoided, setAvoided] = useState(0);
-  const [checking, setChecking] = useState(false);
-  const [msg, setMsg] = useState("");
+  const [s, set] = useTool(ctx, "finder");
+  const { q, reused, built, avoided, checking, msg } = s;
 
   const results = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -78,14 +95,12 @@ function Finder({ ctx }) {
       .sort((a, b) => (b.reviewed - a.reviewed) || (b.runs - a.runs));
   }, [q]);
   const trusted = results.filter((a) => a.reviewed);
-  const search = (v) => { setQ(v); setChecking(false); setMsg(""); };
-  const use = (a, viaCheck) => {
-    setReused(reused + 1);
-    if (viaCheck) setAvoided(avoided + 1);
-    setChecking(false);
-    setMsg(`Opened ${a.name}. Counted as reuse${viaCheck ? ", and one duplicate build avoided" : ""}.`);
-  };
-  const buildAnyway = () => { setBuilt(built + 1); setChecking(false); setMsg("New build started. It is logged as new, with the similar tools it was shown."); };
+  const search = (v) => set({ q: v, checking: false, msg: "" });
+  const use = (a, viaCheck) => set((p) => ({
+    reused: p.reused + 1, avoided: p.avoided + (viaCheck ? 1 : 0), checking: false, last: a.name,
+    msg: `Opened ${a.name}. Counted as reuse${viaCheck ? ", and one duplicate build avoided" : ""}.`,
+  }));
+  const buildAnyway = () => set((p) => ({ built: p.built + 1, checking: false, last: "", msg: "New build started. It is logged as new, with the similar tools it was shown." }));
   const total = reused + built;
 
   return (
@@ -120,7 +135,7 @@ function Finder({ ctx }) {
         {results.length === 0 && <li className="empty">Nothing published matches. Building new is the right call here.</li>}
       </ul>
 
-      {!checking && <button className="btn small" style={{ marginTop: 12 }} onClick={() => { setChecking(true); setMsg(""); }}>Build a new tool for this</button>}
+      {!checking && <button className="btn small" style={{ marginTop: 12 }} onClick={() => set({ checking: true, msg: "" })}>Build a new tool for this</button>}
       {checking && (
         <div className="callout" role="status">
           <b>{trusted.length ? `Before you build: ${trusted.length} reviewed tool${trusted.length === 1 ? "" : "s"} already do${trusted.length === 1 ? "es" : ""} this.` : "No reviewed tool does this yet."}</b>
@@ -141,19 +156,23 @@ const STATE_LABEL = { ok: "Healthy", warn: "Degraded", fail: "Fault" };
 
 function Rooms({ ctx }) {
   const T = TOOLS.rooms;
-  const [roomId, setRoomId] = useState("bos");
-  const [run, setRun] = useState(0);
-  const [action, setAction] = useState(null); // null | "moved" | "tech"
-  const [found, setFound] = useState(0);
+  const [s, set] = useTool(ctx, "rooms");
+  const { roomId, run, action, found } = s; // action: null | "moved" | "tech"
   const room = T.list.find((r) => r.id === roomId);
   const checks = Object.entries(room.checks);
-  const shown = useReveal(checks.length, run);
-  const done = run > 0 && shown >= checks.length;
-  const faulty = checks.some(([, s]) => s !== "ok");
+  const ran = run > 0 && s.runRoom === roomId;    // a check has been started for this room
+  const shown = useReveal(checks.length, ran ? run : 0, s.doneRun === run);
+  const finished = ran && shown >= checks.length;
+  const failed = finished && !!room.error;      // the check itself returned nothing
+  const done = finished && !room.error;
+  const faulty = checks.some(([, st]) => st !== "ok");
   const ready = done && (!faulty || action === "moved");
 
-  const pick = (id) => { setRoomId(id); setRun(0); setAction(null); };
-  useEffect(() => { if (done && faulty) setFound((f) => f + 1); }, [done]); // count each fault found ahead of time
+  const pick = (id) => set({ roomId: id, result: null, action: null }); // `run` only ever counts up
+  // Record each finished run once, and count a fault found ahead of time.
+  useEffect(() => {
+    if (finished && s.doneRun !== run) set((p) => ({ doneRun: p.run, result: room.error ? "error" : faulty ? "fault" : "ready", found: p.found + (!room.error && faulty ? 1 : 0) }));
+  }, [finished]);
 
   const delay = !done ? "Unknown" : ready ? "0 min" : action === "tech" ? "0 min if fixed in time" : T.baseline.delayMin + " min";
   return (
@@ -167,36 +186,52 @@ function Rooms({ ctx }) {
         <Tile label="Remote participants can hear and see" value={!done ? "Unknown" : ready ? "Yes" : "No"} good={ready} />
         <Tile label="Faults found before the meeting" value={found} note="This session" good={found > 0} />
       </>}>
-      <div className="fl">Room for the 13:00 client workshop</div>
-      <div className="row">
-        {T.list.map((r) => <button key={r.id} className="chip" aria-pressed={roomId === r.id} onClick={() => pick(r.id)}>{r.name} · {r.seats} seats</button>)}
-        <Label>Sample rooms</Label>
+      <div className="fl">Room for the client session</div>
+      <div className="room-grid" aria-label="Available conference rooms">
+        {T.list.map((r) => <button key={r.id} className="room-card" aria-pressed={roomId === r.id} onClick={() => pick(r.id)}>
+          <img src={r.image} alt={`${r.name} conference room`} />
+          <span className="room-card-body"><b>{r.name}</b><span className="room-card-meta"><Icon k="seats" size={12} />{r.seats} seats</span><span className="room-tags">{r.setup.map((item) => <span key={item}>{item}</span>)}</span></span>
+        </button>)}
+      </div>
+      <div className="room-detail">
+        <img src={room.image} alt="" />
+        <div><span className="cap-l"><Icon k="screen" size={12} />Selected room setup</span><h3>{room.name}</h3><p>{room.seats} seats · {room.setup.join(" · ")}</p><small>Image is a synthetic room illustration. Live builds would use the approved room catalog and current equipment metadata.</small></div>
       </div>
       <div className="row" style={{ marginTop: 14 }}>
-        <button className="btn primary" onClick={() => { setAction(null); setRun(run + 1); }}>{run ? "Run the check again" : "Run readiness check"}</button>
-        {run > 0 && !done && <span className="cap" style={{ margin: 0 }}>Checking {room.name}…</span>}
+        <button className="btn primary" onClick={() => set((p) => ({ action: null, result: null, run: p.run + 1, runRoom: p.roomId }))}>{ran ? "Run the check again" : "Run readiness check"}</button>
+        {ran && !finished && <span className="cap" role="status" style={{ margin: 0 }}>Checking {room.name}…</span>}
       </div>
 
-      {run > 0 && (
+      {ran && (
         <ul className="checks">
           {checks.map(([name, s], i) => (
-            <li key={name} className={i < shown ? s : "pending"}>
+            <li key={name} className={i < shown ? (room.error ? "pending" : s) : "pending"}>
               <span className="lamp" aria-hidden="true" />
               <span>{name}</span>
-              <span className="st">{i < shown ? STATE_LABEL[s] : "Checking"}</span>
+              <span className="st">{i < shown ? (room.error ? "No data" : STATE_LABEL[s]) : "Checking"}</span>
             </li>
           ))}
         </ul>
       )}
 
+      {failed && (
+        <div className="callout bad" role="alert">
+          <b>The check for {room.name} returned no data.</b>
+          <p>Sample error state: this room has no readiness feed. A live version would show the last successful check and when it ran.</p>
+          <div className="row">
+            <button className="btn small primary" onClick={() => set((p) => ({ result: null, run: p.run + 1, runRoom: p.roomId }))}>Try again</button>
+            <button className="btn small" onClick={() => pick("bos")}>Pick Boston 12A instead</button>
+          </div>
+        </div>
+      )}
       {done && !faulty && <p className="status" role="status"><Check /> {room.name} is ready. Nothing to do.</p>}
       {done && faulty && !action && (
         <div className="callout warn" role="status">
           <b>{room.name} is not ready.</b>
           <p>{room.note}</p>
           <div className="row">
-            <button className="btn small primary" onClick={() => setAction("moved")}>Move session to {room.alt}</button>
-            <button className="btn small" onClick={() => setAction("tech")}>Send a technician</button>
+            <button className="btn small primary" onClick={() => set({ action: "moved" })}>Move session to {room.alt}</button>
+            <button className="btn small" onClick={() => set({ action: "tech" })}>Send a technician</button>
           </div>
         </div>
       )}
@@ -209,13 +244,12 @@ function Rooms({ ctx }) {
 // ─── 3. Case-context handoff ────────────────────────────────────────────────────
 function Handoff({ ctx }) {
   const T = TOOLS.handoff;
-  const [role, setRole] = useState(T.roles[0]);
-  const [made, setMade] = useState(false);
-  const [done, setDone] = useState(() => new Set());
+  const [s, set] = useTool(ctx, "handoff");
+  const { role, made, done } = s;
   const tasks = T.tasks[role];
-  const flip = (t) => setDone((p) => { const n = new Set(p); n.has(t) ? n.delete(t) : n.add(t); return n; });
-  const pick = (r) => { setRole(r); setDone(new Set()); };
-  const confirmed = tasks.filter((t) => done.has(t)).length;
+  const flip = (t) => set((p) => ({ done: p.done.includes(t) ? p.done.filter((x) => x !== t) : [...p.done, t] }));
+  const pick = (r) => set({ role: r, done: [] });
+  const confirmed = tasks.filter((t) => done.includes(t)).length;
 
   return (
     <Frame ctx={ctx} id="handoff" capId="handoff" outcome={3}
@@ -235,7 +269,7 @@ function Handoff({ ctx }) {
       <div className="fl" style={{ marginTop: 14 }}>You are joining as</div>
       <div className="row">
         {T.roles.map((r) => <button key={r} className="chip" aria-pressed={role === r} onClick={() => pick(r)}>{r}</button>)}
-        <button className="btn primary" onClick={() => setMade(true)}>{made ? "Briefing ready" : "Generate my briefing"}</button>
+        <button className="btn primary" onClick={() => set({ made: true })}>{made ? "Briefing ready" : "Generate my briefing"}</button>
       </div>
 
       {made && (
@@ -247,7 +281,7 @@ function Handoff({ ctx }) {
             <ul>{T.open.map((d) => <li key={d.text}>{d.text} <span className="srcref">Owner: {d.owner}</span></li>)}</ul></div>
           <div><h4>Your first 48 hours as {role.toLowerCase()}</h4>
             <ul className="todo">{tasks.map((t, i) => (
-              <li key={t}><label htmlFor={"task-" + i}><input id={"task-" + i} type="checkbox" checked={done.has(t)} onChange={() => flip(t)} /> <span>{t}</span></label></li>
+              <li key={t}><label htmlFor={"task-" + i}><input id={"task-" + i} type="checkbox" checked={done.includes(t)} onChange={() => flip(t)} /> <span>{t}</span></label></li>
             ))}</ul></div>
           {confirmed === tasks.length && <p className="status" role="status"><Check /> First tasks confirmed. The project leader can see you are up to speed.</p>}
         </div>
@@ -259,16 +293,15 @@ function Handoff({ ctx }) {
 // ─── 4. Support in the flow of work ─────────────────────────────────────────────
 function Support({ ctx }) {
   const T = TOOLS.support;
-  const [issueId, setIssueId] = useState(null);
-  const [run, setRun] = useState(0);
-  const [log, setLog] = useState([]); // results of issues handled this session
+  const [s, set] = useTool(ctx, "support");
+  const { issueId, run, log } = s; // log: results of issues handled this session
   const issue = T.issues.find((i) => i.id === issueId);
-  const total = issue ? issue.checks.length : 0;
-  const shown = useReveal(total, run);
-  const done = !!issue && shown >= total;
-  useEffect(() => { if (done) setLog((l) => [...l, issue.result]); }, [done]);
+  const total = issue && run ? issue.checks.length : 0;
+  const shown = useReveal(total, run, s.doneRun === run);
+  const done = !!issue && run > 0 && shown >= total;
+  useEffect(() => { if (done && s.doneRun !== run) set((p) => ({ doneRun: p.run, log: [...p.log, issue.result] })); }, [done]);
 
-  const ask = (id) => { setIssueId(id); setRun(run + 1); };
+  const ask = (id) => set((p) => ({ issueId: id, run: p.run + 1 }));
   const resolved = log.filter((r) => r === "resolved").length;
 
   return (
@@ -285,10 +318,11 @@ function Support({ ctx }) {
       <p className="incident"><Label>Sample incident</Label> {T.incident.replace("Sample incident: ", "")}</p>
       <div className="fl">Pick a problem to report</div>
       <div className="row">
-        {T.issues.map((i) => <button key={i.id} className="chip" aria-pressed={issueId === i.id} onClick={() => ask(i.id)}>{i.label}</button>)}
+        {T.issues.map((i) => <button key={i.id} className="chip" aria-pressed={issueId === i.id && run > 0} data-today={issueId === i.id || undefined} onClick={() => ask(i.id)}>{i.label}</button>)}
       </div>
 
-      {issue && (
+      {issue && run === 0 && <p className="muted pad">Today’s issue for this group is selected. Choose it to report it.</p>}
+      {issue && run > 0 && (
         <div className="chat" aria-live="polite">
           <div className="bubble me">{issue.say}</div>
           <ul className="steps-run">
@@ -309,16 +343,16 @@ function Support({ ctx }) {
 export default function Tools({ ctx, tool }) {
   return (
     <div className="ws">
-      <WsHead crumb="Act / Tools" title={VIEW_LABEL[tool]} desc="Do the action, read what comes back, and watch the measure change. Every agent, room, case and incident is invented.">
+      <WsHead crumb="Act / Tools" title={VIEW_LABEL[tool]} desc="Act, read the result, watch the measure.">
         <Label>Sample data</Label>
       </WsHead>
       <div className="wtabs" role="tablist" aria-label="Tools">
         {TABS.map((t) => <button key={t} role="tab" aria-selected={tool === t} onClick={() => ctx.go(t)}>{VIEW_LABEL[t]}</button>)}
       </div>
-      {tool === "finder" && <Finder ctx={ctx} />}
-      {tool === "rooms" && <Rooms ctx={ctx} />}
-      {tool === "handoff" && <Handoff ctx={ctx} />}
-      {tool === "support" && <Support ctx={ctx} />}
+      {tool === "finder" && <Finder key={ctx.group} ctx={ctx} />}
+      {tool === "rooms" && <Rooms key={ctx.group} ctx={ctx} />}
+      {tool === "handoff" && <Handoff key={ctx.group} ctx={ctx} />}
+      {tool === "support" && <Support key={ctx.group} ctx={ctx} />}
     </div>
   );
 }

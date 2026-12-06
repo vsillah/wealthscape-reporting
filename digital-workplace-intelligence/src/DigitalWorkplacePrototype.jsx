@@ -1,29 +1,34 @@
 import React, { useEffect, useState } from "react";
 import { AUTHOR, GROUPS, CAPABILITIES } from "./data.js";
 import { VIEW_LABEL } from "./evidence.js";
+import { EMPTY_DAY, dayStatus, stepForView, WHEN_TEXT } from "./journey.js";
+import { Status, Arrow, Icon, Info, Mins, Legend } from "./ui.jsx";
+import Today from "./views/Today.jsx";
 import Brief from "./views/Brief.jsx";
 import Workday from "./views/Workday.jsx";
 import Tools from "./views/Tools.jsx";
 import Outcomes from "./views/Outcomes.jsx";
 import Waves from "./views/Waves.jsx";
 import Scorecard from "./views/Scorecard.jsx";
+import CasePlan from "./views/CasePlan.jsx";
 import Evidence from "./views/Evidence.jsx";
 
 // Workflow navigation. L1 items sit under a stage; an L1 can carry L2 items.
 const NAV = [
+  { stage: "Today", items: [{ id: "today" }] },
   { stage: "Decide", items: [{ id: "brief" }] },
   { stage: "Understand", items: [{ id: "workday" }, { id: "outcomes" }] },
   { stage: "Act", items: [{ id: "finder", l1: "Tools", children: ["finder", "rooms", "handoff", "support"] }] },
-  { stage: "Plan", items: [{ id: "waves" }, { id: "scorecard" }] },
+  { stage: "Plan", items: [{ id: "caseplan" }, { id: "waves" }, { id: "scorecard" }] },
   { stage: "Review", items: [{ id: "claims", l1: "Evidence", children: ["claims", "sources", "questions", "gates"] }] },
 ];
 const ALL = Object.keys(VIEW_LABEL);
-const ALIAS = { tools: "finder", evidence: "claims", plan: "gates" };
+const ALIAS = { tools: "finder", evidence: "claims", plan: "gates", hub: "today" };
 const parent = (v) => (["finder", "rooms", "handoff", "support"].includes(v) ? "Tools" : ["claims", "sources", "questions", "gates"].includes(v) ? "Evidence" : null);
 const viewFromHash = () => {
   let h = (typeof window !== "undefined" ? window.location.hash : "").replace("#", "");
   h = ALIAS[h] || h;
-  return ALL.includes(h) ? h : "brief";
+  return ALL.includes(h) ? h : "today";
 };
 const THEMES = [["system", "System"], ["light", "Light"], ["dark", "Dark"]];
 const readTheme = () => { try { return window.localStorage.getItem("atv-theme") || "system"; } catch (e) { return "system"; } };
@@ -34,6 +39,9 @@ export default function DigitalWorkplacePrototype() {
   const [group, setGroup] = useState("conveners");         // the active context: one BCGer group
   const [focus, setFocus] = useState(11);                  // selected outcome
   const [claimFilter, setClaimFilter] = useState(null);    // claim ids to show in the ledger, set by "see evidence" links
+  const [days, setDays] = useState({});                    // one day record per group: confirmed steps, tool state, closed
+  const [active, setActive] = useState(null);              // the spine step opened from the hub
+  const [back, setBack] = useState(null);                  // the workspace an evidence link came from
   const [navOpen, setNavOpen] = useState(false);
   const [theme, setTheme] = useState(readTheme);
 
@@ -48,17 +56,23 @@ export default function DigitalWorkplacePrototype() {
     try { window.localStorage.setItem("atv-theme", theme); } catch (e) { /* storage can be blocked */ }
   }, [theme]);
 
-  const go = (id) => {
+  const go = (id, opts = {}) => {
     const v = ALIAS[id] || id;
-    setView(v); setNavOpen(false);
+    setView(v); setNavOpen(false); setBack(opts.back || null);
     try { window.history.replaceState(null, "", "#" + v); } catch (e) { /* preview frames */ }
     window.scrollTo(0, 0);
   };
   const toggle = (id) => setEnabled((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const plan = { enabled, setEnabled, toggle };
-  const ctx = { plan, group, setGroup, go, focus, setFocus, claimFilter, setClaimFilter };
-  const seeEvidence = (ids) => { setClaimFilter(ids); go("claims"); };
-  ctx.seeEvidence = seeEvidence;
+  const day = days[group] || EMPTY_DAY;
+  const patchDay = (fn) => setDays((prev) => ({ ...prev, [group]: fn(prev[group] || EMPTY_DAY) }));
+  const status = dayStatus(group, day);
+  const openStep = (step) => { setActive(step.id); go(step.view); };
+  const confirmStep = (id) => patchDay((d) => (d.confirmed.includes(id) ? d : { ...d, confirmed: [...d.confirmed, id] }));
+  const resetDay = () => { setDays((prev) => ({ ...prev, [group]: EMPTY_DAY })); setActive(null); };
+  const seeEvidence = (ids) => { setClaimFilter(ids); go("claims", { back: view }); };
+  const ctx = { plan, group, setGroup, go, focus, setFocus, claimFilter, setClaimFilter, seeEvidence, day, days, patchDay, status, active, openStep, confirmStep, resetDay, back };
+  const step = view === "today" ? null : stepForView(status, view, active);
   const p = parent(view);
 
   return (
@@ -105,19 +119,49 @@ export default function DigitalWorkplacePrototype() {
             <select id="ctx-group" value={group} onChange={(e) => setGroup(e.target.value)}>
               {GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
             </select>
-            <span className="planchip num" title="Investments in the plan">Plan {enabled.size}/{CAPABILITIES.length}</span>
-            <button className="btn small" disabled={enabled.size === 0} onClick={() => setEnabled(new Set())}>Reset</button>
+            <span className="planchip day num" title="Steps done on today’s path"><Icon k="done" size={12} />Day {status.doneCount}/{status.pathCount}</span>
+            <span className="planchip num" title="Investments in the plan"><Icon k="plan" size={12} />Plan {enabled.size}/{CAPABILITIES.length}</span>
+            <button className="btn small" disabled={enabled.size === 0} onClick={() => setEnabled(new Set())}>Reset plan</button>
+            <Legend />
           </div>
         </div>
         <div className="notice"><b>Outside-in prototype by {AUTHOR.name}.</b> Public sources, marked estimates and sample data only. Not affiliated with or endorsed by BCG.</div>
 
         <main className="content">
+          {view !== "today" && (
+            <div className="daybar" role="region" aria-label="Day context">
+              <div className="db-nav">
+                <button className="btn small" onClick={() => go("today")}><span aria-hidden="true">←</span> Today</button>
+                {back && back !== view && back !== "today" && <button className="btn small" onClick={() => go(back)}><span aria-hidden="true">←</span> Back to {VIEW_LABEL[back]}</button>}
+              </div>
+              {step ? (
+                <div className="db-step">
+                  <span className="db-n num"><Icon k={step.id} size={13} />{status.group.name} · Step {step.n} of 8 · {step.label}{step.on ? "" : " · Not on path"}</span>
+                  <b>{step.done ? step.result : step.short} <Info label={`${step.label}: details`}>{step.task}. {step.friction ? `Friction: ${step.friction}. ` : ""}Completes when {WHEN_TEXT[step.when]}.</Info></b>
+                </div>
+              ) : (
+                <div className="db-step"><span className="db-n num">{status.group.name} · {status.doneCount}/{status.pathCount} steps done</span><b>Shared workspace <Info label="Shared workspace">This workspace is shared by every group. Your day and plan are kept while you are here.</Info></b></div>
+              )}
+              <div className="db-act" aria-live="polite">
+                {step && step.lost ? <Mins from={step.lost} to={step.after} done={step.done} /> : null}
+                {step && <Status>{step.done ? "Done" : "In progress"}</Status>}
+                {step && step.when === "confirm" && !step.done && <button className="btn small primary" onClick={() => { confirmStep(step.id); go("today"); }}>Confirm and return</button>}
+                {step && step.done && status.next && status.next.id !== step.id && (
+                  status.next.view === "today"
+                    ? <button className="btn small primary" onClick={() => go("today")}>Next: {status.next.label} on Today <Arrow /></button>
+                    : <button className="btn small primary" onClick={() => openStep(status.next)}>Next: {status.next.label} <Arrow /></button>
+                )}
+              </div>
+            </div>
+          )}
+          {view === "today" && <Today ctx={ctx} />}
           {view === "brief" && <Brief ctx={ctx} />}
           {view === "workday" && <Workday ctx={ctx} />}
           {p === "Tools" && <Tools ctx={ctx} tool={view} />}
           {view === "outcomes" && <Outcomes ctx={ctx} />}
           {view === "waves" && <Waves ctx={ctx} />}
           {view === "scorecard" && <Scorecard ctx={ctx} />}
+          {view === "caseplan" && <CasePlan ctx={ctx} />}
           {p === "Evidence" && <Evidence ctx={ctx} tab={view} />}
         </main>
         <footer className="foot">{AUTHOR.disclaimer} Prepared by {AUTHOR.name}, {AUTHOR.date}.</footer>

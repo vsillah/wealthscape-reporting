@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { DECISION, GATES, GROUPS, CAPABILITIES, SERVED_BAR, SOURCES } from "../data.js";
 import { CLAIMS, claimById, sourceRef, VIEW_LABEL } from "../evidence.js";
 import { needsMet, waveOrder, minutesLost, effortUnits, NONE, pct } from "../model.js";
-import { WsHead, MStrip, Filter, Status, Label, Arrow } from "../ui.jsx";
+import { WsHead, MStrip, Filter, Status, Label, Arrow, Icon, Info, More } from "../ui.jsx";
 
 const EVIDENCE_FILTER = [["all", "All"], ["Sourced", "Sourced"], ["open", "Unvalidated"]];
 const passes = (c, f) => f === "all" || (f === "Sourced" ? c.status === "Sourced" : c.status !== "Sourced");
@@ -13,7 +13,7 @@ function ClaimRow({ c, ctx }) {
     <li className="claim-row">
       <button className="cid" onClick={() => ctx.seeEvidence([c.id])} title="Open in the claim ledger">{c.id}</button>
       <span>{c.text}</span>
-      <span className="claim-meta"><Status>{c.status}</Status>{s ? <a href={SOURCES[c.source].url} target="_blank" rel="noreferrer">{s.ref} · {s.date}</a> : <span className="muted">{c.type}</span>}</span>
+      <span className="claim-meta"><Status>{c.status}</Status>{s ? <a href={SOURCES[c.source].url} target="_blank" rel="noreferrer" title={SOURCES[c.source].label}>{s.ref} · {s.date}</a> : <Status>{c.type}</Status>}</span>
     </li>
   );
 }
@@ -39,16 +39,16 @@ export default function Brief({ ctx }) {
 
   return (
     <div className="ws">
-      <WsHead crumb="Decide" title="Decision brief" desc="The recommendation, the decision it answers, and what has to be true at the next gate.">
+      <WsHead crumb="Decide" title="Decision brief" desc="The decision, the recommendation and the next gate.">
         <Label>Proposal · outside-in</Label>
       </WsHead>
 
       <section className="decision" aria-label="Decision">
-        <div className="d-q"><span className="cap-l">Decision question</span><p>{DECISION.question}</p></div>
-        <div className="d-r"><span className="cap-l">Recommendation</span><h2>{DECISION.recommendation}</h2><p>{DECISION.context}</p></div>
+        <div className="d-q"><span className="cap-l"><Icon k="hypothesis" size={13} />Decision question</span><p>{DECISION.question}</p></div>
+        <div className="d-r"><span className="cap-l"><Icon k="done" size={13} />Recommendation</span><h2>{DECISION.recommendation}</h2><More summary="What this means">{DECISION.context}</More></div>
         <div className="d-a">
-          <div><span className="cap-l">Leadership ask</span><p>{DECISION.ask}</p></div>
-          <div className="d-gate"><span className="cap-l">Next gate</span><p><b>{GATES[0].day}</b> {GATES[0].decision}</p><div className="row"><Status>{GATES[0].status}</Status><button className="link" onClick={() => go("gates")}>Review gates <Arrow /></button></div></div>
+          <div><span className="cap-l"><Icon k="handoff" size={13} />Leadership ask</span><p>{DECISION.ask}</p></div>
+          <div className="d-gate"><span className="cap-l"><Icon k="close" size={13} />Next gate</span><p><b>{GATES[0].day} · {GATES[0].phase}</b> <Info label={`${GATES[0].day} gate`}>{GATES[0].decision}</Info></p><div className="row"><Status>{GATES[0].status}</Status><button className="link" onClick={() => go("gates")}>Review gates <Arrow /></button></div></div>
         </div>
       </section>
 
@@ -74,14 +74,14 @@ export default function Brief({ ctx }) {
                   <span className="rn num">{i + 1}</span>
                   <div className="r-body">
                     <h3><em>{r.label}.</em> {r.sentence}</h3>
-                    <p>{r.body}</p>
                     <div className="r-support">
-                      <details open={i === 0}>
+                      <details>
                         <summary>Observed signals <b className="num">{signals.length}</b></summary>
+                        <p className="pad r-why">{r.body}</p>
                         {signals.length ? <ul className="claims">{signals.map((c) => <ClaimRow key={c.id} c={c} ctx={ctx} />)}</ul>
                           : <p className="muted pad">No signals match this evidence filter.</p>}
                       </details>
-                      <details open={i === 0}>
+                      <details>
                         <summary>Decision implications <b className="num">{r.implications.length}</b></summary>
                         <ul className="impl">{r.implications.map((m) => (
                           <li key={m.text}><span>{m.text}</span><button className="btn small" onClick={() => go(m.view)}>Open {VIEW_LABEL[m.view]} <Arrow /></button></li>
@@ -109,9 +109,8 @@ export default function Brief({ ctx }) {
         <div className="gates">
           {GATES.map((gt) => (
             <article className="card gate" key={gt.id}>
-              <div className="row between"><b>{gt.day} · {gt.phase}</b><Status>{gt.status}</Status></div>
-              <p>{gt.decision}</p>
-              <details><summary>What must be true <b className="num">{gt.criteria.length}</b></summary><ul className="plain">{gt.criteria.map((c) => <li key={c}>{c}</li>)}</ul></details>
+              <div className="row between"><b><Icon k="close" size={13} /> {gt.day} · {gt.phase}</b><Status>{gt.status}</Status></div>
+              <details><summary>Decision and criteria <b className="num">{gt.criteria.length}</b></summary><p className="pad">{gt.decision}</p><ul className="plain">{gt.criteria.map((c) => <li key={c}>{c}</li>)}</ul></details>
             </article>
           ))}
         </div>

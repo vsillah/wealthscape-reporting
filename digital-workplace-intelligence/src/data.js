@@ -151,7 +151,114 @@ export const GROUPS = [
   { id: "enablers",  name: "Enablers",          who: "Business services and knowledge teams who keep the firm running.",           outcomes: [11, 6, 7, 17] },
   { id: "builders",  name: "Builders",          who: "People who create and share tools and agents for their teams.",              outcomes: [1, 2, 16, 15] },
   { id: "leaders",   name: "Portfolio leaders", who: "Executives who fund and run the workplace portfolio.",                       outcomes: [19, 20, 15, 18, 17] },
+  { id: "teamleads", name: "Team leads",        who: "Managers balancing associate capacity, client delivery and the next case decision.", outcomes: [3, 5, 13, 15, 19] },
 ];
+
+// Synthetic team-planning signals derived from the sample associate journey above.
+// They illustrate the questions a team lead would bring into one planning view;
+// they are not BCG staffing, billing, sales or performance data.
+export const TEAM_LEAD_SIGNALS = {
+  period: "Illustrative current week",
+  capacity: {
+    active: 14,
+    clientDelivery: 72,
+    internal: 28,
+    highLoad: 3,
+    available: 2,
+  },
+  flow: {
+    openLeads: 7,
+    converted: 3,
+    conversionRate: 43,
+    meetingsBeforeConversion: "2.3",
+    hoursBeforeConversion: "6.5",
+  },
+  success: {
+    onTimeHandoffs: 86,
+    timeToDecision: "1.4d",
+    handoffQuality: "4.2/5",
+    rework: 12,
+  },
+  actions: [
+    {
+      id: "rebalance",
+      status: "Priority",
+      title: "Move two planning tasks off the high-load bench",
+      detail: "Two associates are available while three are above the sample load threshold.",
+      view: "waves",
+      label: "Open wave planner",
+    },
+    {
+      id: "flow",
+      status: "Watch",
+      title: "Review the two longest lead threads",
+      detail: "Use meeting count and time before conversion as a staffing signal, not a sales forecast.",
+      view: "scorecard",
+      label: "Open scorecard",
+    },
+  ],
+};
+
+// Synthetic case-planning data for the Team leads view. It illustrates how a
+// manager could connect associate load, a case journey and the meetings that
+// move each milestone forward; it is not staffing, utilization or billing data.
+export const TEAM_LEAD_CASE_PLAN = {
+  horizon: "Illustrative 2-week planning horizon",
+  case: {
+    name: "Project Meridian",
+    detail: "Consumer strategy case · options review",
+    stage: "Options review",
+    next: "Thursday · 13:00",
+    deliverable: "Decision brief",
+  },
+  members: [
+    { id: "amara", name: "Amara Nwosu", role: "Project leader", load: 68, openCases: 2, availability: "4h open", note: "Can facilitate the client decision" },
+    { id: "jordan", name: "Jordan Lee", role: "Associate", load: 84, openCases: 3, availability: "30m open", note: "At the sample load threshold" },
+    { id: "sam", name: "Sam Okafor", role: "Associate", load: 61, openCases: 2, availability: "1.5d open", note: "Room to take evidence review" },
+  ],
+  calendar: [
+    {
+      id: "mon-7", label: "Mon 7", date: "Dec 7", meetings: [
+        { id: "m1", time: "09:00", duration: "30m", title: "Case team stand-up", type: "Internal", owner: "amara", milestone: "scope" },
+        { id: "m2", time: "14:00", duration: "45m", title: "Option framing review", type: "Working session", owner: "jordan", milestone: "scope" },
+      ],
+    },
+    {
+      id: "tue-8", label: "Tue 8", date: "Dec 8", meetings: [
+        { id: "m3", time: "10:30", duration: "60m", title: "Evidence and assumption review", type: "Working session", owner: "jordan", milestone: "evidence" },
+      ],
+    },
+    {
+      id: "wed-9", label: "Wed 9", date: "Dec 9", meetings: [
+        { id: "m4", time: "15:00", duration: "30m", title: "Team lead load check", type: "Planning", owner: "sam", milestone: "evidence" },
+      ],
+    },
+    {
+      id: "thu-10", label: "Thu 10", date: "Dec 10", meetings: [
+        { id: "m5", time: "13:00", duration: "90m", title: "Client options review", type: "Client", owner: "amara", milestone: "decision" },
+      ],
+    },
+    {
+      id: "fri-11", label: "Fri 11", date: "Dec 11", meetings: [
+        { id: "m6", time: "11:00", duration: "45m", title: "Decision brief handoff", type: "Internal", owner: "jordan", milestone: "report" },
+      ],
+    },
+  ],
+  milestones: [
+    {
+      id: "scope", status: "Done", due: "Mon 7", title: "Confirm the option frame", deliverable: "Decision frame and owner map", owner: "Amara Nwosu", meetingIds: ["m1", "m2"], note: "Align the team on the decision to make before more analysis is assigned.",
+    },
+    {
+      id: "evidence", status: "In progress", due: "Wed 9", title: "Validate the evidence and assumptions", deliverable: "Evidence register with open questions", owner: "Jordan Lee", meetingIds: ["m3", "m4"], note: "Use one review block and one load check so the evidence work does not stay invisible in the case plan.",
+    },
+    {
+      id: "decision", status: "Next", due: "Thu 10", title: "Make the client decision", deliverable: "Agreed option and decision brief inputs", owner: "Amara Nwosu", meetingIds: ["m5"], note: "The client meeting is the milestone; the dashboard connects it to the preparation work behind it.",
+    },
+    {
+      id: "report", status: "Planned", due: "Fri 11", title: "Hand off the report", deliverable: "Draft decision brief and follow-up owners", owner: "Jordan Lee", meetingIds: ["m6"], note: "Close the loop by carrying decisions and owners into the next client-facing artifact.",
+    },
+  ],
+};
 
 // Sample investments. `lifts` maps outcome number → estimated satisfaction gain.
 // effort: S = 1 unit, M = 2, L = 3.
@@ -172,6 +279,124 @@ export const CAPABILITIES = [
   { id: "score",    name: "Value scorecard",                  area: "econ",      effort: "M", lifts: { 15: 2.5, 5: 1.5 },  body: "Outcome-level measurement leaders can read in one view." },
   { id: "rational", name: "Tool rationalization review",      area: "econ",      effort: "M", lifts: { 20: 3.0 },          body: "Find overlapping tools doing the same job and retire the weaker one." },
 ];
+
+// Illustrative connector map for the hub. These are not live integrations or BCG
+// telemetry; each row shows the shape of a future permissioned data flow.
+export const CALENDAR_PROVIDERS = [
+  { id: "google-calendar", name: "Google Calendar", mark: "G", tone: "google", status: "sample" },
+  { id: "outlook", name: "Outlook", mark: "O", tone: "outlook", status: "sample" },
+  { id: "apple-calendar", name: "Apple Calendar", mark: "A", tone: "apple", status: "sample" },
+  { id: "zoom-scheduler", name: "Zoom Scheduler", mark: "Z", tone: "zoom", status: "sample" },
+];
+
+export const INTEGRATIONS = [
+  {
+    id: "email",
+    name: "Email",
+    role: "Relationship context",
+    icon: "handoff",
+    status: "off",
+    statusLabel: "Not connected",
+    collects: "Thread subject, participants, decisions and follow-up signals",
+    lands: "Client relationship and Decision brief",
+    access: "Selected mailbox or shared case folder only",
+    refresh: "When a message is received or filed",
+    next: "Choose an email source to continue",
+    view: "brief",
+  },
+  {
+    id: "zoom",
+    name: "Zoom",
+    role: "Meeting capture",
+    icon: "do",
+    status: "sample",
+    statusLabel: "Illustrative flow",
+    collects: "Meeting title, participants, transcript and decisions",
+    lands: "Today close-out and Decision brief",
+    access: "Requires meeting permission and transcript access",
+    refresh: "After each meeting",
+    next: "Connect a meeting source in a live build",
+    view: "brief",
+  },
+  {
+    id: "calendar",
+    name: "Calendars",
+    role: "Schedule context",
+    icon: "date",
+    status: "off",
+    statusLabel: "Provider-ready",
+    collects: "Event time, attendees, room and meeting type",
+    lands: "Day spine and Room readiness",
+    access: "Read-only event and room metadata",
+    refresh: "On schedule change",
+    next: "Choose a calendar provider in a live build",
+    providers: CALENDAR_PROVIDERS,
+    view: "rooms",
+  },
+  {
+    id: "case-workspace",
+    name: "Case workspace",
+    role: "Handoff context",
+    icon: "scope",
+    status: "off",
+    statusLabel: "Not connected",
+    collects: "Decisions, owners and open questions",
+    lands: "Case handoff and Evidence",
+    access: "Only the selected case and approved fields",
+    refresh: "When the case changes",
+    next: "Authorize a case workspace for this view",
+    view: "handoff",
+  },
+];
+
+// Synthetic relationship context for the lifecycle-hub slice. It shows the
+// provenance and handoff shape a live build would need without implying access
+// to a client mailbox, meeting system, or case workspace.
+export const RELATIONSHIP_CONTEXT = {
+  account: "Project Meridian",
+  accountDetail: "Consumer strategy case · illustrative client context",
+  accountMark: "PM",
+  status: "sample",
+  statusLabel: "Illustrative relationship",
+  facilitator: {
+    name: "Amara Nwosu",
+    role: "BCG project leader · sample facilitator",
+    initials: "AN",
+  },
+  lastContact: {
+    date: "Yesterday · 16:30",
+    channel: "Zoom steering sync",
+    detail: "4 participants · transcript available",
+    source: "Meeting transcript fixture",
+    view: "handoff",
+  },
+  meeting: {
+    title: "Options review · steering sync",
+    date: "Yesterday · 16:30",
+    duration: "42 min",
+    participants: "4 participants",
+    transcript: "Transcript available",
+    excerpt: "The team aligned on two options and asked for one clearer downside case before Thursday.",
+    decisions: "2 decisions captured",
+    source: "Synthetic Zoom transcript",
+  },
+  takeaways: [
+    "Confirm the options-page decision before Thursday.",
+    "Carry two open questions into the next client report.",
+  ],
+  nextMeeting: {
+    date: "Thursday · 13:00",
+    title: "Options review",
+    detail: "Boston 12A · Zoom link attached",
+    readiness: "Room check pending",
+    view: "rooms",
+  },
+  handoff: {
+    detail: "2 decisions · 3 owners · Friday draft",
+    report: "Decision brief",
+    view: "brief",
+  },
+};
 
 export const SERVED_BAR = 0.8; // a group counts as fully served at 80% of needs met
 export const EFFORT_UNITS = { S: 1, M: 2, L: 3 };
@@ -223,9 +448,11 @@ export const TOOLS = {
   },
   rooms: {
     list: [
-      { id: "bos", name: "Boston 12A", seats: 14, alt: "Boston 12C", checks: { Display: "ok", Camera: "ok", Microphone: "fail", Network: "ok", "Remote view": "warn" }, note: "Room microphone is not responding. Remote participants would not hear the room." },
-      { id: "lon", name: "London 4C", seats: 10, alt: "London 4D", checks: { Display: "ok", Camera: "ok", Microphone: "ok", Network: "ok", "Remote view": "ok" }, note: "" },
-      { id: "atl", name: "Atlanta 7B", seats: 20, alt: "Atlanta 7D", checks: { Display: "fail", Camera: "ok", Microphone: "ok", Network: "warn", "Remote view": "ok" }, note: "Display will not pair, and the room network is running slow." },
+      { id: "bos", name: "Boston 12A", seats: 14, alt: "Boston 12C", image: "/assets/rooms/boston-12a.webp", setup: ["Video wall", "Digital whiteboard", "Ceiling mic"], checks: { Display: "ok", Camera: "ok", Microphone: "fail", Network: "ok", "Remote view": "warn" }, note: "Room microphone is not responding. Remote participants would not hear the room." },
+      { id: "lon", name: "London 4C", seats: 10, alt: "London 4D", image: "/assets/rooms/london-4c.webp", setup: ["Dual displays", "Digital whiteboard", "Glass wall"], checks: { Display: "ok", Camera: "ok", Microphone: "ok", Network: "ok", "Remote view": "ok" }, note: "" },
+      { id: "atl", name: "Atlanta 7B", seats: 20, alt: "Atlanta 7D", image: "/assets/rooms/atlanta-7b.webp", setup: ["Workshop display", "Wall whiteboard", "Ceiling audio"], checks: { Display: "fail", Camera: "ok", Microphone: "ok", Network: "warn", "Remote view": "ok" }, note: "Display will not pair, and the room network is running slow." },
+      // Error state: the check returns no data for this room.
+      { id: "chi", name: "Chicago 9A", seats: 12, alt: "Chicago 9C", image: "/assets/rooms/chicago-9a.webp", setup: ["Wall display", "Digital whiteboard", "Table mic"], error: true, checks: { Display: "ok", Camera: "ok", Microphone: "ok", Network: "ok", "Remote view": "ok" }, note: "" },
     ],
     baseline: { delayMin: 12 },
   },

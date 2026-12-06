@@ -61,7 +61,7 @@ export const QUESTIONS = UNKNOWNS.map((u, i) => ({
 }));
 
 export const VIEW_LABEL = {
-  brief: "Decision brief", workday: "Workday friction", outcomes: "Outcomes", finder: "Tool finder", rooms: "Room readiness",
+  today: "Today", brief: "Decision brief", workday: "Workday friction", outcomes: "Outcomes", finder: "Tool finder", rooms: "Room readiness",
   handoff: "Case handoff", support: "Support in flow", waves: "Wave planner", scorecard: "Scorecard", claims: "Claim ledger",
-  sources: "Sources", questions: "Open questions", gates: "Decision gates",
+  caseplan: "Case plan", sources: "Sources", questions: "Open questions", gates: "Decision gates",
 };
