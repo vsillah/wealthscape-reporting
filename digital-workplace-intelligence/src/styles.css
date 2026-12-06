@@ -928,6 +928,7 @@ h3 { font-size: 14px; }
 .case-portrait-stack .person-portrait:nth-child(1) { z-index: 3; }
 .case-portrait-stack .person-portrait:nth-child(2) { z-index: 2; }
 .case-portrait-stack .person-portrait:nth-child(3) { z-index: 1; }
+.case-members .person-portrait, .case-calendar .person-portrait, .case-roadmap .person-portrait { border-radius: 50%; }
 .case-member:hover, .case-member.selected, .gswitch button[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 .case-avatar { border-radius: 3px; }
 .case-member-detail { padding-inline: 2px; background: transparent; }
