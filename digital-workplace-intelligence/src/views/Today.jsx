@@ -29,7 +29,7 @@ function TeamLeadPlanning({ ctx }) {
       </div>
       <div className="lead-intro">
         <div><span className="cap-l">Decision lens</span><b>Put the next client commitment in the hands of the team with room to carry it.</b></div>
-        <button className="btn small primary" onClick={() => go("waves")}>Open wave planner <Arrow /></button>
+        <button className="btn small primary" onClick={() => go("caseplan")}>Open case plan <Arrow /></button>
       </div>
       <div className="lead-metrics">
         <article className="lead-metric">

@@ -1,0 +1,140 @@
+import React, { useMemo, useState } from "react";
+import { TEAM_LEAD_CASE_PLAN } from "../data.js";
+import { Arrow, Icon, Info, Label, Status, WsHead } from "../ui.jsx";
+
+const findMeeting = (id) => TEAM_LEAD_CASE_PLAN.calendar.flatMap((day) => day.meetings).find((meeting) => meeting.id === id);
+
+export default function CasePlan({ ctx }) {
+  const { go, setGroup } = ctx;
+  const [member, setMember] = useState("jordan");
+  const [expanded, setExpanded] = useState("evidence");
+  const [selectedMeeting, setSelectedMeeting] = useState(null);
+  const selectedMember = TEAM_LEAD_CASE_PLAN.members.find((item) => item.id === member);
+  const meetings = useMemo(
+    () => TEAM_LEAD_CASE_PLAN.calendar.flatMap((day) => day.meetings).filter((meeting) => member === "all" || meeting.owner === member),
+    [member],
+  );
+
+  const showMeeting = (meeting) => {
+    setMember(meeting.owner);
+    setSelectedMeeting(meeting.id);
+    requestAnimationFrame(() => document.getElementById("case-calendar")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
+
+  return (
+    <div className="ws">
+      <WsHead crumb="Plan" title="Case plan" desc="See one associate’s load, the case journey and the meetings that move each milestone forward.">
+        <Label>Sample planning view</Label>
+        <button className="btn small" onClick={() => { setGroup("teamleads"); go("today"); }}>Back to Team leads <Arrow /></button>
+      </WsHead>
+
+      <section className="case-scope" aria-label="Case plan scope">
+        <div>
+          <span className="cap-l"><Icon k="scope" size={13} />Team lead lens <Info label="Case plan boundary">This surface is for team-level planning: who has room, what the case needs next and which meetings move the work forward. It does not estimate billing, utilization, sales performance or individual evaluation.</Info></span>
+          <h2>{TEAM_LEAD_CASE_PLAN.case.name}</h2>
+          <p>{TEAM_LEAD_CASE_PLAN.case.detail}</p>
+        </div>
+        <div className="case-scope-meta">
+          <div><span className="cap-l">Stage</span><b>{TEAM_LEAD_CASE_PLAN.case.stage}</b></div>
+          <div><span className="cap-l">Next commitment</span><b>{TEAM_LEAD_CASE_PLAN.case.next}</b></div>
+          <div><span className="cap-l">Deliverable</span><b>{TEAM_LEAD_CASE_PLAN.case.deliverable}</b></div>
+        </div>
+      </section>
+
+      <section className="card case-members" aria-label="Associate case load">
+        <div className="sec-head">
+          <h2>Associate case load <Info label="Associate case load">Illustrative work allocation for this planning horizon. Load is a planning proxy for a conversation about capacity, not a timekeeping or performance score.</Info></h2>
+          <span className="muted">{TEAM_LEAD_CASE_PLAN.horizon}</span>
+        </div>
+        <div className="case-member-grid" role="tablist" aria-label="Associate case load">
+          <button className={member === "all" ? "case-member selected" : "case-member"} role="tab" aria-selected={member === "all"} onClick={() => { setMember("all"); setSelectedMeeting(null); }}>
+            <span className="case-avatar all"><Icon k="seats" size={15} /></span>
+            <span><b>All team members</b><small>6 meetings · 4 milestones</small></span>
+          </button>
+          {TEAM_LEAD_CASE_PLAN.members.map((item) => (
+            <button key={item.id} className={member === item.id ? "case-member selected" : "case-member"} role="tab" aria-selected={member === item.id} onClick={() => { setMember(item.id); setSelectedMeeting(null); }}>
+              <span className="case-avatar"><Icon k="facilitator" size={15} /></span>
+              <span><b>{item.name}</b><small>{item.role} · {item.openCases} open cases</small></span>
+              <strong className={item.load >= 80 ? "warn" : item.load >= 70 ? "accent" : "good"}>{item.load}%</strong>
+            </button>
+          ))}
+        </div>
+        {selectedMember ? (
+          <div className="case-member-detail">
+            <div><span className="cap-l"><Icon k="track" size={12} />Selected associate</span><b>{selectedMember.name} · {selectedMember.role}</b></div>
+            <div><span className="cap-l">Load proxy</span><b className={selectedMember.load >= 80 ? "warn" : "accent"}>{selectedMember.load}%</b></div>
+            <div><span className="cap-l">Availability</span><b>{selectedMember.availability}</b></div>
+            <div><span className="cap-l">Planning note</span><b>{selectedMember.note}</b></div>
+          </div>
+        ) : (
+          <div className="case-member-detail"><span className="muted">Select an associate to focus the calendar. Load values are synthetic planning signals.</span></div>
+        )}
+      </section>
+
+      <section className="card case-calendar" id="case-calendar" aria-label="Case calendar">
+        <div className="sec-head">
+          <h2>Case calendar <Info label="Case calendar">A compact view of meetings attached to the selected case. Meeting blocks are fixtures that show how a live calendar connector could support planning.</Info></h2>
+          <div className="row"><Status sem="sample">Synthetic calendar</Status><span className="muted">{meetings.length} meetings in view</span></div>
+        </div>
+        <div className="case-calendar-grid">
+          {TEAM_LEAD_CASE_PLAN.calendar.map((day) => {
+            const dayMeetings = day.meetings.filter((meeting) => member === "all" || meeting.owner === member);
+            return (
+              <div className="case-day" key={day.id}>
+                <div className="case-day-head"><b>{day.label}</b><span>{day.date}</span></div>
+                <div className="case-meeting-stack">
+                  {dayMeetings.length ? dayMeetings.map((meeting) => {
+                    const owner = TEAM_LEAD_CASE_PLAN.members.find((item) => item.id === meeting.owner);
+                    return <button key={meeting.id} className={selectedMeeting === meeting.id ? "case-meeting selected" : "case-meeting"} aria-pressed={selectedMeeting === meeting.id} onClick={() => setSelectedMeeting(meeting.id)}>
+                      <span className="case-meeting-time">{meeting.time}<small>{meeting.duration}</small></span>
+                      <span><b>{meeting.title}</b><small>{owner.name} · {meeting.type}</small></span>
+                    </button>;
+                  }) : <span className="case-empty">No meetings</span>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {selectedMeeting && <div className="case-selected-note"><Icon k="date" size={13} />Selected: <b>{findMeeting(selectedMeeting)?.title}</b><span className="muted">Use the roadmap below to see the milestone it advances.</span></div>}
+      </section>
+
+      <section className="card case-roadmap" aria-label="Case roadmap">
+        <div className="sec-head">
+          <h2>Case roadmap <Info label="Case roadmap">Milestones are the deliverables that connect the day-to-day workload to a client decision. Expand one to see the meetings required to move it forward.</Info></h2>
+          <span className="muted">4 milestones · {TEAM_LEAD_CASE_PLAN.calendar.flatMap((day) => day.meetings).length} meetings</span>
+        </div>
+        <div className="roadmap-line" aria-hidden="true" />
+        <div className="case-milestones">
+          {TEAM_LEAD_CASE_PLAN.milestones.map((milestone, index) => {
+            const open = expanded === milestone.id;
+            return (
+              <article className={open ? "case-milestone expanded" : "case-milestone"} key={milestone.id}>
+                <button className="case-milestone-head" aria-expanded={open} onClick={() => setExpanded(open ? null : milestone.id)}>
+                  <span className="case-milestone-index">{index + 1}</span>
+                  <span className="case-milestone-main"><span className="cap-l">{milestone.due} · {milestone.owner}</span><b>{milestone.title}</b><small>{milestone.deliverable}</small></span>
+                  <Status sem={milestone.status === "Done" ? "done" : milestone.status === "In progress" || milestone.status === "Next" ? "next" : "open"}>{milestone.status}</Status>
+                  <Icon k={open ? "done" : "next"} size={15} />
+                </button>
+                {open && <div className="case-milestone-body">
+                  <p>{milestone.note}</p>
+                  <div className="case-meeting-list">
+                    <span className="cap-l"><Icon k="transcript" size={12} />Meetings to achieve this milestone</span>
+                    {milestone.meetingIds.map((meetingId) => {
+                      const meeting = findMeeting(meetingId);
+                      const owner = TEAM_LEAD_CASE_PLAN.members.find((item) => item.id === meeting.owner);
+                      return <div className="case-meeting-detail" key={meeting.id}>
+                        <div><b>{meeting.time} · {meeting.title}</b><small>{meeting.duration} · {meeting.type} · {owner.name}</small></div>
+                        <button className="link" onClick={() => showMeeting(meeting)}>Show on calendar <Arrow /></button>
+                      </div>;
+                    })}
+                  </div>
+                </div>}
+              </article>
+            );
+          })}
+        </div>
+        <div className="case-scope-note"><Status sem="sample">Sample</Status><span>Illustrative case plan only. A live version would use approved calendar, case, meeting and deliverable sources with role-based access.</span></div>
+      </section>
+    </div>
+  );
+}

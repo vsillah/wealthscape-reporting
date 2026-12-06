@@ -199,6 +199,67 @@ export const TEAM_LEAD_SIGNALS = {
   ],
 };
 
+// Synthetic case-planning data for the Team leads view. It illustrates how a
+// manager could connect associate load, a case journey and the meetings that
+// move each milestone forward; it is not staffing, utilization or billing data.
+export const TEAM_LEAD_CASE_PLAN = {
+  horizon: "Illustrative 2-week planning horizon",
+  case: {
+    name: "Project Meridian",
+    detail: "Consumer strategy case · options review",
+    stage: "Options review",
+    next: "Thursday · 13:00",
+    deliverable: "Decision brief",
+  },
+  members: [
+    { id: "amara", name: "Amara Nwosu", role: "Project leader", load: 68, openCases: 2, availability: "4h open", note: "Can facilitate the client decision" },
+    { id: "jordan", name: "Jordan Lee", role: "Associate", load: 84, openCases: 3, availability: "30m open", note: "At the sample load threshold" },
+    { id: "sam", name: "Sam Okafor", role: "Associate", load: 61, openCases: 2, availability: "1.5d open", note: "Room to take evidence review" },
+  ],
+  calendar: [
+    {
+      id: "mon-7", label: "Mon 7", date: "Dec 7", meetings: [
+        { id: "m1", time: "09:00", duration: "30m", title: "Case team stand-up", type: "Internal", owner: "amara", milestone: "scope" },
+        { id: "m2", time: "14:00", duration: "45m", title: "Option framing review", type: "Working session", owner: "jordan", milestone: "scope" },
+      ],
+    },
+    {
+      id: "tue-8", label: "Tue 8", date: "Dec 8", meetings: [
+        { id: "m3", time: "10:30", duration: "60m", title: "Evidence and assumption review", type: "Working session", owner: "jordan", milestone: "evidence" },
+      ],
+    },
+    {
+      id: "wed-9", label: "Wed 9", date: "Dec 9", meetings: [
+        { id: "m4", time: "15:00", duration: "30m", title: "Team lead load check", type: "Planning", owner: "sam", milestone: "evidence" },
+      ],
+    },
+    {
+      id: "thu-10", label: "Thu 10", date: "Dec 10", meetings: [
+        { id: "m5", time: "13:00", duration: "90m", title: "Client options review", type: "Client", owner: "amara", milestone: "decision" },
+      ],
+    },
+    {
+      id: "fri-11", label: "Fri 11", date: "Dec 11", meetings: [
+        { id: "m6", time: "11:00", duration: "45m", title: "Decision brief handoff", type: "Internal", owner: "jordan", milestone: "report" },
+      ],
+    },
+  ],
+  milestones: [
+    {
+      id: "scope", status: "Done", due: "Mon 7", title: "Confirm the option frame", deliverable: "Decision frame and owner map", owner: "Amara Nwosu", meetingIds: ["m1", "m2"], note: "Align the team on the decision to make before more analysis is assigned.",
+    },
+    {
+      id: "evidence", status: "In progress", due: "Wed 9", title: "Validate the evidence and assumptions", deliverable: "Evidence register with open questions", owner: "Jordan Lee", meetingIds: ["m3", "m4"], note: "Use one review block and one load check so the evidence work does not stay invisible in the case plan.",
+    },
+    {
+      id: "decision", status: "Next", due: "Thu 10", title: "Make the client decision", deliverable: "Agreed option and decision brief inputs", owner: "Amara Nwosu", meetingIds: ["m5"], note: "The client meeting is the milestone; the dashboard connects it to the preparation work behind it.",
+    },
+    {
+      id: "report", status: "Planned", due: "Fri 11", title: "Hand off the report", deliverable: "Draft decision brief and follow-up owners", owner: "Jordan Lee", meetingIds: ["m6"], note: "Close the loop by carrying decisions and owners into the next client-facing artifact.",
+    },
+  ],
+};
+
 // Sample investments. `lifts` maps outcome number → estimated satisfaction gain.
 // effort: S = 1 unit, M = 2, L = 3.
 export const CAPABILITIES = [

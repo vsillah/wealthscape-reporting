@@ -10,6 +10,7 @@ import Tools from "./views/Tools.jsx";
 import Outcomes from "./views/Outcomes.jsx";
 import Waves from "./views/Waves.jsx";
 import Scorecard from "./views/Scorecard.jsx";
+import CasePlan from "./views/CasePlan.jsx";
 import Evidence from "./views/Evidence.jsx";
 
 // Workflow navigation. L1 items sit under a stage; an L1 can carry L2 items.
@@ -18,7 +19,7 @@ const NAV = [
   { stage: "Decide", items: [{ id: "brief" }] },
   { stage: "Understand", items: [{ id: "workday" }, { id: "outcomes" }] },
   { stage: "Act", items: [{ id: "finder", l1: "Tools", children: ["finder", "rooms", "handoff", "support"] }] },
-  { stage: "Plan", items: [{ id: "waves" }, { id: "scorecard" }] },
+  { stage: "Plan", items: [{ id: "caseplan" }, { id: "waves" }, { id: "scorecard" }] },
   { stage: "Review", items: [{ id: "claims", l1: "Evidence", children: ["claims", "sources", "questions", "gates"] }] },
 ];
 const ALL = Object.keys(VIEW_LABEL);
@@ -160,6 +161,7 @@ export default function DigitalWorkplacePrototype() {
           {view === "outcomes" && <Outcomes ctx={ctx} />}
           {view === "waves" && <Waves ctx={ctx} />}
           {view === "scorecard" && <Scorecard ctx={ctx} />}
+          {view === "caseplan" && <CasePlan ctx={ctx} />}
           {p === "Evidence" && <Evidence ctx={ctx} tab={view} />}
         </main>
         <footer className="foot">{AUTHOR.disclaimer} Prepared by {AUTHOR.name}, {AUTHOR.date}.</footer>
