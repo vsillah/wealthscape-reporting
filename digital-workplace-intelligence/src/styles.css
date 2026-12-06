@@ -929,6 +929,24 @@ h3 { font-size: 14px; }
 .case-portrait-stack .person-portrait:nth-child(2) { z-index: 2; }
 .case-portrait-stack .person-portrait:nth-child(3) { z-index: 1; }
 .case-members .person-portrait, .case-calendar .person-portrait, .case-roadmap .person-portrait { border-radius: 50%; }
+.case-intelligence .sec-head { margin-bottom: 4px; }
+.case-signal { display: grid; grid-template-columns: 180px minmax(0, 1fr) auto; align-items: center; gap: 10px 18px; padding: 12px 0; border-top: 1px solid var(--line); }
+.case-signal-head { display: grid; justify-items: start; gap: 5px; min-width: 0; }
+.case-signal-head b { font-size: 13px; line-height: 1.3; }
+.case-signal-content { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 8px; min-width: 0; }
+.case-signal-content p { width: 100%; color: var(--ink-2); font-size: 12.5px; line-height: 1.4; }
+.case-signal-source { color: var(--ink-3); font-size: 10.5px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
+.case-signal-content .tip-b { min-width: 20px; min-height: 20px; padding: 2px; }
+.case-signal > .link { justify-self: end; text-align: left; font-size: 12px; white-space: nowrap; }
+@media (max-width: 1100px) {
+  .case-signal { grid-template-columns: 150px minmax(0, 1fr); }
+  .case-signal > .link { grid-column: 2; justify-self: start; }
+}
+@media (max-width: 640px) {
+  .case-signal { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .case-signal-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .case-signal > .link { grid-column: 1; white-space: normal; }
+}
 .case-member:hover, .case-member.selected, .gswitch button[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 .case-avatar { border-radius: 3px; }
 .case-member-detail { padding-inline: 2px; background: transparent; }

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { TEAM_LEAD_CASE_PLAN } from "../data.js";
+import { TEAM_LEAD_CASE_PLAN, TEAM_LEAD_SIGNALS } from "../data.js";
 import { Arrow, Icon, Info, Label, PersonPortrait, Status, WsHead } from "../ui.jsx";
 
 const findMeeting = (id) => TEAM_LEAD_CASE_PLAN.calendar.flatMap((day) => day.meetings).find((meeting) => meeting.id === id);
@@ -11,6 +11,14 @@ export default function CasePlan({ ctx }) {
   const [selectedMeeting, setSelectedMeeting] = useState(null);
   const selectedMember = TEAM_LEAD_CASE_PLAN.members.find((item) => item.id === member);
   const memberByName = (name) => TEAM_LEAD_CASE_PLAN.members.find((item) => item.name === name);
+  const allMeetings = TEAM_LEAD_CASE_PLAN.calendar.flatMap((day) => day.meetings);
+  const jordan = TEAM_LEAD_CASE_PLAN.members.find((item) => item.id === "jordan");
+  const sam = TEAM_LEAD_CASE_PLAN.members.find((item) => item.id === "sam");
+  const evidence = TEAM_LEAD_CASE_PLAN.milestones.find((item) => item.id === "evidence");
+  const decision = TEAM_LEAD_CASE_PLAN.milestones.find((item) => item.id === "decision");
+  const clientMeeting = allMeetings.find((meeting) => decision.meetingIds.includes(meeting.id) && meeting.type === "Client");
+  const evidenceOwners = [...new Set(evidence.meetingIds.map((id) => allMeetings.find((meeting) => meeting.id === id)?.owner).filter(Boolean))]
+    .map((id) => TEAM_LEAD_CASE_PLAN.members.find((item) => item.id === id)?.name.split(" ")[0]).join(" and ");
   const meetings = useMemo(
     () => TEAM_LEAD_CASE_PLAN.calendar.flatMap((day) => day.meetings).filter((meeting) => member === "all" || meeting.owner === member),
     [member],
@@ -20,6 +28,23 @@ export default function CasePlan({ ctx }) {
     setMember(meeting.owner);
     setSelectedMeeting(meeting.id);
     requestAnimationFrame(() => document.getElementById("case-calendar")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
+  const focusAssociate = (id) => {
+    setMember(id);
+    setSelectedMeeting(null);
+    requestAnimationFrame(() => {
+      const target = document.querySelector(`.case-member[data-member-id="${id}"]`);
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+      target?.focus({ preventScroll: true });
+    });
+  };
+  const focusMilestone = (id) => {
+    setExpanded(id);
+    requestAnimationFrame(() => {
+      const target = document.getElementById(`case-milestone-${id}`)?.querySelector(".case-milestone-head");
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+      target?.focus({ preventScroll: true });
+    });
   };
 
   return (
@@ -42,6 +67,30 @@ export default function CasePlan({ ctx }) {
         </div>
       </section>
 
+      <section className="card case-intelligence" aria-label="Case intelligence">
+        <div className="sec-head">
+          <h2>Case intelligence <Info label="Case intelligence reasoning">Deterministic signals from this illustrative case plan, calendar and associate load, with team-level context from the sample planning view. No live sources, employee evaluation or utilization data.</Info></h2>
+          <Label>Sample signals</Label>
+        </div>
+        <div className="case-signal-list">
+          <article className="case-signal">
+            <div className="case-signal-head"><Status sem="priority">{TEAM_LEAD_SIGNALS.actions.find((action) => action.id === "rebalance")?.status ?? "Priority"}</Status><b>Capacity pressure</b></div>
+            <div className="case-signal-content"><p>{jordan.name.split(" ")[0]} is at {jordan.load}% sample load; {sam.name.split(" ")[0]} has {sam.availability} for evidence work.</p><span className="case-signal-source">Associate load</span><Info label="Capacity signal reasoning">The percentages and availability come from the synthetic associate case-load fixture. The priority label follows the sample team-lead planning action, not a staffing or performance assessment.</Info></div>
+            <button className="link" onClick={() => focusAssociate(sam.id)}>Review {sam.name.split(" ")[0]}’s capacity <Arrow /></button>
+          </article>
+          <article className="case-signal">
+            <div className="case-signal-head"><Status sem="next">{evidence.status}</Status><b>Milestone risk</b></div>
+            <div className="case-signal-content"><p>{evidence.title} is {evidence.status.toLowerCase()}; {evidenceOwners} own its {evidence.meetingIds.length} linked meetings.</p><span className="case-signal-source">Case plan · Calendar</span><Info label="Milestone signal reasoning">The milestone status and meeting ownership are derived from the illustrative roadmap and calendar. This is a planning prompt, not a predicted risk score.</Info></div>
+            <button className="link" onClick={() => focusMilestone(evidence.id)}>Open evidence milestone <Arrow /></button>
+          </article>
+          <article className="case-signal">
+            <div className="case-signal-head"><Status sem="next">{decision.status}</Status><b>Next commitment readiness</b></div>
+            <div className="case-signal-content"><p>{TEAM_LEAD_CASE_PLAN.case.next} {clientMeeting.title.toLowerCase()} is owned by {memberByName(decision.owner).name.split(" ")[0]}; {TEAM_LEAD_CASE_PLAN.case.deliverable.toLowerCase()} follows.</p><span className="case-signal-source">Case plan · Calendar</span><Info label="Commitment signal reasoning">The next commitment, client meeting owner and deliverable are taken from the synthetic case and calendar fixtures. Readiness is a review prompt, not a completed-state claim.</Info></div>
+            <button className="link" onClick={() => showMeeting(clientMeeting)}>Show client review on calendar <Arrow /></button>
+          </article>
+        </div>
+      </section>
+
       <section className="card case-members" aria-label="Associate case load">
         <div className="sec-head">
           <h2>Associate case load <Info label="Associate case load">Illustrative work allocation for this planning horizon. Load is a planning proxy for a conversation about capacity, not a timekeeping or performance score.</Info></h2>
@@ -55,7 +104,7 @@ export default function CasePlan({ ctx }) {
             <span><b>All team members</b><small>6 meetings · 4 milestones</small></span>
           </button>
           {TEAM_LEAD_CASE_PLAN.members.map((item) => (
-            <button key={item.id} className={member === item.id ? "case-member selected" : "case-member"} role="tab" aria-selected={member === item.id} onClick={() => { setMember(item.id); setSelectedMeeting(null); }}>
+            <button key={item.id} data-member-id={item.id} className={member === item.id ? "case-member selected" : "case-member"} role="tab" aria-selected={member === item.id} onClick={() => { setMember(item.id); setSelectedMeeting(null); }}>
               <PersonPortrait name={item.name} src={item.portrait} decorative />
               <span><b>{item.name}</b><small>{item.role} · {item.openCases} open cases</small></span>
               <strong className={item.load >= 80 ? "warn" : item.load >= 70 ? "accent" : "good"}>{item.load}%</strong>
@@ -112,7 +161,7 @@ export default function CasePlan({ ctx }) {
             const open = expanded === milestone.id;
             const owner = memberByName(milestone.owner);
             return (
-              <article className={open ? "case-milestone expanded" : "case-milestone"} key={milestone.id}>
+              <article id={`case-milestone-${milestone.id}`} className={open ? "case-milestone expanded" : "case-milestone"} key={milestone.id}>
                 <button className="case-milestone-head" aria-expanded={open} onClick={() => setExpanded(open ? null : milestone.id)}>
                   <span className="case-milestone-index">{index + 1}</span>
                   <span className="case-milestone-main"><span className="cap-l case-milestone-owner"><PersonPortrait name={owner.name} src={owner.portrait} size="xs" decorative />{milestone.due} · {milestone.owner}</span><b>{milestone.title}</b><small>{milestone.deliverable}</small></span>
