@@ -19,6 +19,19 @@ export const Check = () => (
 export const AreaChip = ({ area }) => <span className="area"><span className={"dot " + AREAS[area].tone} />{AREAS[area].short}</span>;
 export const Id = ({ o }) => <span className={"id " + AREAS[o.area].tone}><i>{o.n}</i></span>;
 
+export function PersonPortrait({ name, src, size = "sm", decorative = false }) {
+  const [failedSrc, setFailedSrc] = React.useState(null);
+  const initials = name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase();
+  const label = `Synthetic portrait of ${name}`;
+  return (
+    <span className={`person-portrait ${size}`}>
+      {src && failedSrc !== src
+        ? <img src={src} alt={decorative ? "" : label} width="40" height="40" decoding="async" onError={() => setFailedSrc(src)} />
+        : <span role={decorative ? undefined : "img"} aria-label={decorative ? undefined : `${name}, portrait unavailable`} aria-hidden={decorative || undefined}>{initials}</span>}
+    </span>
+  );
+}
+
 // ─── Semantic icons ─────────────────────────────────────────────────────────────
 // One restrained stroke set, drawn in a 24px box. No icon library.
 const P = {

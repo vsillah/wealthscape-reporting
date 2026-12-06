@@ -129,6 +129,15 @@ prototype is not affiliated with or endorsed by BCG.
 Sources in the ledger are marked "Re-check pending" until each figure has been
 verified against the live page (`checked` in `src/evidence.js`).
 
+### Synthetic portrait assets
+
+`public/assets/personas/` contains three locally bundled WebP portraits for the
+fictional Amara Nwosu, Jordan Lee, and Sam Okafor personas. They were generated from
+text-only prompts with OpenAI image generation on December 6, 2026; no reference
+photos or private records were used. Each source PNG was resized to 320 × 320 and
+encoded as WebP for the interface. The portraits do not depict BCG employees or
+clients. The persistent notice labels them as synthetic persona imagery.
+
 ## Differences from the reference prototypes
 
 - **Same structure, own tokens.** The shell, workspace surface and evidence review

@@ -900,6 +900,18 @@ h3 { font-size: 14px; }
 .case-selected-note { border-radius: 3px; }
 .client-mark { background: var(--accent); border-radius: 3px; color: var(--accent-ink); }
 .relationship-next .relationship-row:first-child > .btn { grid-column: 3; grid-row: 2; }
+.person-portrait { display: inline-grid; place-items: center; width: 30px; height: 30px; flex: none; overflow: hidden; border: 1px solid var(--line); border-radius: 3px; background: var(--accent-soft); color: var(--accent); font-size: 10px; font-weight: 700; line-height: 1; }
+.person-portrait.xs { width: 20px; height: 20px; font-size: 8px; }
+.person-portrait.md { width: 36px; height: 36px; font-size: 11px; }
+.person-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 42%; }
+.case-selected-person, .case-owner, .case-milestone-owner, .case-meeting-detail-content { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.case-selected-person b { min-width: 0; }
+.case-owner { gap: 5px; }
+.case-owner small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.case-milestone-main .case-milestone-owner { gap: 6px; flex-wrap: wrap; }
+.case-meeting-detail > .case-meeting-detail-content { display: flex; align-items: center; gap: 7px; }
+.case-meeting-detail-content > span { display: grid; gap: 2px; min-width: 0; }
+.case-meeting-detail-content small { overflow-wrap: anywhere; }
 .moment.on { background: var(--good-soft); }
 .wtabs { background: transparent; border-bottom: 1px solid var(--line); border-radius: 0; padding: 0; gap: 4px; }
 .wtabs button { border-radius: 0; padding-inline: 13px; }
@@ -909,6 +921,9 @@ h3 { font-size: 14px; }
   .relationship-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 900px) { .app { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 641px) and (max-width: 900px) {
+  .case-calendar-grid::after { content: ""; background: var(--surface); }
+}
 @media (max-width: 640px) {
   .top, .notice, .foot, .content { padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); }
   .content { padding-block: 20px 40px; }

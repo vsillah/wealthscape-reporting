@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { TEAM_LEAD_CASE_PLAN } from "../data.js";
-import { Arrow, Icon, Info, Label, Status, WsHead } from "../ui.jsx";
+import { Arrow, Icon, Info, Label, PersonPortrait, Status, WsHead } from "../ui.jsx";
 
 const findMeeting = (id) => TEAM_LEAD_CASE_PLAN.calendar.flatMap((day) => day.meetings).find((meeting) => meeting.id === id);
 
@@ -10,6 +10,7 @@ export default function CasePlan({ ctx }) {
   const [expanded, setExpanded] = useState("evidence");
   const [selectedMeeting, setSelectedMeeting] = useState(null);
   const selectedMember = TEAM_LEAD_CASE_PLAN.members.find((item) => item.id === member);
+  const memberByName = (name) => TEAM_LEAD_CASE_PLAN.members.find((item) => item.name === name);
   const meetings = useMemo(
     () => TEAM_LEAD_CASE_PLAN.calendar.flatMap((day) => day.meetings).filter((meeting) => member === "all" || meeting.owner === member),
     [member],
@@ -53,7 +54,7 @@ export default function CasePlan({ ctx }) {
           </button>
           {TEAM_LEAD_CASE_PLAN.members.map((item) => (
             <button key={item.id} className={member === item.id ? "case-member selected" : "case-member"} role="tab" aria-selected={member === item.id} onClick={() => { setMember(item.id); setSelectedMeeting(null); }}>
-              <span className="case-avatar"><Icon k="facilitator" size={15} /></span>
+              <PersonPortrait name={item.name} src={item.portrait} decorative />
               <span><b>{item.name}</b><small>{item.role} · {item.openCases} open cases</small></span>
               <strong className={item.load >= 80 ? "warn" : item.load >= 70 ? "accent" : "good"}>{item.load}%</strong>
             </button>
@@ -61,7 +62,7 @@ export default function CasePlan({ ctx }) {
         </div>
         {selectedMember ? (
           <div className="case-member-detail">
-            <div><span className="cap-l"><Icon k="track" size={12} />Selected associate</span><b>{selectedMember.name} · {selectedMember.role}</b></div>
+            <div><span className="cap-l"><Icon k="track" size={12} />Selected associate</span><span className="case-selected-person"><PersonPortrait key={selectedMember.id} name={selectedMember.name} src={selectedMember.portrait} size="md" /><b>{selectedMember.name} · {selectedMember.role}</b></span></div>
             <div><span className="cap-l">Load proxy</span><b className={selectedMember.load >= 80 ? "warn" : "accent"}>{selectedMember.load}%</b></div>
             <div><span className="cap-l">Availability</span><b>{selectedMember.availability}</b></div>
             <div><span className="cap-l">Planning note</span><b>{selectedMember.note}</b></div>
@@ -87,7 +88,7 @@ export default function CasePlan({ ctx }) {
                     const owner = TEAM_LEAD_CASE_PLAN.members.find((item) => item.id === meeting.owner);
                     return <button key={meeting.id} className={selectedMeeting === meeting.id ? "case-meeting selected" : "case-meeting"} aria-pressed={selectedMeeting === meeting.id} onClick={() => setSelectedMeeting(meeting.id)}>
                       <span className="case-meeting-time">{meeting.time}<small>{meeting.duration}</small></span>
-                      <span><b>{meeting.title}</b><small>{owner.name} · {meeting.type}</small></span>
+                      <span><b>{meeting.title}</b><span className="case-owner"><PersonPortrait name={owner.name} src={owner.portrait} size="xs" decorative /><small>{owner.name} · {meeting.type}</small></span></span>
                     </button>;
                   }) : <span className="case-empty">No meetings</span>}
                 </div>
@@ -107,11 +108,12 @@ export default function CasePlan({ ctx }) {
         <div className="case-milestones">
           {TEAM_LEAD_CASE_PLAN.milestones.map((milestone, index) => {
             const open = expanded === milestone.id;
+            const owner = memberByName(milestone.owner);
             return (
               <article className={open ? "case-milestone expanded" : "case-milestone"} key={milestone.id}>
                 <button className="case-milestone-head" aria-expanded={open} onClick={() => setExpanded(open ? null : milestone.id)}>
                   <span className="case-milestone-index">{index + 1}</span>
-                  <span className="case-milestone-main"><span className="cap-l">{milestone.due} · {milestone.owner}</span><b>{milestone.title}</b><small>{milestone.deliverable}</small></span>
+                  <span className="case-milestone-main"><span className="cap-l case-milestone-owner"><PersonPortrait name={owner.name} src={owner.portrait} size="xs" decorative />{milestone.due} · {milestone.owner}</span><b>{milestone.title}</b><small>{milestone.deliverable}</small></span>
                   <Status sem={milestone.status === "Done" ? "done" : milestone.status === "In progress" || milestone.status === "Next" ? "next" : "open"}>{milestone.status}</Status>
                   <Icon k={open ? "done" : "next"} size={15} />
                 </button>
@@ -123,7 +125,7 @@ export default function CasePlan({ ctx }) {
                       const meeting = findMeeting(meetingId);
                       const owner = TEAM_LEAD_CASE_PLAN.members.find((item) => item.id === meeting.owner);
                       return <div className="case-meeting-detail" key={meeting.id}>
-                        <div><b>{meeting.time} · {meeting.title}</b><small>{meeting.duration} · {meeting.type} · {owner.name}</small></div>
+                        <div className="case-meeting-detail-content"><PersonPortrait name={owner.name} src={owner.portrait} size="xs" decorative /><span><b>{meeting.time} · {meeting.title}</b><small>{meeting.duration} · {meeting.type} · {owner.name}</small></span></div>
                         <button className="link" onClick={() => showMeeting(meeting)}>Show on calendar <Arrow /></button>
                       </div>;
                     })}
