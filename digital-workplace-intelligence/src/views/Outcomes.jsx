@@ -1,45 +1,54 @@
 import React, { useMemo, useState } from "react";
 import { AREAS, JOB_MAP, OUTCOMES, GROUPS, CAPABILITIES } from "../data.js";
 import { oppScore, byN, fmt1 } from "../model.js";
-import { Label, Arrow, Id } from "../ui.jsx";
+import { WsHead, MStrip, Label, Arrow, Id, usePage, Pager, Empty } from "../ui.jsx";
 
-export default function Outcomes({ focus, setFocus, go, setGroup }) {
+export default function Outcomes({ ctx }) {
+  const { focus, setFocus, go, group, setGroup } = ctx;
   const [area, setArea] = useState("all");
   const [step, setStep] = useState(0);
+  const [mine, setMine] = useState(false);
+  const g = GROUPS.find((x) => x.id === group);
   const ranked = useMemo(() => [...OUTCOMES].sort((a, b) => oppScore(b) - oppScore(a)), []);
-  const match = (o) => (area === "all" || o.area === area) && (!step || o.step === step);
+  const match = (o) => (area === "all" || o.area === area) && (!step || o.step === step) && (!mine || g.outcomes.includes(o.n));
   const shown = ranked.filter(match);
+  const pg = usePage(shown, 8);
+  const reset = (fn) => (v) => { fn(v); pg.setPage(0); };
+  const clear = () => { setArea("all"); setStep(0); setMine(false); pg.setPage(0); };
   const sel = byN(focus);
-  const groups = GROUPS.filter((g) => g.outcomes.includes(sel.n));
+  const groups = GROUPS.filter((x) => x.outcomes.includes(sel.n));
   const caps = CAPABILITIES.filter((c) => c.lifts[sel.n]);
   const tone = (o) => AREAS[o.area].tone;
+  const under = OUTCOMES.filter((o) => oppScore(o) >= 14).length;
 
-  // Matrix geometry: importance 7.5–10 on x, satisfaction 2–7.5 on y.
   const W = 520, H = 372, L = 46, R = 14, T = 14, B = 40;
   const x = (v) => L + ((v - 7.5) / 2.5) * (W - L - R);
   const y = (v) => H - B - ((v - 2) / 5.5) * (H - T - B);
-  const plan = () => { if (groups[0]) setGroup(groups[0].id); go("waves"); };
+  const planIt = () => { if (groups[0] && !groups.some((x) => x.id === group)) setGroup(groups[0].id); go("waves"); };
 
   return (
-    <div className="view">
-      <section className="head">
-        <p className="eyebrow">What BCGers are trying to get done</p>
-        <h2>The widest gaps run across the portfolio, from fixing problems in flow to seeing cost next to experience</h2>
-        <p className="sub">Twenty outcomes across devices, rooms, collaboration, meetings, service operations and economics. Each is scored on how much it matters and how well it is served today. Outcomes that matter a lot and are served poorly rank first.</p>
-        <div className="row" style={{ marginTop: 14 }}><Label>Scores are directional estimates</Label><span className="cap" style={{ margin: 0 }}>A survey of BCGers would replace every score on this page.</span></div>
-      </section>
+    <div className="ws">
+      <WsHead crumb="Understand" title="Outcomes" desc="What BCGers are trying to get done across the portfolio, ranked by how much each matters and how well it is served today.">
+        <Label>Scores are directional estimates</Label>
+      </WsHead>
+      <MStrip groups={[
+        { label: "Outcomes", items: [{ v: OUTCOMES.length, k: "across six areas" }, { v: under, k: "most underserved", kind: "warn" }] },
+        { label: "Widest gap", items: [{ v: fmt1(oppScore(ranked[0])), k: "outcome " + ranked[0].n + ", " + AREAS[ranked[0].area].short.toLowerCase() }] },
+        { label: "Selected", items: [{ v: fmt1(oppScore(sel)), k: "gap score, outcome " + sel.n }, { v: fmt1(sel.imp) + " / " + fmt1(sel.sat), k: "importance / satisfaction" }] },
+      ]} />
 
-      <section>
-        <div className="filters" role="group" aria-label="Filter by area">
-          <button className="chip" aria-pressed={area === "all"} onClick={() => setArea("all")}>All areas</button>
-          {Object.entries(AREAS).map(([k, p]) => (
-            <button key={k} className="chip" aria-pressed={area === k} onClick={() => setArea(k)}><span className={"dot " + p.tone} />{p.short}</button>
-          ))}
+      <section className="card">
+        <div className="fbar">
+          <div className="fgroup"><label className="fg-l" htmlFor="o-area">Area</label>
+            <select id="o-area" value={area} onChange={(e) => reset(setArea)(e.target.value)}><option value="all">All areas</option>{Object.entries(AREAS).map(([k, a]) => <option key={k} value={k}>{a.name}</option>)}</select></div>
+          <div className="fgroup"><label className="fg-l" htmlFor="o-step">Step of the week</label>
+            <select id="o-step" value={step} onChange={(e) => reset(setStep)(Number(e.target.value))}><option value={0}>All steps</option>{JOB_MAP.map((s) => <option key={s.n} value={s.n}>{s.n}. {s.step}</option>)}</select></div>
+          <div className="fgroup"><span className="fg-l">Group</span><button className="chip" aria-pressed={mine} onClick={() => reset(setMine)(!mine)}>Only {g.name.toLowerCase()}</button></div>
+          <span className="fcount num">{shown.length} of {OUTCOMES.length} outcomes</span>
         </div>
-        <div className="exhibit" style={{ marginTop: 16 }}>
-          <div className="panel">
-            <h3>Importance against satisfaction</h3>
-            <p className="cap">Select a point. The shaded zone holds the most underserved outcomes.</p>
+
+        <div className="exhibit">
+          <div>
             <svg className="matrix" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Scatter of outcomes by importance and satisfaction">
               <polygon className="zone" points={`${x(8)},${y(2)} ${x(10)},${y(6)} ${x(10)},${y(2)}`} />
               {[8, 8.5, 9, 9.5, 10].map((v) => <g key={"x" + v}><line className="grid" x1={x(v)} x2={x(v)} y1={T} y2={H - B} /><text className="axis" x={x(v)} y={H - B + 16} textAnchor="middle">{fmt1(v)}</text></g>)}
@@ -56,50 +65,34 @@ export default function Outcomes({ focus, setFocus, go, setGroup }) {
               ))}
             </svg>
             <div className="detail">
-              <div className="pick"><span className="rank"><Id o={sel} /></span><b>{sel.text}</b></div>
+              <div className="pick"><Id o={sel} /><b>{sel.text}</b></div>
               <dl>
                 <dt>Area</dt><dd>{AREAS[sel.area].name}</dd>
-                <dt>Step of the week</dt><dd>{JOB_MAP[sel.step - 1].step}: {JOB_MAP[sel.step - 1].goal.toLowerCase()}</dd>
-                <dt>Matters most to</dt><dd>{groups.map((g) => g.name).join(", ") || "All groups"}</dd>
-                <dt>Would lift it</dt><dd>{caps.map((c) => c.name).join(", ")}</dd>
+                <dt>Step</dt><dd>{JOB_MAP[sel.step - 1].step}: {JOB_MAP[sel.step - 1].goal.toLowerCase()}</dd>
+                <dt>Matters to</dt><dd>{groups.map((x) => x.name).join(", ") || "All groups"}</dd>
+                <dt>Lifted by</dt><dd>{caps.map((c) => c.name).join(", ")}</dd>
               </dl>
-              <div><button className="btn small" onClick={plan}>Plan it in a wave <Arrow /></button></div>
+              <div className="row"><button className="btn small primary" onClick={planIt}>Plan it in a wave <Arrow /></button><button className="btn small" onClick={() => ctx.seeEvidence(["C-19"])}>See evidence</button></div>
             </div>
           </div>
-          <div className="panel">
-            <h3>Ranked by size of gap</h3>
-            <p className="cap">Gap score = importance + (importance − satisfaction). {shown.length} of {OUTCOMES.length} shown.</p>
-            <div className="scroll">
-              <table className="rank">
-                <thead><tr><th></th><th>Outcome</th><th className="r">Imp.</th><th className="r">Sat.</th><th className="r">Gap</th></tr></thead>
-                <tbody>
-                  {shown.map((o) => (
+          <div>
+            {shown.length === 0 ? <Empty title="No outcomes match these filters." onClear={clear}>Change the area, step or group filter.</Empty> : (
+              <div className="scroll">
+                <table className="rank">
+                  <thead><tr><th></th><th>Outcome</th><th className="r">Imp.</th><th className="r">Sat.</th><th className="r">Gap</th></tr></thead>
+                  <tbody>{pg.rows.map((o) => (
                     <tr key={o.n} className={o.n === focus ? "on" : ""} onClick={() => setFocus(o.n)}>
-                      <td><Id o={o} /></td>
-                      <td>{o.text}</td>
-                      <td className="r num">{fmt1(o.imp)}</td>
-                      <td className="r num">{fmt1(o.sat)}</td>
+                      <td><Id o={o} /></td><td>{o.text}</td>
+                      <td className="r num">{fmt1(o.imp)}</td><td className="r num">{fmt1(o.sat)}</td>
                       <td className="r num"><span className="bar-s" style={{ width: (oppScore(o) - 10) * 7 }} /><b>{fmt1(oppScore(o))}</b></td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  ))}</tbody>
+                </table>
+              </div>
+            )}
+            <Pager pg={pg} noun="outcomes" />
+            <p className="muted">Gap score = importance + (importance − satisfaction).</p>
           </div>
-        </div>
-      </section>
-
-      <section>
-        <div className="head"><h2>The outcomes follow a BCGer’s week from planning to close-out</h2><p className="sub">Select a step to see the outcomes that belong to it.</p></div>
-        <div className="steps" style={{ marginTop: 18 }}>
-          {JOB_MAP.map((s) => {
-            const n = OUTCOMES.filter((o) => o.step === s.n).length;
-            return (
-              <button key={s.n} className="step" aria-pressed={step === s.n} onClick={() => setStep(step === s.n ? 0 : s.n)}>
-                <span className="sn num">Step {s.n}</span><b>{s.step}</b><small>{s.goal}</small><em>{n} outcome{n === 1 ? "" : "s"}</em>
-              </button>
-            );
-          })}
         </div>
       </section>
     </div>

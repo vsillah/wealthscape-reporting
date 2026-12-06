@@ -1,14 +1,22 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { TOOLS, SERVED_BAR } from "../data.js";
 import { cap, byN, ratio, NONE, pct } from "../model.js";
-import { Label, Check, Arrow, Tile, AreaChip } from "../ui.jsx";
+import { Label, Check, Arrow, AreaChip, WsHead } from "../ui.jsx";
+import { VIEW_LABEL } from "../evidence.js";
 
-const TABS = [
-  { id: "finder", label: "Tool finder" },
-  { id: "rooms", label: "Room readiness" },
-  { id: "handoff", label: "Case handoff" },
-  { id: "support", label: "Support in flow" },
-];
+function Tile({ label, value, from, good, note }) {
+  return (
+    <div className={"tile" + (good ? " good" : "")}>
+      <div className="tl">{label}</div>
+      <div className="tv num">{value}</div>
+      {from && <div className="tf num">{from}</div>}
+      {note && <div className="tf">{note}</div>}
+    </div>
+  );
+}
+
+const TABS = ["finder", "rooms", "handoff", "support"];
+const EVIDENCE = { finder: ["C-08", "C-17", "C-22"], rooms: ["C-03", "C-15", "C-22"], handoff: ["C-16", "C-22"], support: ["C-05", "C-14", "C-22"] };
 
 // Reveals items one at a time, so a check reads as work being done.
 function useReveal(total, runKey) {
@@ -25,41 +33,35 @@ function useReveal(total, runKey) {
 }
 
 // Shared frame: what the BCGer does, what the system returns, which measure moves.
-function Frame({ title, does, returns, moves, capId, outcome, plan, tiles, children }) {
+function Frame({ id, title, does, returns, moves, capId, outcome, ctx, tiles, children }) {
+  const { plan } = ctx;
   const c = cap(capId);
   const o = byN(outcome);
   const on = plan.enabled.has(capId);
   return (
     <section className="tool">
-      <div className="head"><h2>{title}</h2></div>
+      <h2 className="tool-title">{title}</h2>
       <dl className="strip">
         <div><dt>The BCGer does</dt><dd>{does}</dd></div>
         <div><dt>The system returns</dt><dd>{returns}</dd></div>
         <div><dt>The measure that moves</dt><dd>{moves}</dd></div>
       </dl>
-      <div className="bench">
-        <div className="panel stage">{children}</div>
-        <aside className="side">
-          <div className="row" style={{ justifyContent: "space-between" }}><h3>Measured outcome</h3><Label>Sample data</Label></div>
-          <div className="tiles">{tiles}</div>
-          <div className="invest">
-            <div className="tl">Investment behind this tool</div>
-            <div className="row" style={{ justifyContent: "space-between" }}>
-              <b>{c.name}</b><AreaChip area={c.area} />
-            </div>
-            <p className="cap" style={{ margin: "6px 0 10px" }}>Serves outcome {o.n}. Needs met today {pct(ratio(o, NONE))}, with this in place {pct(ratio(o, new Set([capId])))}. The bar is {pct(SERVED_BAR)}.</p>
-            <button className={"btn small" + (on ? " done" : " primary")} aria-pressed={on} onClick={() => plan.toggle(capId)}>
-              {on ? <><Check /> In the plan</> : "Add to the plan"}
-            </button>
-          </div>
-        </aside>
+      <div className="tiles" aria-live="polite">{tiles}</div>
+      <div className="card stage">{children}</div>
+      <div className="invest">
+        <div><span className="cap-l">Investment behind this tool</span><b>{c.name}</b> <AreaChip area={c.area} />
+          <p className="muted">Serves outcome {o.n}. Needs met today {pct(ratio(o, NONE))}, with this in place {pct(ratio(o, new Set([capId])))}. The bar is {pct(SERVED_BAR)}.</p></div>
+        <div className="row">
+          <button className="btn small" onClick={() => ctx.seeEvidence(EVIDENCE[id])}>See evidence</button>
+          <button className={"btn small" + (on ? " done" : " primary")} aria-pressed={on} onClick={() => plan.toggle(capId)}>{on ? <><Check /> In the plan</> : "Add to the plan"}</button>
+        </div>
       </div>
     </section>
   );
 }
 
 // ─── 1. Trusted tool finder with a reuse-before-build check ─────────────────────
-function Finder({ plan }) {
+function Finder({ ctx }) {
   const T = TOOLS.finder;
   const [q, setQ] = useState("Market sizing");
   const [reused, setReused] = useState(0);
@@ -87,7 +89,7 @@ function Finder({ plan }) {
   const total = reused + built;
 
   return (
-    <Frame plan={plan} capId="finder" outcome={1}
+    <Frame ctx={ctx} id="finder" capId="finder" outcome={1}
       title="A BCGer finds a trusted tool in one search and is offered reuse before building"
       does="Describes the task, picks a reviewed tool, or asks to build a new one."
       returns="Tools ranked by review status and use, and a check that shows matches before a new build."
@@ -137,7 +139,7 @@ function Finder({ plan }) {
 // ─── 2. Meeting and workshop readiness ──────────────────────────────────────────
 const STATE_LABEL = { ok: "Healthy", warn: "Degraded", fail: "Fault" };
 
-function Rooms({ plan }) {
+function Rooms({ ctx }) {
   const T = TOOLS.rooms;
   const [roomId, setRoomId] = useState("bos");
   const [run, setRun] = useState(0);
@@ -155,7 +157,7 @@ function Rooms({ plan }) {
 
   const delay = !done ? "Unknown" : ready ? "0 min" : action === "tech" ? "0 min if fixed in time" : T.baseline.delayMin + " min";
   return (
-    <Frame plan={plan} capId="rooms" outcome={9}
+    <Frame ctx={ctx} id="rooms" capId="rooms" outcome={9}
       title="A convener checks the room an hour ahead and moves the session before the client arrives"
       does="Picks the room for a client session and runs a readiness check."
       returns="The state of display, camera, microphone, network and the remote view, with a fix."
@@ -205,7 +207,7 @@ function Rooms({ plan }) {
 }
 
 // ─── 3. Case-context handoff ────────────────────────────────────────────────────
-function Handoff({ plan }) {
+function Handoff({ ctx }) {
   const T = TOOLS.handoff;
   const [role, setRole] = useState(T.roles[0]);
   const [made, setMade] = useState(false);
@@ -216,7 +218,7 @@ function Handoff({ plan }) {
   const confirmed = tasks.filter((t) => done.has(t)).length;
 
   return (
-    <Frame plan={plan} capId="handoff" outcome={3}
+    <Frame ctx={ctx} id="handoff" capId="handoff" outcome={3}
       title="A consultant joining mid-case gets a briefing with every decision linked to its source"
       does="Joins a case, picks a role and asks for a briefing."
       returns="Where the case stands, decisions made, open questions with owners, and first tasks."
@@ -255,7 +257,7 @@ function Handoff({ plan }) {
 }
 
 // ─── 4. Support in the flow of work ─────────────────────────────────────────────
-function Support({ plan }) {
+function Support({ ctx }) {
   const T = TOOLS.support;
   const [issueId, setIssueId] = useState(null);
   const [run, setRun] = useState(0);
@@ -270,7 +272,7 @@ function Support({ plan }) {
   const resolved = log.filter((r) => r === "resolved").length;
 
   return (
-    <Frame plan={plan} capId="support" outcome={11}
+    <Frame ctx={ctx} id="support" capId="support" outcome={11}
       title="A BCGer reports a problem in chat and is back at work without opening a ticket"
       does="Says what is wrong, in the chat they already work in."
       returns="Checks run for them, a fix where one exists, and a handoff that carries the context."
@@ -304,24 +306,19 @@ function Support({ plan }) {
   );
 }
 
-export default function Tools({ plan, tool, setTool, go }) {
+export default function Tools({ ctx, tool }) {
   return (
-    <div className="view">
-      <section className="head">
-        <p className="eyebrow">Working tools</p>
-        <h2>Four tools show what changes for a BCGer, and which measure moves</h2>
-        <p className="sub">Each one is usable here. Do the action, read what comes back, and watch the measure on the right. Every agent, room, case and incident is invented.</p>
-        <div className="subtabs" role="tablist" aria-label="Tools">
-          {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tool === t.id} className="subtab" onClick={() => setTool(t.id)}>{t.label}</button>)}
-        </div>
-      </section>
-      {tool === "finder" && <Finder plan={plan} />}
-      {tool === "rooms" && <Rooms plan={plan} />}
-      {tool === "handoff" && <Handoff plan={plan} />}
-      {tool === "support" && <Support plan={plan} />}
-      <section className="row">
-        <button className="btn" onClick={() => go("waves")}>See these investments in the wave planner <Arrow /></button>
-      </section>
+    <div className="ws">
+      <WsHead crumb="Act / Tools" title={VIEW_LABEL[tool]} desc="Do the action, read what comes back, and watch the measure change. Every agent, room, case and incident is invented.">
+        <Label>Sample data</Label>
+      </WsHead>
+      <div className="wtabs" role="tablist" aria-label="Tools">
+        {TABS.map((t) => <button key={t} role="tab" aria-selected={tool === t} onClick={() => ctx.go(t)}>{VIEW_LABEL[t]}</button>)}
+      </div>
+      {tool === "finder" && <Finder ctx={ctx} />}
+      {tool === "rooms" && <Rooms ctx={ctx} />}
+      {tool === "handoff" && <Handoff ctx={ctx} />}
+      {tool === "support" && <Support ctx={ctx} />}
     </div>
   );
 }

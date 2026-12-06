@@ -329,3 +329,46 @@ export const CALC_DEFAULTS = {
   redirected: 40,        // assumption to test: share of saved time that reaches client value
   weeks: 46,             // assumption: working weeks per year
 };
+
+// ─── Decision brief ─────────────────────────────────────────────────────────────
+// The executive surface. `signals` point at claim ids in evidence.js; `implications`
+// point at the workspace that shows the consequence.
+export const DECISION = {
+  question: "Should the Digital Workplace fund one group at a time against a single outcome scorecard?",
+  recommendation: "Yes. Approve a 90-day baseline and one funded first wave.",
+  context: "Score the whole portfolio on what BCGers get done, bring one group to full adoption, and report experience, resilience and cost to serve together before funding the next wave.",
+  ask: "Authorize one outcome survey, one baseline scorecard and one funded wave.",
+  reasons: [
+    { id: "r1", label: "One portfolio", sentence: "A BCGer’s day crosses every part of the portfolio.",
+      body: "The posting assigns devices, rooms, collaboration, meetings, service quality and cost to one role. Friction is likely to sit where those meet, which a single outcome list can show.",
+      signals: ["C-01", "C-02", "C-03", "C-04", "C-13"],
+      implications: [
+        { text: "Rank 20 outcomes across six areas in one list", view: "outcomes" },
+        { text: "Follow one day to see where friction sits", view: "workday" },
+      ] },
+    { id: "r2", label: "One scorecard", sentence: "Investment decisions need experience and cost side by side.",
+      body: "The posting describes investment decisions that balance experience, productivity, resilience and cost to serve. A scorecard that moves with the plan makes that trade-off visible.",
+      signals: ["C-05", "C-06", "C-12", "C-18"],
+      implications: [
+        { text: "Read four lenses that respond to the plan", view: "scorecard" },
+        { text: "Replace sample baselines with BCG’s own by day 60", view: "gates" },
+      ] },
+    { id: "r3", label: "One wave at a time", sentence: "A group that is close to fully served can be finished first.",
+      body: "Sequencing by shared need gives a complete result, real feedback and a clear case for the next investment. AI adoption is one lever inside this, alongside devices, rooms and support.",
+      signals: ["C-07", "C-08", "C-09", "C-20"],
+      implications: [
+        { text: "Pick a group and apply its investment sequence", view: "waves" },
+        { text: "Try the tools behind the first moves", view: "finder" },
+      ] },
+  ],
+};
+
+// Decision gates, built on PLAN. Status is fixed at "Not started": this is a proposal.
+export const GATES = [
+  { id: "G1", day: "Day 30", phase: "Listen", decision: "Accept the outcome list and journey map as the basis for the survey.",
+    criteria: ["One working week followed with three groups in three offices", "Outcome statements collected in BCGers’ own words", "Support, room, device and tool data reviewed with owners"], status: "Not started" },
+  { id: "G2", day: "Day 60", phase: "Measure", decision: "Accept the validated ranking and the baseline scorecard.",
+    criteria: ["Importance and satisfaction surveyed for every outcome", "Groups formed from survey results", "Baselines set for experience, resilience and cost to serve"], status: "Not started" },
+  { id: "G3", day: "Day 90", phase: "Sequence", decision: "Fund wave one, or stop and re-scope.",
+    criteria: ["Wave one named with the investments that complete it", "Trade-offs shown with cost to serve next to experience", "Service, resilience and agent-review standards agreed"], status: "Not started" },
+];

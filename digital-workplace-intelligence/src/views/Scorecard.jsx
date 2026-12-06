@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import { AREAS, OUTCOMES, CAPABILITIES, GROUPS, SCORECARD, CALC_DEFAULTS, EFFORT_UNITS, WORKDAY } from "../data.js";
-import { metOver, minutesLost, effortUnits, totalEffort, sequenceFor, NONE, pct } from "../model.js";
-import { Label, Src, Arrow, Meter } from "../ui.jsx";
+import { metOver, minutesLost, effortUnits, totalEffort, sequenceFor, needsMet, NONE, pct } from "../model.js";
+import { Label, Src, Arrow, Meter, WsHead, Status } from "../ui.jsx";
 
 const inArea = (k) => OUTCOMES.filter((o) => o.area === k);
 
-function Lens({ label, now, base, unit, lowerIsBetter, neutral, note }) {
+function Lens({ label, now, base, unit, lowerIsBetter, neutral, note, blocked }) {
   const moved = now !== base;
   const better = !neutral && (lowerIsBetter ? now < base : now > base);
   return (
@@ -14,12 +14,15 @@ function Lens({ label, now, base, unit, lowerIsBetter, neutral, note }) {
       <div className="lv num">{now}{unit}</div>
       <div className="tf num">{moved ? <>Today {base}{unit}</> : "No change from today"}</div>
       <div className="tf">{note}</div>
+      {blocked && <span className="st-chip bad">{blocked}</span>}
     </div>
   );
 }
 
-export default function Scorecard({ plan, go }) {
+export default function Scorecard({ ctx }) {
+  const { plan, go, group } = ctx;
   const { enabled, setEnabled } = plan;
+  const g = GROUPS.find((x) => x.id === group);
   const p = (outs, en) => Math.round(metOver(outs, en) * 100);
   const samplePlan = () => {
     const ids = new Set(enabled);
@@ -36,31 +39,26 @@ export default function Scorecard({ plan, go }) {
   const big = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : Math.round(n / 1000) + "K");
 
   return (
-    <div className="view">
-      <section className="head">
-        <p className="eyebrow">Portfolio scorecard</p>
-        <h2>One scorecard shows experience, productivity, resilience and cost to serve moving together</h2>
-        <p className="sub">The four lenses below respond to the investments in the plan. Baselines are sample values from this prototype’s model. BCG’s real baselines would be set in the first 60 days.</p>
-        <div className="row" style={{ marginTop: 14 }}>
-          <Label>Sample model</Label>
-          <span className="cap num" style={{ margin: 0 }}>{enabled.size} of {CAPABILITIES.length} investments in the plan</span>
-          {enabled.size === 0
-            ? <button className="btn small primary" onClick={samplePlan}>Load a sample plan</button>
-            : <button className="btn small" onClick={() => setEnabled(new Set())}>Reset the plan</button>}
-          <button className="btn small" onClick={() => go("waves")}>Edit in the wave planner <Arrow /></button>
-        </div>
-      </section>
+    <div className="ws">
+      <WsHead crumb="Plan" title="Scorecard" desc="Experience, productivity, resilience and cost to serve, moving with the investments in the plan.">
+        <Label>Sample model</Label>
+        {enabled.size === 0
+          ? <button className="btn small primary" onClick={samplePlan}>Load a sample plan</button>
+          : <button className="btn small" onClick={() => setEnabled(new Set())}>Reset the plan</button>}
+        <button className="btn small" onClick={() => go("waves")}>Edit in the wave planner <Arrow /></button>
+      </WsHead>
+      {enabled.size === 0 && <p className="blocked"><Status>Not started</Status> Nothing is in the plan yet, so every lens shows today’s sample baseline. Load a sample plan or apply moves in Workday.</p>}
 
       <section className="lenses" aria-live="polite">
         <Lens label="Experience" now={p(OUTCOMES, enabled)} base={p(OUTCOMES, NONE)} unit="%" note="Needs met across all 20 outcomes" />
         <Lens label="Productivity" now={minutesLost(enabled)} base={minutesLost(NONE)} unit=" min" lowerIsBetter note="Lost to friction in the sample workday" />
         <Lens label="Resilience" now={p(inArea("ops"), enabled)} base={p(inArea("ops"), NONE)} unit="%" note="Needs met on service and recovery outcomes" />
-        <Lens label="Cost to serve" now={effortUnits(enabled)} base={0} unit={" of " + totalEffort} neutral note="Effort units committed. Run-cost data replaces this." />
+        <Lens label="Cost to serve" now={effortUnits(enabled)} base={0} unit={" of " + totalEffort} neutral note="Effort units committed." blocked="Blocked: needs run-cost data" />
+        <Lens label={g.name} now={Math.round(needsMet(g, enabled) * 100)} base={Math.round(needsMet(g, NONE) * 100)} unit="%" note="Needs met for the group in context" />
       </section>
 
-      <section>
-        <div className="head"><h2>Each area shows what it gains and what it costs</h2>
-          <p className="sub">Needs met is the share of each area’s outcomes that are served. Effort is the relative size of the investments switched on.</p></div>
+      <section className="card">
+        <div className="sec-head"><h2>By area: what each gains and what it costs</h2><button className="btn small" onClick={() => ctx.seeEvidence(["C-19", "C-23"])}>See evidence</button></div>
         <div className="scroll" style={{ marginTop: 16 }}>
           <table className="tbl stack areas">
             <thead><tr><th>Area</th><th>Outcomes</th><th>Needs met today</th><th>With the plan</th><th>Investments on</th><th>Effort units</th></tr></thead>
@@ -86,20 +84,20 @@ export default function Scorecard({ plan, go }) {
         </div>
       </section>
 
-      <section>
-        <div className="head"><h2>Six measures would replace the sample values with BCG’s own</h2></div>
+      <details className="card fold">
+        <summary>Measure definitions <b className="num">{SCORECARD.length}</b><span className="muted"> The six measures that would replace the sample values with BCG’s own</span></summary>
         <div className="scroll" style={{ marginTop: 16 }}>
           <table className="tbl stack">
             <thead><tr><th>Measure</th><th>What it tells leadership</th><th>How it is collected</th><th>Cadence</th></tr></thead>
             <tbody>{SCORECARD.map((m) => <tr key={m.measure}><td>{m.measure}</td><td data-label="What it tells leadership">{m.tells}</td><td data-label="How it is collected">{m.how}</td><td data-label="Cadence">{m.cadence}</td></tr>)}</tbody>
           </table>
         </div>
-      </section>
+      </details>
 
-      <section>
-        <div className="head"><p className="eyebrow">One lever among several</p><h2>Where AI-saved time goes is worth measuring too</h2>
-          <p className="sub">An illustration built from public figures. The headcount is BCG’s. The share of regular users and the hours saved come from BCG’s cross-company survey. The redirected share is an assumption to test.</p></div>
-        <div className="panel calc" style={{ marginTop: 18, padding: 24 }}>
+      <details className="card fold">
+        <summary>One lever: where AI-saved time goes <Label>Illustration</Label><span className="muted"> Built from public figures and two stated assumptions</span></summary>
+        <p className="muted pad">The headcount is BCG’s. The share of regular users and the hours saved come from BCG’s cross-company survey. The redirected share is an assumption to test.</p>
+        <div className="calc">
           <div>
             <div className="field"><label htmlFor="f-emp">Employees <output className="num">{v.employees.toLocaleString("en-US")}</output></label>
               <input id="f-emp" type="range" min="10000" max="40000" step="1000" value={v.employees} onChange={set("employees")} /><small>BCG reports 33,000-plus employees. <Src id="clientZero" /></small></div>
@@ -117,7 +115,7 @@ export default function Scorecard({ plan, go }) {
             <p>Each 10 points of saved time redirected adds about <b className="num">{big(plus10)}</b> hours a year.</p>
           </div>
         </div>
-      </section>
+      </details>
     </div>
   );
 }

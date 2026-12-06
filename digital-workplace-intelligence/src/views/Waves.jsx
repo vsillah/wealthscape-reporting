@@ -1,9 +1,10 @@
 import React, { useMemo } from "react";
 import { GROUPS, CAPABILITIES, SERVED_BAR, EFFORT_UNITS } from "../data.js";
 import { byN, ratio, needsMet, waveOrder, sequenceFor, effortUnits, NONE, pct } from "../model.js";
-import { Label, Check, AreaChip, Id, Meter } from "../ui.jsx";
+import { Label, Check, AreaChip, Id, Meter, WsHead, MStrip } from "../ui.jsx";
 
-export default function Waves({ plan, group, setGroup }) {
+export default function Waves({ ctx }) {
+  const { plan, group, setGroup } = ctx;
   const { enabled, toggle, setEnabled } = plan;
   const order = useMemo(waveOrder, []);
   const g = GROUPS.find((x) => x.id === group);
@@ -17,13 +18,16 @@ export default function Waves({ plan, group, setGroup }) {
   const servedCount = order.filter((x) => needsMet(x, enabled) >= SERVED_BAR).length;
 
   return (
-    <div className="view">
-      <section className="head">
-        <p className="eyebrow">Sequencing</p>
-        <h2>Choose a group to see the investment sequence that brings it to full adoption</h2>
-        <p className="sub">Groups are ordered by how much of what they need is already met, so {order[0].name.toLowerCase()} go first. Each wave finishes before the next begins. Investments are shared, so a step applied for one group also moves the others.</p>
-        <div className="row" style={{ marginTop: 14 }}><Label>Sample groups and investments</Label><span className="cap" style={{ margin: 0 }}>Real groups come from the survey, formed by shared needs.</span></div>
-      </section>
+    <div className="ws">
+      <WsHead crumb="Plan" title="Wave planner" desc={`Choose a group to see the investment sequence that brings it to full adoption. Groups are ordered by needs already met, so ${order[0].name.toLowerCase()} go first.`}>
+        <Label>Sample groups and investments</Label>
+        <button className="btn small" onClick={() => ctx.seeEvidence(["C-20", "C-23"])}>See evidence</button>
+      </WsHead>
+      <MStrip live groups={[
+        { label: "Waves", items: [{ v: `${servedCount}/${order.length}`, k: "groups at the " + pct(SERVED_BAR) + " bar", kind: servedCount ? "good" : "" }] },
+        { label: "Plan", items: [{ v: `${enabled.size}/${CAPABILITIES.length}`, k: "investments" }, { v: effortUnits(enabled), k: "effort units" }] },
+        { label: g.name, items: [{ v: pct(now), k: "needs met", kind: served ? "good" : "", from: now > base + 0.004 ? pct(base) : null }, { v: steps.length, k: "steps left to the bar" }] },
+      ]} />
 
       <section>
         <div className="groups" role="tablist" aria-label="Groups in wave order">
@@ -39,14 +43,10 @@ export default function Waves({ plan, group, setGroup }) {
             );
           })}
         </div>
-        <p className="summary" aria-live="polite" style={{ marginTop: 14 }}>
-          <b>{servedCount} of {order.length} groups</b> reach the {pct(SERVED_BAR)} bar with {enabled.size} investment{enabled.size === 1 ? "" : "s"} in the plan, using {effortUnits(enabled)} effort units.
-          {enabled.size > 0 && <> <button className="link" onClick={() => setEnabled(new Set())}>Reset the plan</button></>}
-        </p>
       </section>
 
       <section className="planner">
-        <div className="panel">
+        <div className="card">
           <div className="row" style={{ justifyContent: "space-between" }}><h3>{g.name}</h3><span className="tag">Wave {wave}</span></div>
           <p className="cap" style={{ marginTop: 4 }}>{g.who}</p>
           <div className="bigmeter">
@@ -72,7 +72,7 @@ export default function Waves({ plan, group, setGroup }) {
           </ul>
         </div>
 
-        <div className="panel">
+        <div className="card">
           <div className="row" style={{ justifyContent: "space-between" }}>
             <h3>Recommended sequence</h3>
             {steps.length > 0 && <button className="btn small primary" onClick={applySeq}>Apply all {steps.length} step{steps.length === 1 ? "" : "s"}</button>}
@@ -106,7 +106,7 @@ export default function Waves({ plan, group, setGroup }) {
               ))}
             </ol>
           ) : (
-            <p className="okmsg">{served ? `${g.name} are fully served. This wave can close and the next can start.` : "No remaining sample investment lifts this group further. It needs a new one."}</p>
+            served ? <p className="okmsg">{g.name} are fully served. This wave can close and the next can start.</p> : <p className="blocked"><span className="st-chip bad">Blocked</span> No remaining sample investment lifts this group further. It needs a new one.</p>
           )}
           {steps.length > 0 && <p className="cap" style={{ marginTop: 10 }}>{steps.length} step{steps.length === 1 ? "" : "s"}, {steps.reduce((a, s) => a + EFFORT_UNITS[s.c.effort], 0)} effort units, to bring {g.name.toLowerCase()} from {pct(now)} to {pct(steps[steps.length - 1].after)}.</p>}
         </div>
