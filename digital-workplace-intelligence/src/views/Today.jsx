@@ -1,5 +1,5 @@
 import React from "react";
-import { GROUPS, SERVED_BAR, INTEGRATIONS, RELATIONSHIP_CONTEXT } from "../data.js";
+import { GROUPS, SERVED_BAR, INTEGRATIONS, RELATIONSHIP_CONTEXT, TEAM_LEAD_SIGNALS } from "../data.js";
 import { CLAIMS, QUESTIONS, VIEW_LABEL } from "../evidence.js";
 import { dayStatus, FEEDS, WHEN_TEXT } from "../journey.js";
 import { byN, cap, needsMet, waveOrder, sequenceFor, NONE, pct } from "../model.js";
@@ -17,6 +17,56 @@ const stepDetail = (s) => (
     <span>Opens {VIEW_LABEL[s.view]}. Completes when {WHEN_TEXT[s.when]}.</span>
   </>
 );
+
+function TeamLeadPlanning({ ctx }) {
+  const { go } = ctx;
+  const s = TEAM_LEAD_SIGNALS;
+  return (
+    <section className="card lead-planning" aria-label="Team lead planning">
+      <div className="sec-head">
+        <h2><Icon k="track" size={15} />Team lead planning <Info label="Team lead planning">A synthetic planning view for balancing associate capacity against client delivery and case flow. It is a sample operating model, not BCG staffing, billing or performance data.</Info></h2>
+        <div className="row"><Label>Sample data</Label><span className="muted">{s.period}</span></div>
+      </div>
+      <div className="lead-intro">
+        <div><span className="cap-l">Decision lens</span><b>Put the next client commitment in the hands of the team with room to carry it.</b></div>
+        <button className="btn small primary" onClick={() => go("waves")}>Open wave planner <Arrow /></button>
+      </div>
+      <div className="lead-metrics">
+        <article className="lead-metric">
+          <div className="lead-metric-head"><span className="cap-l"><Icon k="scope" size={12} />Capacity <Info label="Capacity mix">Client delivery is an illustrative proxy for billable time; internal is firm investment and support time. Neither is connected to BCG timekeeping.</Info></span><Sig k="sample" tip="Synthetic associate experience signal. Not BCG telemetry." /></div>
+          <div className="lead-value"><b className="num">{s.capacity.active}</b><span>active associates</span></div>
+          <div className="lead-bar" role="img" aria-label={`${s.capacity.clientDelivery}% client delivery and ${s.capacity.internal}% internal time`}><i className="delivery" style={{ width: `${s.capacity.clientDelivery}%` }} /><i className="internal" style={{ width: `${s.capacity.internal}%` }} /></div>
+          <div className="lead-legend"><span><i className="delivery" />Client delivery {s.capacity.clientDelivery}%</span><span><i className="internal" />Internal / firm {s.capacity.internal}%</span></div>
+          <div className="lead-foot"><Status sem="priority">{s.capacity.highLoad} high load</Status><Status sem="open">{s.capacity.available} available</Status></div>
+        </article>
+        <article className="lead-metric">
+          <div className="lead-metric-head"><span className="cap-l"><Icon k="next" size={12} />Case flow <Info label="Case flow">Lead and conversion figures are illustrative planning signals. They are not a sales forecast or CRM record.</Info></span><Sig k="sample" tip="Synthetic case-flow signal. Not BCG pipeline data." /></div>
+          <div className="lead-value"><b className="num">{s.flow.openLeads}</b><span>open lead threads</span></div>
+          <div className="lead-subgrid"><div><b className="num">{s.flow.converted}</b><span>converted</span></div><div><b className="num">{s.flow.conversionRate}%</b><span>conversion</span></div><div><b className="num">{s.flow.meetingsBeforeConversion}</b><span>meetings before</span></div></div>
+          <div className="lead-foot muted"><Icon k="waiting" size={12} /> {s.flow.hoursBeforeConversion} hours before conversion · sample</div>
+        </article>
+        <article className="lead-metric">
+          <div className="lead-metric-head"><span className="cap-l"><Icon k="done" size={12} />Associate success <Info label="Associate success">Workflow signals that help a team lead plan support: on-time handoffs, time to decision, handoff quality and rework. They are not individual performance scores.</Info></span><Sig k="sample" tip="Synthetic workflow signal. Not an employee evaluation." /></div>
+          <div className="lead-value"><b className="num">{s.success.onTimeHandoffs}%</b><span>on-time handoffs</span></div>
+          <div className="lead-subgrid"><div><b className="num">{s.success.timeToDecision}</b><span>time to decision</span></div><div><b className="num">{s.success.handoffQuality}</b><span>handoff quality</span></div><div><b className="num">{s.success.rework}%</b><span>rework</span></div></div>
+          <div className="lead-foot muted"><Icon k="handoff" size={12} /> Team-level signals · sample</div>
+        </article>
+      </div>
+      <div className="lead-actions">
+        <div className="sec-head"><h3>Load-balancing opportunities</h3><span className="muted">Two sample actions</span></div>
+        <div className="lead-action-list">
+          {s.actions.map((action) => (
+            <div className="lead-action" key={action.id}>
+              <Status sem={action.status === "Priority" ? "priority" : "validate"}>{action.status}</Status>
+              <div><b>{action.title}</b><small>{action.detail}</small></div>
+              <button className="link" onClick={() => go(action.view)}> {action.label} <Arrow /></button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export function FeedRow({ f, onOpen }) {
   return (
@@ -113,6 +163,8 @@ export default function Today({ ctx }) {
           <button className="link" onClick={toCloseout}>Close-out <Arrow /></button>
         </div>
       </section>
+
+      {group === "teamleads" && <TeamLeadPlanning ctx={ctx} />}
 
       <section aria-label="Day spine">
         <div className="sec-head"><h2>Day spine</h2><span className="muted num">{status.doneCount}/{status.pathCount} done · {steps.filter((s) => !s.on).length} not on path</span></div>

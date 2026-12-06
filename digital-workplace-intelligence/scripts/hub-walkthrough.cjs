@@ -57,6 +57,14 @@ require('fs').mkdirSync(OUT, { recursive: true });
     }
     const uniq = (k) => new Set(Object.values(seen).map(v => v[k])).size;
     ok(uniq('obj') === 4 && uniq('sp') === 4 && uniq('fr') === 4, `${tag} each group has its own objective, spine states and friction sequence`);
+    await p.selectOption('#ctx-group', 'teamleads'); await p.waitForTimeout(120);
+    ok((await p.textContent('.ws-head h1')).trim() === 'Team leads: today' && !!(await p.$('.lead-planning')), `${tag} Team leads is a discoverable persona with a distinct planning surface`);
+    ok(/Client delivery/.test(await p.textContent('.lead-planning')) && /conversion/.test(await p.textContent('.lead-planning')) && /on-time handoffs/.test(await p.textContent('.lead-planning')), `${tag} Team leads shows capacity mix, case flow and team-level success signals`);
+    ok(/sample/i.test(await p.textContent('.lead-planning')) && /not a sales forecast/i.test(await p.textContent('.lead-planning')), `${tag} Team leads labels synthetic planning boundaries`);
+    await p.click('.lead-action:first-of-type .link'); await p.waitForTimeout(120);
+    ok((await p.textContent('.ws-head h1')) === 'Wave planner' && /Today/.test(await bar()), `${tag} Team leads load-balancing action opens the existing wave planner`);
+    await p.click('.daybar >> text=Today'); await p.waitForTimeout(120);
+    await p.selectOption('#ctx-group', 'leaders'); await p.waitForTimeout(120);
     await p.click('.spine .sp.next .btn'); await p.waitForTimeout(200);
     ok((await p.textContent('.ws-head h1')) === 'Wave planner', `${tag} leaders: Plan opens the wave planner (${await p.textContent('.ws-head h1')})`);
     await p.click('.daybar >> text=Today'); await p.waitForTimeout(150);

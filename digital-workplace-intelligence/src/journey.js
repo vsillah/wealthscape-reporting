@@ -119,6 +119,23 @@ const J = {
       close: { task: "Record the wave decision and what would change it", friction: "The decision and its conditions are not written down", lost: 20, after: 3, measure: "Time to record the decision" },
     },
   },
+  teamleads: {
+    objective: "Balance associate capacity against client delivery demand before the next case decision.",
+    priority: "Capacity where the work is",
+    outcomes: [3, 5, 13],
+    path: ["plan", "track", "close"],
+    wave: "The team lead view connects case-team friction to staffing choices. It is a planning aid, not a performance or billing system.",
+    steps: {
+      plan:  { task: "Review delivery load, internal time and the next commitments before assigning work" },
+      find:  { task: "Find open work by capability and case stage", preset: { q: "Open work by capability" } },
+      setup: { task: "Check the next client commitments before moving an owner", preset: { roomId: "lon" } },
+      check: { task: "Confirm the load view and its sample-data limits" },
+      do:    { task: "Align owners on the next delivery wave", preset: { role: "Project leader" } },
+      track: { task: "Read conversion, handoff and time-to-decision signals before staffing the next wave", friction: "Capacity and case-flow signals sit in separate updates", lost: 35, after: 10, measure: "Time to rebalance work" },
+      fix:   { task: "Resolve a blocked handoff before adding more work", preset: { issueId: "access" }, friction: "One owner is over capacity while a handoff waits", lost: 25, after: 6, measure: "Time to unblock a handoff" },
+      close: { task: "Share the rebalance decision and the next check-in", friction: "Staffing decisions stay in email", lost: 20, after: 3, measure: "Time to share the staffing decision" },
+    },
+  },
 };
 
 // Scan-first labels: [short task, short friction]. The full sentences above stay
@@ -129,6 +146,7 @@ const SHORT = {
   enablers:  { plan: ["Rank today’s faults"], find: ["Find a baseline agent", "No trust signal in search"], setup: ["Check Atlanta 7B", "Faults reported by users"], check: ["Send a technician", "Technician arrives blind"], do: ["Brief the rota joiner"], track: ["Read service measures"], fix: ["Restore access", "Access lost after refresh"], close: ["Log fixes and handoffs", "Fixes get re-explained"] },
   builders:  { plan: ["Frame the build question"], find: ["Run the reuse check", "Building beats finding"], setup: ["Check a room"], check: ["Confirm the room"], do: ["Brief a co-builder"], track: ["Read tool reuse", "Reuse is invisible"], fix: ["Report a problem"], close: ["Publish the decision", "Decision not recorded"] },
   leaders:   { plan: ["Pick wave one"], find: ["Find a benchmark agent"], setup: ["Check a room"], check: ["Check source health", "Figures not re-checked"], do: ["Brief a reviewer"], track: ["Read value next to cost", "Usage and spend apart"], fix: ["Review the incident"], close: ["Record the decision", "Conditions not written"] },
+  teamleads: { plan: ["Review team capacity"], find: ["Find open work", "Open work is spread across updates"], setup: ["Check next commitments"], check: ["Confirm the load view", "Sample signals need context"], do: ["Align the next wave"], track: ["Read flow and load", "Capacity signals are split"], fix: ["Unblock a handoff", "One owner is over capacity"], close: ["Share the rebalance", "Staffing decisions stay in email"] },
 };
 
 export function journeyFor(groupId) {

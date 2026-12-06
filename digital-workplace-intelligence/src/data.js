@@ -151,7 +151,53 @@ export const GROUPS = [
   { id: "enablers",  name: "Enablers",          who: "Business services and knowledge teams who keep the firm running.",           outcomes: [11, 6, 7, 17] },
   { id: "builders",  name: "Builders",          who: "People who create and share tools and agents for their teams.",              outcomes: [1, 2, 16, 15] },
   { id: "leaders",   name: "Portfolio leaders", who: "Executives who fund and run the workplace portfolio.",                       outcomes: [19, 20, 15, 18, 17] },
+  { id: "teamleads", name: "Team leads",        who: "Managers balancing associate capacity, client delivery and the next case decision.", outcomes: [3, 5, 13, 15, 19] },
 ];
+
+// Synthetic team-planning signals derived from the sample associate journey above.
+// They illustrate the questions a team lead would bring into one planning view;
+// they are not BCG staffing, billing, sales or performance data.
+export const TEAM_LEAD_SIGNALS = {
+  period: "Illustrative current week",
+  capacity: {
+    active: 14,
+    clientDelivery: 72,
+    internal: 28,
+    highLoad: 3,
+    available: 2,
+  },
+  flow: {
+    openLeads: 7,
+    converted: 3,
+    conversionRate: 43,
+    meetingsBeforeConversion: "2.3",
+    hoursBeforeConversion: "6.5",
+  },
+  success: {
+    onTimeHandoffs: 86,
+    timeToDecision: "1.4d",
+    handoffQuality: "4.2/5",
+    rework: 12,
+  },
+  actions: [
+    {
+      id: "rebalance",
+      status: "Priority",
+      title: "Move two planning tasks off the high-load bench",
+      detail: "Two associates are available while three are above the sample load threshold.",
+      view: "waves",
+      label: "Open wave planner",
+    },
+    {
+      id: "flow",
+      status: "Watch",
+      title: "Review the two longest lead threads",
+      detail: "Use meeting count and time before conversion as a staffing signal, not a sales forecast.",
+      view: "scorecard",
+      label: "Open scorecard",
+    },
+  ],
+};
 
 // Sample investments. `lifts` maps outcome number → estimated satisfaction gain.
 // effort: S = 1 unit, M = 2, L = 3.
