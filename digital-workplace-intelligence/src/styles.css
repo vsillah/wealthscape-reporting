@@ -226,4 +226,15 @@ footer p { margin: 0 0 8px; max-width: 62ch; }
   .gaps li { grid-template-columns: 26px minmax(0, 1fr); }
   .gaps .next { grid-column: 2; white-space: normal; }
 }
+@media (max-width: 640px) {
+  /* Scorecard table: one stacked block per measure, so no column is cut off. */
+  .tbl.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tbl.stack, .tbl.stack tbody, .tbl.stack tr, .tbl.stack td { display: block; width: 100%; }
+  .tbl.stack tr { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .tbl.stack tr:first-child { border-top: 1px solid var(--ink); }
+  .tbl.stack td { padding: 0; border: 0; }
+  .tbl.stack td:first-child { font-size: 15px; margin-bottom: 8px; }
+  .tbl.stack td[data-label] { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; padding: 3px 0; font-size: 13.5px; }
+  .tbl.stack td[data-label]::before { content: attr(data-label); color: var(--ink-3); font-size: 12px; }
+}
 @media (prefers-reduced-motion: reduce) { .meter i { transition: none; } }

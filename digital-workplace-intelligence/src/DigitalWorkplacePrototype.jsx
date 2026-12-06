@@ -370,9 +370,9 @@ function Scorecard() {
         <p className="sub">BCG’s own research tells leaders to measure value, not adoption. These measures do that for the Digital Workplace. Baselines are set in the first 60 days, so none are shown here.</p>
       </section>
       <section className="scroll">
-        <table className="tbl">
+        <table className="tbl stack">
           <thead><tr><th>Measure</th><th>What it tells leadership</th><th>How it is collected</th><th>Cadence</th></tr></thead>
-          <tbody>{SCORECARD.map((m) => <tr key={m.measure}><td>{m.measure}</td><td>{m.tells}</td><td>{m.how}</td><td>{m.cadence}</td></tr>)}</tbody>
+          <tbody>{SCORECARD.map((m) => <tr key={m.measure}><td>{m.measure}</td><td data-label="What it tells leadership">{m.tells}</td><td data-label="How it is collected">{m.how}</td><td data-label="Cadence">{m.cadence}</td></tr>)}</tbody>
         </table>
       </section>
       <section>
