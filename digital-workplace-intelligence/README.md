@@ -11,6 +11,34 @@ It reuses the **method, data contract and workspace framework** of this repo's
 from the other prototypes in this repo**: every claim, outcome, group, investment and
 tool record is new.
 
+## The day hub
+
+The app opens on **Today** (`#today`), the orchestration layer over every other
+workspace.
+
+- **Cockpit.** Today's objective, the next best action, the largest open friction and
+  what is ready to hand off, for the group in context.
+- **Day spine.** Plan, Find, Set up, Check, Do, Track, Fix, Close out. Each step opens
+  an existing workspace with the group's task already selected, and completes from
+  what happens there (a check finishes, a tool is reused, first tasks are confirmed).
+- **Journeys.** `src/journey.js` gives each of the five sample groups its own
+  objective, priority outcomes, recommended path through the spine, friction sequence,
+  tool presets and wave implication. Steps outside a group's path stay available and
+  are marked "Not on path".
+- **Context bar.** Every workspace other than Today shows the active group, the step
+  it belongs to, what completes it, a return to Today and the next step. Evidence
+  opened from a workspace shows a "Back to" link to where it came from.
+- **Day state.** One record per group holds confirmed steps, tool state and whether
+  the day is closed, so tool state survives navigation and group switches. Closing the
+  day lists what was handed off and can add the day's investments to the shared plan.
+- **Data and evidence health.** `FEEDS` in `src/journey.js` lists what a live version
+  would read (agent catalog, room telemetry, case knowledge base, service desk, run
+  cost, outcome scores, public sources) and what the prototype uses in its place, with
+  status, confidence, freshness, limitation and next step. Each tool repeats its own
+  row. Room readiness includes a sample error state (Chicago 9A returns no data).
+
+Nothing reads a BCG system. Tool behavior is scripted sample data and is labeled so.
+
 ## Workspace framework
 
 - **Persistent shell.** Left workflow navigation with stages (Decide, Understand, Act,
@@ -32,6 +60,7 @@ tool record is new.
 
 | Stage | Workspace (hash) | What the user does | What changes |
 |---|---|---|---|
+| Today | Today (`#today`) | Picks a group, follows the next best action through the spine, closes out the day | Step states, minutes on today's path, hand-off list, plan |
 | Decide | Decision brief (`#brief`) | Reads the decision question, recommendation, ask and next gate; opens the signals and implications behind each reason | Metric strip follows the plan; claim ids open the ledger |
 | Understand | Workday friction (`#workday`) | Applies a move to each of six friction points; filters by area and state | Minutes lost per moment and for the day |
 | Understand | Outcomes (`#outcomes`) | Filters 20 outcomes by area, step or group; selects one | Matrix, paginated ranking and detail |
@@ -84,7 +113,7 @@ verified against the live page (`checked` in `src/evidence.js`).
 - **No `CAPABILITY_MATRIX` or `BUILD_BUY`.** Rating BCG's current stack would need
   internal data an outside-in view does not have.
 - **Additions to the data contract:** `AREAS`, `ROLE_SCOPE`, `WORKDAY`, `GROUPS`,
-  `CAPABILITIES`, `TOOLS`, `DECISION`, `GATES`.
+  `CAPABILITIES`, `TOOLS`, `DECISION`, `GATES`, and the journeys and data feeds in `journey.js`.
 - **No chart or icon libraries.** Dependencies are React and React DOM only.
 
 ## Run
@@ -94,6 +123,13 @@ cd digital-workplace-intelligence
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # must pass before committing
+```
+
+Optional walkthrough check (needs Playwright with Chromium, which is not a dependency):
+
+```bash
+npm run build && npx vite preview --port 4174 &
+node scripts/hub-walkthrough.cjs
 ```
 
 ## Deploy

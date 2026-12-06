@@ -16,8 +16,8 @@ export const AreaChip = ({ area }) => <span className="area"><span className={"d
 export const Id = ({ o }) => <span className={"id " + AREAS[o.area].tone}><i>{o.n}</i></span>;
 
 // Status chip. Kind picks the color: good, warn, bad, info or neutral.
-const STATUS_KIND = { Sourced: "good", "Needs validation": "warn", Sample: "info", Blocked: "bad", "Not started": "", High: "good", Medium: "warn", Low: "", "Re-check pending": "warn" };
-export const Status = ({ children }) => <span className={"st-chip " + (STATUS_KIND[children] ?? "")}>{children}</span>;
+const STATUS_KIND = { Sourced: "good", "Needs validation": "warn", Sample: "info", Blocked: "bad", "Not started": "", High: "good", Medium: "warn", Low: "", None: "bad", "Re-check pending": "warn", Estimate: "warn", Hypothesis: "warn", Done: "good", Next: "info", Open: "", Closed: "good" };
+export const Status = ({ children, kind }) => <span className={"st-chip " + (kind ?? STATUS_KIND[children] ?? "")}>{children}</span>;
 
 // Workspace header: where you are, what this surface is for, and its labels or actions.
 export function WsHead({ crumb, title, desc, children }) {

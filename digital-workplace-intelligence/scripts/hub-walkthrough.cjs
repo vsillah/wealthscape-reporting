@@ -1,0 +1,119 @@
+// Walkthrough and checks for the day hub. Needs Playwright with Chromium available to Node
+// (it is not a dependency of this app). From digital-workplace-intelligence:
+//   npm run build && npx vite preview --port 4174 &
+//   node scripts/hub-walkthrough.cjs
+// Screenshots go to ./walkthrough-shots (git-ignored) or $SHOTS.
+const { chromium } = require('playwright');
+const OUT = process.env.SHOTS || require('path').join(__dirname, '..', 'walkthrough-shots');
+require('fs').mkdirSync(OUT, { recursive: true });
+(async () => { const b = await chromium.launch(); const errs = []; const out = []; let fails = 0;
+  const ok = (cond, msg) => { out.push((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) fails++; };
+  for (const [w, scheme] of [[1280,'light'],[1280,'dark'],[390,'light'],[390,'dark']]) {
+    const tag = w + scheme[0];
+    const p = await b.newPage({ viewport: { width: w, height: 900 }, colorScheme: scheme });
+    p.on('pageerror', e => errs.push(tag + ' ' + String(e))); p.on('console', m => { if (m.type()==='error' && !/Failed to load resource|fonts/.test(m.text())) errs.push(tag + ' ' + m.text()); });
+    const shot = async (n) => { await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(80); return p.screenshot({ path: `${OUT}/${tag}-${n}.png`, fullPage: true }); };
+    const ovf = async (n) => { const r = await p.evaluate(() => { const d = document.documentElement; const bad = [...document.querySelectorAll('.main *')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > d.clientWidth + 1 && !e.closest('.scroll'); }).map(e => e.className || e.tagName).slice(0,3); return { page: d.scrollWidth - d.clientWidth, bad }; }); ok(r.page <= 0 && !r.bad.length, `${tag} no overflow: ${n} ${r.page > 0 || r.bad.length ? JSON.stringify(r) : ''}`); };
+    const nba = () => p.textContent('.ck-next .ck-lead');
+    const bar = () => p.textContent('.daybar');
+    const chips = () => p.textContent('.top-ctx');
+    const spine = () => p.$$eval('.sp', e => e.map(x => x.querySelector('b').textContent + ':' + x.querySelector('.st-chip').textContent).join(' | '));
+
+    await p.goto('http://localhost:4174/'); await p.waitForTimeout(400);
+    ok((await p.textContent('.ws-head h1')) === 'Conveners: today', `${tag} hub is the first screen`);
+    ok(/Not affiliated/.test(await p.textContent('.notice')), `${tag} no-affiliation notice`);
+    const nba0 = await nba(); out.push(`${tag} conveners next: ${nba0}`); out.push(`${tag} conveners spine: ${await spine()}`);
+    ok(/Waiting/.test(await p.textContent('#closeout')) && /Next step/.test(await p.textContent('#closeout .blocked')), `${tag} close-out is blocked with a stated next step while steps are open`);
+    ok(await p.$eval('#closeout .btn.primary', e => e.disabled), `${tag} close-out button disabled until the path is done`);
+    await ovf('hub'); await shot('1-hub-start');
+
+    // Group switch changes priorities and next action, and keeps each group's day.
+    const seen = {};
+    for (const g of ['Case teams', 'Enablers', 'Builders', 'Portfolio leaders']) {
+      await p.click(`.gswitch button:has(b:text-is("${g}"))`); await p.waitForTimeout(100);
+      seen[g] = { obj: await p.textContent('.ck .ck-lead'), sp: await spine(), fr: await p.$$eval('.fseq li .fs-step', e => e.map(x => x.textContent).join('>')), wave: await p.textContent('.wavebox') };
+      out.push(`${tag} ${g}: path ${seen[g].fr} | wave ${seen[g].wave}`);
+    }
+    const uniq = (k) => new Set(Object.values(seen).map(v => v[k])).size;
+    ok(uniq('obj') === 4 && uniq('sp') === 4 && uniq('fr') === 4, `${tag} each group has its own objective, spine states and friction sequence`);
+    await p.click('.spine .sp.next .btn'); await p.waitForTimeout(200);
+    ok((await p.textContent('.ws-head h1')) === 'Wave planner', `${tag} leaders: Plan opens the wave planner (${await p.textContent('.ws-head h1')})`);
+    await p.click('.daybar >> text=Today'); await p.waitForTimeout(150);
+    if (w === 1280) await shot('2-hub-leaders');
+    await p.selectOption('#ctx-group', 'conveners'); await p.waitForTimeout(150);
+    ok((await nba()) === nba0, `${tag} back on conveners, next action restored`);
+
+    // 1 Plan -> Workday, confirm, return
+    await p.click('.ck-next .btn'); await p.waitForTimeout(200);
+    ok((await p.textContent('.ws-head h1')) === 'Workday friction' && /Step 1 of 8/.test(await bar()), `${tag} Plan opens Workday with the step in the context bar`);
+    await ovf('workday+bar'); if (w === 1280) await shot('3-workday-context');
+    await p.click('text=Confirm and return to Today'); await p.waitForTimeout(200);
+    ok(/Set up/.test(await nba()) && /Day 1\//.test(await chips()), `${tag} returned to hub, Plan done, next is Set up (${(await chips()).replace(/\s+/g,' ').slice(-40)})`);
+    // 3 Set up -> Room readiness
+    await p.click('.ck-next .btn'); await p.waitForTimeout(200);
+    ok((await p.$eval('.chip[aria-pressed="true"]', e => e.textContent)).startsWith('Boston 12A'), `${tag} room preset carried into the tool`);
+    ok(!!(await p.$('.datanote')), `${tag} tool shows its data status and next step`);
+    // error state first, then recover to the group's room
+    await p.click('.chip:has-text("Chicago 9A")'); await p.click('text=Run readiness check'); await p.waitForTimeout(2200);
+    ok(!!(await p.$('.callout.bad')), `${tag} error state shown when a check returns no data`); if (w === 1280 && scheme === 'light') await shot('6-rooms-error');
+    await p.click('text=Pick Boston 12A instead');
+    await p.click('text=Run readiness check'); await p.waitForTimeout(150);
+    ok(/Checking Boston 12A/.test(await p.textContent('.stage')), `${tag} loading state while the check runs`);
+    await p.waitForTimeout(2200);
+    ok(/Step 3 of 8/.test(await bar()) && /Done/.test(await p.textContent('.db-act')), `${tag} Set up completes when the check finishes`);
+    await shot('4-rooms-setup-done');
+    await p.click('.db-act >> text=/Next: Check/'); await p.waitForTimeout(200);
+    ok(/Step 4 of 8/.test(await bar()) && !!(await p.$('.callout.warn')), `${tag} Check keeps the room and the fault (state preserved)`);
+    // leave and come back: state survives navigation
+    await p.click('.daybar >> text=Today'); await p.waitForTimeout(150); await p.click('.sp.next .btn'); await p.waitForTimeout(200);
+    ok(!!(await p.$('.callout.warn')), `${tag} tool state survives a round trip to the hub`);
+    await p.click('text=Move session to Boston 12C'); await p.waitForTimeout(150);
+    ok(/Session moved to Boston 12C/.test(await bar()), `${tag} Check done: ${(await p.textContent('.db-meta')).slice(0,60)}`);
+    // 5 Do -> Case handoff
+    await p.click('.db-act >> text=/Next: Do/'); await p.waitForTimeout(200);
+    ok((await p.$eval('.stage .chip[aria-pressed="true"]', e => e.textContent)) === 'Project leader', `${tag} handoff role preset for conveners`);
+    await p.click('text=Generate my briefing'); for (const c of await p.$$('.todo input')) await c.check(); await p.waitForTimeout(150);
+    ok(/Done/.test(await p.textContent('.db-act')), `${tag} Do completes when first tasks are confirmed`);
+    // evidence round trip from a tool
+    await p.click('.invest >> text=See evidence'); await p.waitForTimeout(200);
+    ok(/Back to Case handoff/.test(await bar()), `${tag} evidence shows a return path to the tool`);
+    await p.click('text=Back to Case handoff'); await p.waitForTimeout(200);
+    ok((await p.textContent('.ws-head h1')) === 'Case handoff' && (await p.$$eval('.todo input:checked', e => e.length)) === 3, `${tag} returned from evidence with handoff state intact`);
+    // 7 Fix -> Support
+    await p.click('.db-act >> text=/Next: Fix/'); await p.waitForTimeout(200);
+    await p.click('.chip[data-today]'); await p.waitForTimeout(1500);
+    ok(/Handed off with context/.test(await bar()), `${tag} Fix done for the group's issue`);
+    await ovf('support'); if (w === 390) await shot('5-support-mobile');
+    // back to hub
+    await p.click('.daybar >> text=Today'); await p.waitForTimeout(200);
+    out.push(`${tag} hub after three tools: ${await spine()}`);
+    ok(/Close out/.test(await nba()), `${tag} next best action is Close out`);
+    ok(Number(await p.textContent('.ck:nth-child(4) .ck-big')) >= 3, `${tag} ready to hand off lists tool results`);
+    out.push(`${tag} friction: ${(await p.textContent('.ck:nth-child(3)')).replace(/\s+/g,' ')}`);
+    await shot('7-hub-progress');
+    await p.click('text=Close out the day'); await p.waitForTimeout(150);
+    ok(/Day closed/.test(await p.textContent('#closeout')), `${tag} day closed: ${(await p.textContent('#closeout .status')).trim()}`);
+    const plan0 = await p.textContent('.planchip:not(.day)'); await p.click('#closeout >> text=/Add today/'); await p.waitForTimeout(150);
+    ok((await p.textContent('.planchip:not(.day)')) !== plan0, `${tag} close-out carries investments into the plan: ${plan0} -> ${await p.textContent('.planchip:not(.day)')}`);
+    await ovf('hub-closed'); await shot('8-hub-closed');
+    // data health rows all have status and next step
+    const feeds = await p.$$eval('.feeds tbody tr', r => r.map(x => [...x.children].map(c => c.textContent.trim().length > 0)));
+    ok(feeds.length === 8 && feeds.every(r => r.every(Boolean)), `${tag} every data feed row has status, confidence, freshness, limitation, next step and a link`);
+    await p.click('.feeds tbody tr:nth-child(1) .btn'); await p.waitForTimeout(150); ok((await p.textContent('.ws-head h1')) === 'Sources' && (await p.$$eval('.ledger a[href^="http"]', e => e.length)) === 4, `${tag} sources reachable from the hub with 4 public links`);
+    await ovf('sources');
+    // other workspaces still reachable and carry the return bar
+    for (const v of ['brief','outcomes','scorecard','claims','questions','gates','waves']) { await p.goto('http://localhost:4174/#' + v); await p.waitForTimeout(120); if (!(await p.$('.daybar'))) ok(false, `${tag} ${v} has return bar`); await ovf(v); }
+    // keyboard
+    await p.goto('http://localhost:4174/'); await p.waitForTimeout(300);
+    if (w === 1280) {
+      let reached = false; for (let i = 0; i < 40 && !reached; i++) { await p.keyboard.press('Tab'); reached = await p.evaluate(() => document.activeElement.closest('.ck-next') !== null); }
+      const outline = await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle + ' ' + getComputedStyle(document.activeElement).outlineWidth);
+      ok(reached && /solid 2px/.test(outline), `${tag} keyboard reaches the next-action button with a visible focus ring (${outline})`);
+      await p.keyboard.press('Enter'); await p.waitForTimeout(200); ok((await p.textContent('.ws-head h1')) === 'Workday friction', `${tag} Enter opens the step`);
+    } else {
+      await p.click('.menu'); await p.waitForTimeout(250); const other = scheme === 'light' ? 'Dark' : 'Light'; await p.click(`.seg button:text-is("${other}")`);
+      ok((await p.evaluate(() => document.documentElement.getAttribute('data-theme'))) === other.toLowerCase(), `${tag} theme toggle to ${other}`);
+      await shot('9-drawer'); await p.click('.seg button:text-is("System")'); ok((await p.evaluate(() => document.documentElement.getAttribute('data-theme'))) === null, `${tag} back to System`);
+    }
+    await p.close(); }
+  console.log(out.join('\n')); console.log('console errors:', JSON.stringify(errs)); console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails || errs.length ? 1 : 0); })();

@@ -226,6 +226,8 @@ export const TOOLS = {
       { id: "bos", name: "Boston 12A", seats: 14, alt: "Boston 12C", checks: { Display: "ok", Camera: "ok", Microphone: "fail", Network: "ok", "Remote view": "warn" }, note: "Room microphone is not responding. Remote participants would not hear the room." },
       { id: "lon", name: "London 4C", seats: 10, alt: "London 4D", checks: { Display: "ok", Camera: "ok", Microphone: "ok", Network: "ok", "Remote view": "ok" }, note: "" },
       { id: "atl", name: "Atlanta 7B", seats: 20, alt: "Atlanta 7D", checks: { Display: "fail", Camera: "ok", Microphone: "ok", Network: "warn", "Remote view": "ok" }, note: "Display will not pair, and the room network is running slow." },
+      // Error state: the check returns no data for this room.
+      { id: "chi", name: "Chicago 9A", seats: 12, alt: "Chicago 9C", error: true, checks: { Display: "ok", Camera: "ok", Microphone: "ok", Network: "ok", "Remote view": "ok" }, note: "" },
     ],
     baseline: { delayMin: 12 },
   },
