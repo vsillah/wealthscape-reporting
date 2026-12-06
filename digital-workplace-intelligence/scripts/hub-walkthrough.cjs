@@ -20,6 +20,14 @@ require('fs').mkdirSync(OUT, { recursive: true });
     const spine = () => p.$$eval('.sp', e => e.map(x => x.querySelector('b').textContent + ':' + x.querySelector('.st-chip').textContent).join(' | '));
 
     await p.goto('http://localhost:4174/'); await p.waitForTimeout(400);
+    ok((await p.$$eval('.integration', e => e.length)) === 3 && /Zoom/.test(await p.textContent('.integrations')), tag + ' hub shows the tool connection map');
+    ok((await p.$$eval('.integration[open]', e => e.length)) === 0, tag + ' tool connections start collapsed');
+    await p.click('.integration:has-text("Zoom") summary'); await p.waitForTimeout(80);
+    ok(/Collects/.test(await p.textContent('.integration:has-text("Zoom")')) && /Appears in/.test(await p.textContent('.integration:has-text("Zoom")')), tag + ' Zoom expands to show collected data and destination');
+    ok(/Illustrative flow/.test(await p.textContent('.integration:has-text("Zoom")')) && /meeting permission/.test(await p.textContent('.integration:has-text("Zoom")')), tag + ' Zoom shows fixture status and access boundary');
+    await p.click('.integration:has-text("Zoom") .link'); await p.waitForTimeout(120);
+    ok((await p.textContent('.ws-head h1')) === 'Decision brief' && /Today/.test(await bar()), tag + ' integration destination opens with a return path');
+    await p.click('.daybar >> text=Today'); await p.waitForTimeout(120);
     ok((await p.textContent('.ws-head h1')).trim() === 'Conveners: today', `${tag} hub is the first screen`);
     ok(/Not affiliated/.test(await p.textContent('.notice')), `${tag} no-affiliation notice`);
     const nba0 = await nba(); out.push(`${tag} conveners next: ${nba0}`); out.push(`${tag} conveners spine: ${await spine()}`);

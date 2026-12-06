@@ -173,6 +173,53 @@ export const CAPABILITIES = [
   { id: "rational", name: "Tool rationalization review",      area: "econ",      effort: "M", lifts: { 20: 3.0 },          body: "Find overlapping tools doing the same job and retire the weaker one." },
 ];
 
+// Illustrative connector map for the hub. These are not live integrations or BCG
+// telemetry; each row shows the shape of a future permissioned data flow.
+export const INTEGRATIONS = [
+  {
+    id: "zoom",
+    name: "Zoom",
+    role: "Meeting capture",
+    icon: "do",
+    status: "sample",
+    statusLabel: "Illustrative flow",
+    collects: "Meeting title, participants, transcript and decisions",
+    lands: "Today close-out and Decision brief",
+    access: "Requires meeting permission and transcript access",
+    refresh: "After each meeting",
+    next: "Connect a meeting source in a live build",
+    view: "brief",
+  },
+  {
+    id: "calendar",
+    name: "Calendar",
+    role: "Schedule context",
+    icon: "date",
+    status: "off",
+    statusLabel: "Not connected",
+    collects: "Event time, attendees, room and meeting type",
+    lands: "Day spine and Room readiness",
+    access: "Read-only event and room metadata",
+    refresh: "On schedule change",
+    next: "Choose a calendar provider to continue",
+    view: "rooms",
+  },
+  {
+    id: "case-workspace",
+    name: "Case workspace",
+    role: "Handoff context",
+    icon: "scope",
+    status: "off",
+    statusLabel: "Not connected",
+    collects: "Decisions, owners and open questions",
+    lands: "Case handoff and Evidence",
+    access: "Only the selected case and approved fields",
+    refresh: "When the case changes",
+    next: "Authorize a case workspace for this view",
+    view: "handoff",
+  },
+];
+
 export const SERVED_BAR = 0.8; // a group counts as fully served at 80% of needs met
 export const EFFORT_UNITS = { S: 1, M: 2, L: 3 };
 
