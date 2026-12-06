@@ -39,6 +39,32 @@ workspace.
 
 Nothing reads a BCG system. Tool behavior is scripted sample data and is labeled so.
 
+## Scan-first visual language
+
+Priority, progress, friction, confidence, evidence health and next action read from
+one vocabulary, defined in `src/ui.jsx`.
+
+- **Status vocabulary (`SEM`).** Next, Open, Done, Waiting, Not on path, Priority,
+  Ready to hand off, Sourced, Needs validation, Hypothesis, Estimate, Sample, Blocked.
+  Each is an icon, a tone and a label. `Status` always shows the label next to the
+  icon, so meaning never rests on color or on an icon alone.
+- **Icons (`Icon`).** One hand-drawn stroke set, including a stage icon for each
+  spine step. No icon library. Icons are `aria-hidden`; the text carries the meaning.
+- **Tooltips (`Tip`, `Info`, `Sig`).** A real button with an `aria-label`. The popup
+  opens on hover, keyboard focus and tap or click, closes on Escape, blur or scroll,
+  and is positioned inside the viewport. Icon-only signals (`Sig`) are used only for
+  provenance marks that are also spelled out in the Key and the claim ledger.
+- **Confidence (`Conf`).** Three bars plus the word.
+- **Minutes (`Mins`).** Before and after as one signal.
+- **Disclosure (`More`, `<details>`).** Secondary explanation sits behind a labeled
+  disclosure: how a tool works, why a wave position, a feed's limitation, a reason's
+  supporting signals.
+- **Key.** The top bar's Key lists every status with its meaning.
+
+What stays visible: the decision question, recommendation, ask and next gate; the
+objective and next action; every measure; every source link with its date and scope;
+each blocked question and each feed's next step.
+
 ## Workspace framework
 
 - **Persistent shell.** Left workflow navigation with stages (Decide, Understand, Act,
@@ -114,7 +140,8 @@ verified against the live page (`checked` in `src/evidence.js`).
   internal data an outside-in view does not have.
 - **Additions to the data contract:** `AREAS`, `ROLE_SCOPE`, `WORKDAY`, `GROUPS`,
   `CAPABILITIES`, `TOOLS`, `DECISION`, `GATES`, and the journeys and data feeds in `journey.js`.
-- **No chart or icon libraries.** Dependencies are React and React DOM only.
+- **No chart or icon libraries.** Dependencies are React and React DOM only; the icon
+  set is drawn in `src/ui.jsx`.
 
 ## Run
 

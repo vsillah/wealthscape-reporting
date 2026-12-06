@@ -121,9 +121,19 @@ const J = {
   },
 };
 
+// Scan-first labels: [short task, short friction]. The full sentences above stay
+// available in each step's details.
+const SHORT = {
+  conveners: { plan: ["Confirm today’s priority"], find: ["Find a notes agent", "No trust signal in search"], setup: ["Check Boston 12A", "Faults found at the start"], check: ["Confirm a healthy room", "Remote people can’t hear"], do: ["Confirm the agenda", "Scope sits in three places"], track: ["Read on-time starts"], fix: ["Report the display", "Leaving the room for support"], close: ["Capture decisions", "Decisions arrive next day"] },
+  caseteams: { plan: ["Confirm the deliverable"], find: ["Find a sizing agent", "No trust signal in search"], setup: ["Check London 4C", "Room state unknown"], check: ["Confirm the room"], do: ["Brief the new joiner", "Context is scattered"], track: ["Read time back to task"], fix: ["Get back online", "Dropped Wi-Fi, support queue"], close: ["Post decisions", "Decisions in one notebook"] },
+  enablers:  { plan: ["Rank today’s faults"], find: ["Find a baseline agent", "No trust signal in search"], setup: ["Check Atlanta 7B", "Faults reported by users"], check: ["Send a technician", "Technician arrives blind"], do: ["Brief the rota joiner"], track: ["Read service measures"], fix: ["Restore access", "Access lost after refresh"], close: ["Log fixes and handoffs", "Fixes get re-explained"] },
+  builders:  { plan: ["Frame the build question"], find: ["Run the reuse check", "Building beats finding"], setup: ["Check a room"], check: ["Confirm the room"], do: ["Brief a co-builder"], track: ["Read tool reuse", "Reuse is invisible"], fix: ["Report a problem"], close: ["Publish the decision", "Decision not recorded"] },
+  leaders:   { plan: ["Pick wave one"], find: ["Find a benchmark agent"], setup: ["Check a room"], check: ["Check source health", "Figures not re-checked"], do: ["Brief a reviewer"], track: ["Read value next to cost", "Usage and spend apart"], fix: ["Review the incident"], close: ["Record the decision", "Conditions not written"] },
+};
+
 export function journeyFor(groupId) {
   const j = J[groupId];
-  const steps = SPINE.map((s) => ({ ...s, ...j.steps[s.id], on: j.path.includes(s.id) }));
+  const steps = SPINE.map((s) => ({ ...s, ...j.steps[s.id], short: SHORT[groupId][s.id][0], fshort: SHORT[groupId][s.id][1] || null, on: j.path.includes(s.id) }));
   return { ...j, group: GROUPS.find((g) => g.id === groupId), steps };
 }
 
@@ -183,7 +193,7 @@ export function dayStatus(groupId, day = EMPTY_DAY) {
   const lostNow = friction.reduce((a, s) => a + (s.done ? s.after : s.lost), 0);
   const lostBase = friction.reduce((a, s) => a + s.lost, 0);
   const active = friction.filter((s) => !s.done).sort((a, b) => b.lost - a.lost)[0] || null;
-  const ready = steps.filter((s) => s.done && s.id !== "plan" && s.id !== "close").map((s) => ({ id: s.id, label: s.label, text: s.result === "Confirmed" ? s.task : s.result, cap: s.cap }));
+  const ready = steps.filter((s) => s.done && s.id !== "plan" && s.id !== "close").map((s) => ({ id: s.id, label: s.label, text: s.result === "Confirmed" ? s.short : s.result, cap: s.cap }));
   const pathSteps = steps.filter((s) => s.on);
   return { ...j, steps, next: steps.find((s) => s.state === "next") || null, open, friction, lostNow, lostBase, active, ready, doneCount: pathSteps.filter((s) => s.done).length, pathCount: pathSteps.length, closed: day.closed };
 }
@@ -200,23 +210,23 @@ export function stepForView(status, view, activeId) {
 const pending = SOURCE_LIST.filter((s) => !s.checked);
 const q = (i) => QUESTIONS[i];
 export const FEEDS = [
-  { id: "sources", name: "Public sources", used: "Decision brief, evidence", mode: pending.length ? "Re-check pending" : "Sourced", confidence: "High",
+  { id: "sources", nextShort: "Confirm the posting wording", name: "Public sources", used: "Decision brief, evidence", mode: pending.length ? "Re-check pending" : "Sourced", confidence: "High",
     fresh: `${SOURCE_LIST.length - pending.length} of ${SOURCE_LIST.length} re-checked 6 Dec 2026`,
     limit: pending.length ? `${pending.map((s) => s.ref).join(", ")} could not be opened directly by the verifier. ${CLAIMS.filter((c) => pending.some((s) => s.key === c.source)).length} role-scope claims rest on it.` : "Every source was re-checked against the live page.",
     next: pending.length ? "Open the posting while signed in and confirm the wording, or replace it with the BCG careers page." : "Re-check before each share.", view: "sources" },
-  { id: "outcomes", name: "Outcome scores", used: "Outcomes, wave planner, group priorities", mode: "Estimate", confidence: "Low", fresh: "Author’s estimate, Dec 2026",
+  { id: "outcomes", nextShort: "Run the outcome survey · day 60", name: "Outcome scores", used: "Outcomes, wave planner, group priorities", mode: "Estimate", confidence: "Low", fresh: "Author’s estimate, Dec 2026",
     limit: "Importance and satisfaction are directional. No BCGer has been surveyed.", next: `Run the outcome survey. Closes ${q(0).id} and ${q(1).id} at the day-60 gate.`, view: "questions" },
-  { id: "frictions", name: "Workday friction", used: "Today, workday friction", mode: "Hypothesis", confidence: "Low", fresh: "Author’s hypotheses, Dec 2026",
+  { id: "frictions", nextShort: "Follow one working week · day 30", name: "Workday friction", used: "Today, workday friction", mode: "Hypothesis", confidence: "Low", fresh: "Author’s hypotheses, Dec 2026",
     limit: "Where the day loses time is untested, and every minute shown is a sample value.", next: "Follow one working week with three groups before the day-30 gate.", view: "claims", claims: ["C-13", "C-14", "C-15", "C-16", "C-17", "C-21"] },
-  { id: "catalog", name: "Agent catalog and usage", used: "Tool finder", mode: "Sample", confidence: "Low", fresh: "Static sample, 9 invented agents",
+  { id: "catalog", nextShort: "Review marketplace search logs", name: "Agent catalog and usage", used: "Tool finder", mode: "Sample", confidence: "Low", fresh: "Static sample, 9 invented agents",
     limit: "Not connected to an agent marketplace. Runs, ratings and review status are invented.", next: "Review search logs and review status with the marketplace owner.", view: "finder" },
-  { id: "rooms", name: "Room telemetry", used: "Room readiness", mode: "Sample", confidence: "Low", fresh: "Static sample, 4 invented rooms",
+  { id: "rooms", nextShort: "Sample room start delays", name: "Room telemetry", used: "Room readiness", mode: "Sample", confidence: "Low", fresh: "Static sample, 4 invented rooms",
     limit: `Not connected to room systems. Check results are scripted. ${q(3).id} is open.`, next: "Learn the room estate from the team that runs it, then sample start delays.", view: "rooms" },
-  { id: "case", name: "Case knowledge base", used: "Case handoff", mode: "Sample", confidence: "Low", fresh: "Static sample, 1 fictional case",
+  { id: "case", nextShort: "Shadow two mid-case joiners", name: "Case knowledge base", used: "Case handoff", mode: "Sample", confidence: "Low", fresh: "Static sample, 1 fictional case",
     limit: "Not connected to case workspaces. Project Meridian is fictional.", next: "Shadow two people joining a case mid-stream.", view: "handoff" },
-  { id: "service", name: "Service desk and incidents", used: "Support in flow", mode: "Sample", confidence: "Low", fresh: "Static sample, 3 scripted issues",
+  { id: "service", nextShort: "Review ticket data", name: "Service desk and incidents", used: "Support in flow", mode: "Sample", confidence: "Low", fresh: "Static sample, 3 scripted issues",
     limit: `Not connected to service management. ${q(4).id} is open.`, next: "Review ticket data and time-to-resume with the service owner.", view: "support" },
-  { id: "cost", name: "Run cost by portfolio", used: "Scorecard, cost to serve", mode: "Blocked", confidence: "None", fresh: "No data",
+  { id: "cost", nextShort: "Request finance data · day 60", name: "Run cost by portfolio", used: "Scorecard, cost to serve", mode: "Blocked", confidence: "None", fresh: "No data",
     limit: `The cost-to-serve lens shows effort units in place of cost. ${q(2).id} is open.`, next: "Request finance and vendor data. Opens at the day-60 gate.", view: "questions" },
 ];
 export const feedFor = (view) => FEEDS.find((f) => f.view === view && ["catalog", "rooms", "case", "service"].includes(f.id));

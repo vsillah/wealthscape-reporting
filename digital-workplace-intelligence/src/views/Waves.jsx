@@ -19,7 +19,7 @@ export default function Waves({ ctx }) {
 
   return (
     <div className="ws">
-      <WsHead crumb="Plan" title="Wave planner" desc={`Choose a group to see the investment sequence that brings it to full adoption. Groups are ordered by needs already met, so ${order[0].name.toLowerCase()} go first.`}>
+      <WsHead crumb="Plan" title="Wave planner" desc="Pick a group and apply the sequence that brings it to the bar.">
         <Label>Sample groups and investments</Label>
         <button className="btn small" onClick={() => ctx.seeEvidence(["C-20", "C-23"])}>See evidence</button>
       </WsHead>

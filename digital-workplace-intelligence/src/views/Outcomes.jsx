@@ -28,7 +28,7 @@ export default function Outcomes({ ctx }) {
 
   return (
     <div className="ws">
-      <WsHead crumb="Understand" title="Outcomes" desc="What BCGers are trying to get done across the portfolio, ranked by how much each matters and how well it is served today.">
+      <WsHead crumb="Understand" title="Outcomes" desc="What BCGers need done, ranked by importance and how well it is served.">
         <Label>Scores are directional estimates</Label>
       </WsHead>
       <MStrip groups={[

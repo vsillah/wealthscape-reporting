@@ -1,12 +1,42 @@
 import React from "react";
 import { GROUPS, SERVED_BAR } from "../data.js";
 import { CLAIMS, QUESTIONS, VIEW_LABEL } from "../evidence.js";
-import { dayStatus, FEEDS } from "../journey.js";
+import { dayStatus, FEEDS, WHEN_TEXT } from "../journey.js";
 import { byN, cap, needsMet, waveOrder, sequenceFor, NONE, pct } from "../model.js";
-import { WsHead, Status, Label, Arrow, Check, Id, Meter } from "../ui.jsx";
+import { WsHead, Status, Label, Arrow, Id, Meter, Icon, Info, Sig, Mins, More, Conf } from "../ui.jsx";
 
-const STATE = { done: ["Done", "good"], next: ["Next", "info"], open: ["Open", ""], off: ["Not on path", ""], waiting: ["Waiting", "warn"] };
-const openLabel = (s) => (s.view === "today" ? "Go to close-out" : (s.done ? "Reopen " : "Open ") + VIEW_LABEL[s.view]);
+const STATE = { done: "Done", next: "Next", open: "Open", off: "Not on path", waiting: "Waiting" };
+const verb = (s) => (s.view === "today" ? "Close out" : s.done ? "Reopen" : "Open");
+
+// Everything a step's short label leaves out.
+const stepDetail = (s) => (
+  <>
+    <span>{s.task}.</span>
+    {s.friction && <span>Friction: {s.friction}.</span>}
+    {s.lost ? <span>{s.measure}: {s.lost} min today, {s.after} min after (sample).</span> : null}
+    <span>Opens {VIEW_LABEL[s.view]}. Completes when {WHEN_TEXT[s.when]}.</span>
+  </>
+);
+
+export function FeedRow({ f, onOpen }) {
+  return (
+    <details className="feed">
+      <summary>
+        <Status>{f.mode}</Status>
+        <b>{f.name}</b>
+        <Conf level={f.confidence} />
+        <span className="fd-next"><Icon k="next" size={12} /><span className="sr">Next step: </span>{f.nextShort}</span>
+      </summary>
+      <div className="feed-b">
+        <p><span className="cap-l">Limitation</span>{f.limit}</p>
+        <p><span className="cap-l">Next step</span>{f.next}</p>
+        <p><span className="cap-l">Freshness</span><Icon k="date" size={12} /> {f.fresh}</p>
+        <p><span className="cap-l">Used by</span>{f.used}</p>
+        {onOpen && <button className="btn small" onClick={onOpen}>Open {VIEW_LABEL[f.view]} <Arrow /></button>}
+      </div>
+    </details>
+  );
+}
 
 export default function Today({ ctx }) {
   const { status, group, setGroup, plan, go, openStep, days, patchDay, resetDay } = ctx;
@@ -21,14 +51,16 @@ export default function Today({ ctx }) {
   const pathCaps = [...new Set(steps.filter((s) => s.on && s.cap).map((s) => s.cap))];
   const earned = [...new Set(steps.filter((s) => s.done && s.cap).map((s) => s.cap))];
   const toAdd = earned.filter((id) => !plan.enabled.has(id));
-  const act = (s) => (s.view === "today" ? document.getElementById("closeout")?.scrollIntoView({ block: "start" }) : openStep(s));
+  const toCloseout = () => { const el = document.getElementById("closeout"); if (el) { el.scrollIntoView({ block: "start" }); el.focus({ preventScroll: true }); } };
+  const act = (s) => (s.view === "today" ? toCloseout() : openStep(s));
   const count = (st) => CLAIMS.filter((c) => c.status === st).length;
+  const maxLost = Math.max(...friction.map((s) => s.lost), 1);
 
   return (
     <div className="ws hub">
-      <WsHead crumb="Today" title={`${g.name}: today`} desc={g.who}>
-        <Label>Sample day · no live BCG data</Label>
-        <button className="btn small" disabled={!started && !closed} onClick={resetDay}>Reset this day</button>
+      <WsHead crumb="Today" title={<>{g.name}: today <Info label={g.name}>{g.who}</Info></>}>
+        <Label>Sample day</Label>
+        <button className="btn small" disabled={!started && !closed} onClick={resetDay}>Reset day</button>
       </WsHead>
 
       <div className="gswitch" role="tablist" aria-label="Group">
@@ -36,8 +68,9 @@ export default function Today({ ctx }) {
           const st = x.id === group ? status : dayStatus(x.id, days[x.id]);
           return (
             <button key={x.id} role="tab" aria-selected={x.id === group} onClick={() => setGroup(x.id)}>
-              <b>{x.name}</b><span>{st.priority}</span>
-              <span className="num gs-p">{st.closed ? "Day closed" : `${st.doneCount} of ${st.pathCount} steps done`}</span>
+              <b>{x.name}</b>
+              <span className="gs-pri"><Icon k="priority" size={12} /><span className="sr">Priority: </span>{st.priority}</span>
+              <span className="gs-p num"><span className="pips" aria-hidden="true">{st.steps.filter((s) => s.on).map((s) => <i key={s.id} className={s.done ? "on" : ""} />)}</span>{st.closed ? "Closed" : `${st.doneCount}/${st.pathCount}`}<span className="sr"> steps done</span></span>
             </button>
           );
         })}
@@ -45,49 +78,54 @@ export default function Today({ ctx }) {
 
       <section className="cockpit" aria-label="Now" aria-live="polite">
         <div className="ck">
-          <span className="cap-l">Today’s objective</span>
+          <span className="cap-l"><Icon k="scope" size={13} />Objective</span>
           <p className="ck-lead">{status.objective}</p>
-          <p className="muted">Priority: {status.priority}</p>
-          <div className="row ck-out">{status.outcomes.map((n) => <button key={n} className="oc" title={byN(n).text} onClick={() => { ctx.setFocus(n); go("outcomes"); }}><Id o={byN(n)} /></button>)}<span className="muted">Outcomes this day serves</span></div>
+          <div className="row ck-out">{status.outcomes.map((n) => <button key={n} className="oc" title={byN(n).text} aria-label={`Outcome ${n}: ${byN(n).text}`} onClick={() => { ctx.setFocus(n); go("outcomes"); }}><Id o={byN(n)} /></button>)}<span className="muted">Outcomes served</span></div>
         </div>
         <div className="ck ck-next">
-          <span className="cap-l">Next best action</span>
+          <span className="cap-l"><Icon k="next" size={13} />Next action</span>
           {next ? (
             <>
-              <p className="ck-lead"><span className="num">{next.n}.</span> {next.label}: {next.task}</p>
-              <p className="muted">{next.friction ? `${next.friction}. ${next.measure}: ${next.lost} min today, ${next.after} after (sample).` : next.id === "close" && open.length === 0 ? "Every step on today’s path is done." : next.goal + "."}</p>
-              <button className="btn primary" onClick={() => act(next)}>{openLabel(next)} <Arrow /></button>
+              <p className="ck-lead"><span className="stage-i"><Icon k={next.id} size={16} /></span>{next.label}: {next.short} <Info label={`${next.label}: details`}>{stepDetail(next)}</Info></p>
+              <div className="row">
+                <button className="btn primary" onClick={() => act(next)}>{verb(next)} {next.view === "today" ? "the day" : VIEW_LABEL[next.view]} <Arrow /></button>
+                {next.lost ? <Mins from={next.lost} to={next.after} /> : null}
+              </div>
             </>
           ) : (
             <>
-              <p className="ck-lead">The day is closed.</p>
-              <p className="muted">Carry today’s investments into the plan, or switch group to run another day.</p>
-              <button className="btn" onClick={() => go("waves")}>Open Wave planner <Arrow /></button>
+              <p className="ck-lead"><span className="stage-i good"><Icon k="done" size={16} /></span>Day closed</p>
+              <div className="row"><button className="btn" onClick={() => go("waves")}>Open Wave planner <Arrow /></button></div>
             </>
           )}
         </div>
         <div className="ck">
-          <span className="cap-l">Active friction <Label>Sample</Label></span>
-          {active ? <><p className="ck-big num">{active.lost} min</p><p>{active.friction}</p></> : <><p className="ck-big num good">0 open</p><p>Every friction point on today’s path has been handled.</p></>}
-          <p className="muted num">{lostNow} min lost on today’s path{lostNow < lostBase ? `, was ${lostBase}` : ""}</p>
+          <span className="cap-l"><Icon k="priority" size={13} />Active friction <Sig k="hypothesis" tip="Where the day loses time is untested, and every minute is a sample value." /></span>
+          {active
+            ? <><p className="ck-big num warn">{active.lost} min</p><p>{active.fshort} <Info label="Active friction">{stepDetail(active)}</Info></p></>
+            : <><p className="ck-big num good">0 open</p><p>All handled</p></>}
+          <p className="muted num">{lostNow} min on path{lostNow < lostBase ? ` · was ${lostBase}` : ""}</p>
         </div>
         <div className="ck">
-          <span className="cap-l">Ready to hand off</span>
+          <span className="cap-l"><Icon k="handoff" size={13} />Ready to hand off</span>
           <p className={"ck-big num" + (ready.length ? " good" : "")}>{ready.length}</p>
-          {ready.length ? <ul className="plain tight">{ready.slice(-3).map((r) => <li key={r.id}>{r.text}</li>)}</ul> : <p>Nothing yet. Finished steps appear here with what they produced.</p>}
-          <button className="link" onClick={() => document.getElementById("closeout")?.scrollIntoView({ block: "start" })}>Go to close-out <Arrow /></button>
+          {ready.length ? <ul className="plain tight">{ready.slice(-3).map((r) => <li key={r.id}>{r.text}</li>)}</ul> : <p>Nothing yet</p>}
+          <button className="link" onClick={toCloseout}>Close-out <Arrow /></button>
         </div>
       </section>
 
       <section aria-label="Day spine">
-        <div className="sec-head"><h2>The day, step by step</h2><span className="muted num">{status.doneCount} of {status.pathCount} on today’s path done · {steps.filter((s) => !s.on).length} steps not on this group’s path</span></div>
+        <div className="sec-head"><h2>Day spine</h2><span className="muted num">{status.doneCount}/{status.pathCount} done · {steps.filter((s) => !s.on).length} not on path</span></div>
         <ol className="spine">
           {steps.map((s) => (
             <li key={s.id} className={"sp " + s.state} aria-current={s.state === "next" ? "step" : undefined}>
-              <div className="sp-top"><span className="sp-n num">{s.done ? <Check /> : s.n}</span><b>{s.label}</b><Status kind={STATE[s.state][1]}>{STATE[s.state][0]}</Status></div>
-              <p className="sp-task">{s.task}</p>
-              <p className="sp-meas num">{s.done ? s.result : s.lost ? `${s.lost} min today · ${s.after} after` : s.on ? "No minutes attached" : "Available if you need it"}</p>
-              <button className={"btn small" + (s.state === "next" ? " primary" : "")} onClick={() => act(s)}>{openLabel(s)}</button>
+              <div className="sp-top"><span className="sp-n"><Icon k={s.id} size={14} /></span><b>{s.label}</b><Info label={`${s.label}: details`}>{stepDetail(s)}</Info></div>
+              <Status>{STATE[s.state]}</Status>
+              <p className="sp-task">{s.done ? s.result : s.short}</p>
+              <div className="sp-foot">
+                {s.lost ? <Mins from={s.lost} to={s.after} done={s.done} /> : <span />}
+                <button className={"btn small" + (s.state === "next" ? " primary" : "")} aria-label={`${verb(s)} ${s.view === "today" ? "the day" : VIEW_LABEL[s.view]} for ${s.label}`} onClick={() => act(s)}>{verb(s)}</button>
+              </div>
             </li>
           ))}
         </ol>
@@ -95,56 +133,56 @@ export default function Today({ ctx }) {
 
       <div className="hub-cols">
         <section className="card">
-          <div className="sec-head"><h2>Friction sequence for {g.name.toLowerCase()}</h2><Label>Hypotheses · sample minutes</Label></div>
+          <div className="sec-head"><h2>Friction sequence</h2><span className="row"><Sig k="hypothesis" tip="Frictions are untested hypotheses. No BCG employee was interviewed." /><Sig k="sample" tip="Minutes are sample values, not measurements." /><button className="link" onClick={() => ctx.seeEvidence(["C-13", "C-14", "C-15", "C-16", "C-17", "C-21"])}>Evidence <Arrow /></button></span></div>
           <ol className="fseq">
             {friction.map((s) => (
-              <li key={s.id} className={s.done ? "done" : ""}>
-                <span className="fs-step">{s.label}</span>
-                <span className="fs-text">{s.friction}<em>{s.measure}</em></span>
+              <li key={s.id} className={s.done ? "done" : s === active ? "top" : ""}>
+                <span className="fs-step"><Icon k={s.done ? "done" : s === active ? "priority" : s.id} size={13} />{s.label}</span>
+                <span className="fs-text">{s.fshort} <Info label={`${s.label}: friction`}>{stepDetail(s)}</Info></span>
+                <span className="fs-bar" aria-hidden="true"><i style={{ width: ((s.done ? s.after : s.lost) / maxLost) * 100 + "%" }} /></span>
                 <span className="fs-min num"><b>{s.done ? s.after : s.lost} min</b>{s.done && <s>{s.lost}</s>}</span>
-                <button className="btn small" onClick={() => act(s)}>{s.done ? "Review" : "Handle"}</button>
+                <button className="btn small" aria-label={`${s.done ? "Review" : "Handle"} ${s.label}`} onClick={() => act(s)}>{s.done ? "Review" : "Handle"}</button>
               </li>
             ))}
           </ol>
-          <div className="row pad"><button className="link" onClick={() => ctx.seeEvidence(["C-13", "C-14", "C-15", "C-16", "C-17", "C-21"])}>See the evidence behind these <Arrow /></button></div>
         </section>
 
         <section className="card">
-          <div className="sec-head"><h2>Wave implication</h2><Label>Sample model</Label></div>
+          <div className="sec-head"><h2>Wave implication</h2><Sig k="sample" tip="Groups, investments and needs-met figures are a sample model." /></div>
           <div className="wavebox">
-            <div><span className="cap-l">Wave position</span><p className="ck-big num">{wave} of {order.length}</p></div>
-            <div><span className="cap-l">Needs met with the plan</span><p className={"ck-big num" + (met >= SERVED_BAR ? " good" : "")}>{pct(met)}</p></div>
-            <div><span className="cap-l">Left to the {pct(SERVED_BAR)} bar</span><p className="ck-big num">{left.length} {left.length === 1 ? "investment" : "investments"}</p></div>
+            <div><span className="cap-l"><Icon k="track" size={12} />Wave</span><p className="ck-big num">{wave}<small> of {order.length}</small></p></div>
+            <div><span className="cap-l"><Icon k="done" size={12} />Needs met</span><p className={"ck-big num" + (met >= SERVED_BAR ? " good" : "")}>{pct(met)}</p></div>
+            <div><span className="cap-l"><Icon k="open" size={12} />To the bar</span><p className="ck-big num">{left.length}<small> {left.length === 1 ? "investment" : "investments"}</small></p></div>
           </div>
           <Meter now={met} base={base} bar={SERVED_BAR} served={met >= SERVED_BAR} />
-          <p className="pad">{status.wave}</p>
           <ul className="capline">
-            {pathCaps.map((id) => <li key={id}><Status kind={plan.enabled.has(id) ? "good" : ""}>{plan.enabled.has(id) ? "In plan" : "Not in plan"}</Status> {cap(id).name}</li>)}
+            {pathCaps.map((id) => <li key={id}><Status>{plan.enabled.has(id) ? "In plan" : "Not in plan"}</Status> {cap(id).name}</li>)}
           </ul>
-          <div className="row pad"><button className="btn small" onClick={() => go("waves")}>Open Wave planner <Arrow /></button><button className="btn small" onClick={() => go("scorecard")}>Open Scorecard <Arrow /></button></div>
+          <More summary="Why this position">{status.wave} The bar is {pct(SERVED_BAR)} of needs met.</More>
+          <div className="row pad"><button className="btn small" onClick={() => go("waves")}>Wave planner <Arrow /></button><button className="btn small" onClick={() => go("scorecard")}>Scorecard <Arrow /></button></div>
         </section>
       </div>
 
-      <section className="card" id="closeout" tabIndex={-1}>
-        <div className="sec-head"><h2>Close out</h2><Status kind={closed ? "good" : open.length ? "warn" : "info"}>{closed ? "Closed" : open.length ? "Waiting" : "Ready"}</Status></div>
-        {ready.length === 0 && !closed && <div className="empty-state" role="status"><b>Nothing to hand off yet.</b><p>Complete a step on today’s path and its result will be listed here.</p></div>}
+      <section className="card" id="closeout" tabIndex={-1} aria-label="Close out">
+        <div className="sec-head"><h2>Close out</h2><Status>{closed ? "Closed" : open.length ? "Waiting" : "Ready"}</Status></div>
+        {ready.length === 0 && !closed && <div className="empty-state slim" role="status"><b>Nothing to hand off yet.</b><p>Finished steps list their result here.</p></div>}
         {ready.length > 0 && (
           <ul className="handoffs">
-            {ready.map((r) => <li key={r.id}><span className="fs-step">{r.label}</span><span>{r.text}</span>{r.cap && <span className="muted">{cap(r.cap).name}</span>}</li>)}
+            {ready.map((r) => <li key={r.id}><span className="fs-step"><Icon k="handoff" size={13} />{r.label}</span><span>{r.text}</span>{r.cap && <span className="muted">{cap(r.cap).name}</span>}</li>)}
           </ul>
         )}
         {!closed && open.length > 0 && (
-          <p className="blocked"><Status kind="warn">Waiting</Status><span>{open.length} step{open.length === 1 ? "" : "s"} on today’s path {open.length === 1 ? "is" : "are"} open: {open.map((s) => s.label).join(", ")}. <b>Next step</b> {open[0].label}: {open[0].task}.</span>
-            <button className="btn small" onClick={() => openStep(open[0])}>{openLabel(open[0])}</button></p>
+          <p className="blocked"><Status>Waiting</Status><span>{open.length} open: {open.map((s) => s.label).join(", ")}. <b>Next:</b> {open[0].label}, {open[0].short.charAt(0).toLowerCase() + open[0].short.slice(1)}.</span>
+            <button className="btn small" onClick={() => openStep(open[0])}>Open {VIEW_LABEL[open[0].view]}</button></p>
         )}
-        {!closed && <div className="row pad"><button className="btn primary" disabled={open.length > 0} onClick={() => patchDay((d) => ({ ...d, closed: true }))}>Close out the day</button><span className="muted">{steps[7].task}.</span></div>}
+        {!closed && <div className="row pad"><button className="btn primary" disabled={open.length > 0} onClick={() => patchDay((d) => ({ ...d, closed: true }))}>Close out the day</button><span className="muted">{steps[7].short}</span></div>}
         {closed && (
           <div className="closed" role="status">
-            <p className="status"><Check /> Day closed for {g.name.toLowerCase()}. {lostBase - lostNow} of {lostBase} sample minutes returned and {ready.length} result{ready.length === 1 ? "" : "s"} handed off.</p>
+            <p className="status"><Icon k="done" size={15} /> Day closed. {lostBase - lostNow} of {lostBase} sample minutes returned, {ready.length} result{ready.length === 1 ? "" : "s"} handed off.</p>
             <div className="row pad">
               <button className="btn small primary" disabled={toAdd.length === 0} onClick={() => plan.setEnabled(new Set([...plan.enabled, ...toAdd]))}>
                 {toAdd.length ? `Add today’s ${toAdd.length} investment${toAdd.length === 1 ? "" : "s"} to the plan` : "Today’s investments are in the plan"}</button>
-              <button className="btn small" onClick={() => go("waves")}>Open Wave planner <Arrow /></button>
+              <button className="btn small" onClick={() => go("waves")}>Wave planner <Arrow /></button>
               <button className="btn small" onClick={() => patchDay((d) => ({ ...d, closed: false }))}>Reopen the day</button>
             </div>
           </div>
@@ -153,27 +191,11 @@ export default function Today({ ctx }) {
 
       <section className="card">
         <div className="sec-head">
-          <h2>Data and evidence health</h2>
-          <div className="row"><Status kind="good">{count("Sourced")} sourced</Status><Status kind="warn">{count("Needs validation")} to validate</Status><Status kind="info">{count("Sample")} sample</Status><Status kind="bad">{QUESTIONS.length} questions blocked</Status></div>
+          <h2>Data and evidence health <Info label="Data and evidence health">Shared by every group. Nothing here reads a BCG system. Each row says what the prototype uses in its place, how far to trust it, and the next step.</Info></h2>
+          <div className="row"><Status sem="sourced">{count("Sourced")} sourced</Status><Status sem="validate">{count("Needs validation")} to validate</Status><Status sem="sample">{count("Sample")} sample</Status><Status sem="blocked">{QUESTIONS.length} blocked</Status></div>
         </div>
-        <p className="muted">Shared by every group. Nothing on this page reads a BCG system: each row says what the prototype uses in its place and what would replace it.</p>
-        <div className="scroll">
-          <table className="tbl stack feeds">
-            <thead><tr><th>Data feed</th><th>Status</th><th>Confidence</th><th>Freshness</th><th>Limitation</th><th>Next step</th><th><span className="sr">Open</span></th></tr></thead>
-            <tbody>
-              {FEEDS.map((f) => (
-                <tr key={f.id}>
-                  <td>{f.name}<span className="muted fd-used">Used by: {f.used}</span></td>
-                  <td data-label="Status"><Status>{f.mode}</Status></td>
-                  <td data-label="Confidence"><Status>{f.confidence}</Status></td>
-                  <td data-label="Freshness">{f.fresh}</td>
-                  <td data-label="Limitation">{f.limit}</td>
-                  <td data-label="Next step">{f.next}</td>
-                  <td data-label="Open"><button className="btn small" onClick={() => (f.claims ? ctx.seeEvidence(f.claims) : go(f.view, { back: "today" }))}>{VIEW_LABEL[f.view]}</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="feeds">
+          {FEEDS.map((f) => <FeedRow key={f.id} f={f} onOpen={() => (f.claims ? ctx.seeEvidence(f.claims) : go(f.view, { back: "today" }))} />)}
         </div>
       </section>
     </div>

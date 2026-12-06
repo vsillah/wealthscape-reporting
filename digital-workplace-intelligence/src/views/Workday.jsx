@@ -20,7 +20,7 @@ export default function Workday({ ctx }) {
 
   return (
     <div className="ws">
-      <WsHead crumb="Understand" title="Workday friction" desc="One BCGer’s day across device, collaboration, room, support and close-out. Apply a move to see what changes and how many minutes come back.">
+      <WsHead crumb="Understand" title="Workday friction" desc="One sample day. Apply a move and see the minutes come back.">
         <Label>Illustrative day · sample minutes</Label>
         <button className="btn small primary" onClick={() => setEnabled(new Set([...enabled, ...dayCaps]))} disabled={applied === WORKDAY.length}>Apply all moves</button>
         <button className="btn small" onClick={() => setEnabled(new Set([...enabled].filter((id) => !dayCaps.includes(id))))} disabled={applied === 0}>Reset day</button>

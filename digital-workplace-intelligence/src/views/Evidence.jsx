@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { AREAS, GATES, PLAN, SOURCES } from "../data.js";
 import { CLAIMS, SOURCE_LIST, QUESTIONS, sourceRef, VIEW_LABEL } from "../evidence.js";
-import { WsHead, MStrip, Filter, Status, Label, Arrow, AreaChip, usePage, Pager, Empty } from "../ui.jsx";
+import { WsHead, MStrip, Filter, Status, Label, Arrow, AreaChip, usePage, Pager, Empty, Icon, Conf } from "../ui.jsx";
 
 const TABS = ["claims", "sources", "questions", "gates"];
+const TYPE_SEM = { Hypothesis: 1, Estimate: 1, Sample: 1, Assumption: 1 };
 const STATUS_OPTS = [["all", "All"], ["Sourced", "Sourced"], ["Needs validation", "To validate"], ["Sample", "Sample"]];
 
 function ClaimLedger({ ctx }) {
@@ -45,13 +46,14 @@ function ClaimLedger({ ctx }) {
                 <div className="lg-main">
                   <p>{c.text}</p>
                   <div className="lg-meta">
-                    <span className="tag">{c.type}</span><Status>{c.status}</Status>
-                    <span className="kv">Confidence <Status>{c.confidence}</Status></span>
-                    <span className="kv">Scope <em>{c.scope}</em></span>
-                    <span className="kv">Date <em>{c.date}</em></span>
-                    {s ? <a className="srclink" href={SOURCES[c.source].url} target="_blank" rel="noreferrer">{s.ref} · {SOURCES[c.source].label}</a> : <span className="kv">Source <em>None. Author’s {c.type.toLowerCase()}.</em></span>}
+                    <Status>{c.status}</Status>
+                    {c.type in TYPE_SEM ? (c.type !== c.status && <Status>{c.type}</Status>) : <span className="tag">{c.type}</span>}
+                    <Conf level={c.confidence} />
+                    <span className="kv" title="Date"><Icon k="date" size={12} /><span className="sr">Date </span><em>{c.date}</em></span>
+                    <span className="kv" title="Scope"><Icon k="scope" size={12} /><span className="sr">Scope </span><em>{c.scope}</em></span>
+                    {s ? <a className="srclink" href={SOURCES[c.source].url} target="_blank" rel="noreferrer" title={SOURCES[c.source].label}>{s.ref} · {SOURCES[c.source].kind}</a> : <span className="kv"><em>No source: author’s {c.type.toLowerCase()}</em></span>}
                   </div>
-                  <details><summary>How to raise confidence, and where it is used</summary>
+                  <details><summary>Raise confidence · used in <b className="num">{c.usedIn.length}</b></summary>
                     <p className="pad">{c.lift}</p>
                     <div className="row pad">{c.usedIn.map((v) => <button key={v} className="btn small" onClick={() => go(v)}>{VIEW_LABEL[v]} <Arrow /></button>)}</div>
                   </details>
@@ -69,7 +71,7 @@ function ClaimLedger({ ctx }) {
 function Sources({ ctx }) {
   return (
     <section className="card">
-      <p className="blocked"><Status>Re-check pending</Status> Figures were read through a summarizing fetch. Each source needs a second check against the live page before this is shared.</p>
+      {SOURCE_LIST.some((x) => !x.checked) && <p className="blocked"><Status>Re-check pending</Status><span>{SOURCE_LIST.filter((x) => !x.checked).map((x) => x.ref).join(", ")} not yet confirmed against the live page. <b>Next:</b> confirm the wording before sharing.</span></p>}
       <ul className="ledger">
         {SOURCE_LIST.map((s) => (
           <li key={s.key}>
@@ -77,11 +79,11 @@ function Sources({ ctx }) {
             <div className="lg-main">
               <p><a href={s.url} target="_blank" rel="noreferrer">{s.label}</a></p>
               <div className="lg-meta">
-                <span className="tag">{s.kind}</span><span className="kv">Tier <em>{s.tier}</em></span>
-                <span className="kv">Date <em>{s.date}</em></span><span className="kv">Scope <em>{s.scope}</em></span>
-                <Status>{s.checked ? "Sourced" : "Re-check pending"}</Status>
+                <Status>{s.checked ? "Sourced" : "Re-check pending"}</Status><span className="tag">{s.tier}</span>
+                <span className="kv" title="Date"><Icon k="date" size={12} /><span className="sr">Date </span><em>{s.date}</em></span>
+                <span className="kv" title="Scope"><Icon k="scope" size={12} /><span className="sr">Scope </span><em>{s.scope}</em></span>
               </div>
-              <div className="row pad"><button className="btn small" onClick={() => ctx.seeEvidence(s.claims)}>{s.claims.length} claims rest on this source <Arrow /></button></div>
+              <div className="row pad"><button className="btn small" onClick={() => ctx.seeEvidence(s.claims)}>{s.claims.length} claims <Arrow /></button></div>
             </div>
           </li>
         ))}
@@ -93,7 +95,7 @@ function Sources({ ctx }) {
 function Questions() {
   return (
     <section className="card">
-      <p className="blocked"><Status>Blocked</Status> These cannot be answered from outside BCG. Each one opens at the gate shown.</p>
+      <p className="blocked"><Status>Blocked</Status><span>Needs BCG internal data. <b>Next:</b> each opens at its gate.</span></p>
       <div className="scroll">
         <table className="tbl stack">
           <thead><tr><th>Question</th><th>How it closes</th><th>Gate</th><th>Status</th></tr></thead>
@@ -113,7 +115,7 @@ function Gates() {
       <div className="gates">
         {GATES.map((g, i) => (
           <article className="card gate" key={g.id}>
-            <div className="row between"><b>{g.day} · {g.phase}</b><Status>{g.status}</Status></div>
+            <div className="row between"><b><Icon k="close" size={13} /> {g.day} · {g.phase}</b><Status>{g.status}</Status></div>
             <p><span className="cap-l">Decision</span>{g.decision}</p>
             <span className="cap-l">What must be true</span>
             <ul className="plain">{g.criteria.map((c) => <li key={c}>{c}</li>)}</ul>
@@ -134,12 +136,12 @@ export default function Evidence({ ctx, tab }) {
   const count = (st) => CLAIMS.filter((c) => c.status === st).length;
   return (
     <div className="ws">
-      <WsHead crumb="Review / Evidence" title={VIEW_LABEL[tab]} desc="Every claim in this prototype with its type, status, confidence, scope, date and source.">
+      <WsHead crumb="Review / Evidence" title={VIEW_LABEL[tab]} desc="Every claim, with status, confidence, scope, date and source.">
         <Label>Outside-in · no BCG internal data</Label>
       </WsHead>
       <MStrip groups={[
         { label: "Claims", items: [{ v: CLAIMS.length, k: "in the ledger" }, { v: count("Sourced"), k: "sourced", kind: "good" }, { v: count("Needs validation"), k: "to validate", kind: "warn" }, { v: count("Sample"), k: "sample" }] },
-        { label: "Sources", items: [{ v: SOURCE_LIST.length, k: "public sources" }, { v: SOURCE_LIST.filter((s) => s.checked).length, k: "re-checked", kind: "warn" }] },
+        { label: "Sources", items: [{ v: SOURCE_LIST.length, k: "public sources" }, { v: SOURCE_LIST.filter((s) => s.checked).length, k: "re-checked", kind: SOURCE_LIST.every((s) => s.checked) ? "good" : "warn" }] },
         { label: "Review", items: [{ v: QUESTIONS.length, k: "questions blocked", kind: "bad" }, { v: GATES.length, k: "gates not started" }] },
       ]} />
       <div className="wtabs" role="tablist" aria-label="Evidence views">

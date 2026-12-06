@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { TOOLS, SERVED_BAR } from "../data.js";
 import { cap, byN, ratio, NONE, pct } from "../model.js";
-import { Label, Check, AreaChip, WsHead, Status } from "../ui.jsx";
+import { Label, Check, AreaChip, WsHead, Status, Icon, Info, More } from "../ui.jsx";
+import { FeedRow } from "./Today.jsx";
 import { VIEW_LABEL } from "../evidence.js";
 import { toolInit, feedFor } from "../journey.js";
 
@@ -21,7 +22,7 @@ function useTool(ctx, tool) {
 function Tile({ label, value, from, good, note }) {
   return (
     <div className={"tile" + (good ? " good" : "")}>
-      <div className="tl">{label}</div>
+      <div className="tl"><Icon k={good ? "done" : "open"} size={12} />{label}</div>
       <div className="tv num">{value}</div>
       {from && <div className="tf num">{from}</div>}
       {note && <div className="tf">{note}</div>}
@@ -57,19 +58,22 @@ function Frame({ id, title, does, returns, moves, capId, outcome, ctx, tiles, ch
   return (
     <section className="tool">
       <h2 className="tool-title">{title}</h2>
-      <dl className="strip">
-        <div><dt>The BCGer does</dt><dd>{does}</dd></div>
-        <div><dt>The system returns</dt><dd>{returns}</dd></div>
-        <div><dt>The measure that moves</dt><dd>{moves}</dd></div>
-      </dl>
       <div className="tiles" aria-live="polite">{tiles}</div>
-      <p className="datanote"><Status>{feed.mode}</Status><span><b>{feed.name}.</b> {feed.limit} <span className="muted">Freshness: {feed.fresh}. Confidence: {feed.confidence}.</span></span><span className="dn-next"><b>Next step</b> {feed.next}</span></p>
+      <FeedRow f={feed} />
+      <More summary="How this tool works">
+        <dl className="strip">
+          <div><dt>The BCGer does</dt><dd>{does}</dd></div>
+          <div><dt>The system returns</dt><dd>{returns}</dd></div>
+          <div><dt>The measure that moves</dt><dd>{moves}</dd></div>
+        </dl>
+      </More>
       <div className="card stage">{children}</div>
       <div className="invest">
-        <div><span className="cap-l">Investment behind this tool</span><b>{c.name}</b> <AreaChip area={c.area} />
-          <p className="muted">Serves outcome {o.n}. Needs met today {pct(ratio(o, NONE))}, with this in place {pct(ratio(o, new Set([capId])))}. The bar is {pct(SERVED_BAR)}.</p></div>
+        <div className="row"><span className="cap-l">Investment</span><b>{c.name}</b> <AreaChip area={c.area} />
+          <span className="num inv-m" title={`Needs met on outcome ${o.n}: today, then with this investment. The bar is ${pct(SERVED_BAR)}.`}>Outcome {o.n}: {pct(ratio(o, NONE))} <span aria-hidden="true">→</span><span className="sr"> to </span> <b>{pct(ratio(o, new Set([capId])))}</b></span>
+          <Info label="Investment behind this tool">{c.body} Serves outcome {o.n}: {o.text}. Needs met today {pct(ratio(o, NONE))}, with this in place {pct(ratio(o, new Set([capId])))}. The bar is {pct(SERVED_BAR)}.</Info></div>
         <div className="row">
-          <button className="btn small" onClick={() => ctx.seeEvidence(EVIDENCE[id])}>See evidence</button>
+          <button className="btn small" onClick={() => ctx.seeEvidence(EVIDENCE[id])}>Evidence</button>
           <button className={"btn small" + (on ? " done" : " primary")} aria-pressed={on} onClick={() => plan.toggle(capId)}>{on ? <><Check /> In the plan</> : "Add to the plan"}</button>
         </div>
       </div>
@@ -333,7 +337,7 @@ function Support({ ctx }) {
 export default function Tools({ ctx, tool }) {
   return (
     <div className="ws">
-      <WsHead crumb="Act / Tools" title={VIEW_LABEL[tool]} desc="Do the action, read what comes back, and watch the measure change. Every agent, room, case and incident is invented.">
+      <WsHead crumb="Act / Tools" title={VIEW_LABEL[tool]} desc="Act, read the result, watch the measure.">
         <Label>Sample data</Label>
       </WsHead>
       <div className="wtabs" role="tablist" aria-label="Tools">

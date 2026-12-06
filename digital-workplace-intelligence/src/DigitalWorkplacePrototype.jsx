@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { AUTHOR, GROUPS, CAPABILITIES } from "./data.js";
 import { VIEW_LABEL } from "./evidence.js";
 import { EMPTY_DAY, dayStatus, stepForView, WHEN_TEXT } from "./journey.js";
-import { Status, Arrow } from "./ui.jsx";
+import { Status, Arrow, Icon, Info, Mins, Legend } from "./ui.jsx";
 import Today from "./views/Today.jsx";
 import Brief from "./views/Brief.jsx";
 import Workday from "./views/Workday.jsx";
@@ -118,9 +118,10 @@ export default function DigitalWorkplacePrototype() {
             <select id="ctx-group" value={group} onChange={(e) => setGroup(e.target.value)}>
               {GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
             </select>
-            <span className="planchip day num" title="Steps done on today’s path">Day {status.doneCount}/{status.pathCount}</span>
-            <span className="planchip num" title="Investments in the plan">Plan {enabled.size}/{CAPABILITIES.length}</span>
+            <span className="planchip day num" title="Steps done on today’s path"><Icon k="done" size={12} />Day {status.doneCount}/{status.pathCount}</span>
+            <span className="planchip num" title="Investments in the plan"><Icon k="plan" size={12} />Plan {enabled.size}/{CAPABILITIES.length}</span>
             <button className="btn small" disabled={enabled.size === 0} onClick={() => setEnabled(new Set())}>Reset plan</button>
+            <Legend />
           </div>
         </div>
         <div className="notice"><b>Outside-in prototype by {AUTHOR.name}.</b> Public sources, marked estimates and sample data only. Not affiliated with or endorsed by BCG.</div>
@@ -134,16 +135,16 @@ export default function DigitalWorkplacePrototype() {
               </div>
               {step ? (
                 <div className="db-step">
-                  <span className="db-n num">{status.group.name} · Step {step.n} of 8 · {step.label}{step.on ? "" : " · Not on today’s path"}</span>
-                  <b>{step.task}</b>
-                  <span className="db-meta">{step.done ? step.result : `Completes when ${WHEN_TEXT[step.when]}.`}{step.lost ? ` ${step.measure}: ${step.done ? step.after : step.lost} min${step.done ? `, was ${step.lost}` : ""} (sample).` : ""}</span>
+                  <span className="db-n num"><Icon k={step.id} size={13} />{status.group.name} · Step {step.n} of 8 · {step.label}{step.on ? "" : " · Not on path"}</span>
+                  <b>{step.done ? step.result : step.short} <Info label={`${step.label}: details`}>{step.task}. {step.friction ? `Friction: ${step.friction}. ` : ""}Completes when {WHEN_TEXT[step.when]}.</Info></b>
                 </div>
               ) : (
-                <div className="db-step"><span className="db-n num">{status.group.name} · {status.doneCount} of {status.pathCount} steps done today</span><span className="db-meta">This workspace is shared by every group. Your day and plan are kept.</span></div>
+                <div className="db-step"><span className="db-n num">{status.group.name} · {status.doneCount}/{status.pathCount} steps done</span><b>Shared workspace <Info label="Shared workspace">This workspace is shared by every group. Your day and plan are kept while you are here.</Info></b></div>
               )}
               <div className="db-act" aria-live="polite">
-                {step && <Status kind={step.done ? "good" : "info"}>{step.done ? "Done" : "In progress"}</Status>}
-                {step && step.when === "confirm" && !step.done && <button className="btn small primary" onClick={() => { confirmStep(step.id); go("today"); }}>Confirm and return to Today</button>}
+                {step && step.lost ? <Mins from={step.lost} to={step.after} done={step.done} /> : null}
+                {step && <Status>{step.done ? "Done" : "In progress"}</Status>}
+                {step && step.when === "confirm" && !step.done && <button className="btn small primary" onClick={() => { confirmStep(step.id); go("today"); }}>Confirm and return</button>}
                 {step && step.done && status.next && status.next.id !== step.id && (
                   status.next.view === "today"
                     ? <button className="btn small primary" onClick={() => go("today")}>Next: {status.next.label} on Today <Arrow /></button>

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { AREAS, OUTCOMES, CAPABILITIES, GROUPS, SCORECARD, CALC_DEFAULTS, EFFORT_UNITS, WORKDAY } from "../data.js";
 import { metOver, minutesLost, effortUnits, totalEffort, sequenceFor, needsMet, NONE, pct } from "../model.js";
-import { Label, Src, Arrow, Meter, WsHead, Status } from "../ui.jsx";
+import { Label, Src, Arrow, Meter, WsHead, Status, Icon } from "../ui.jsx";
 
 const inArea = (k) => OUTCOMES.filter((o) => o.area === k);
 
@@ -10,11 +10,11 @@ function Lens({ label, now, base, unit, lowerIsBetter, neutral, note, blocked })
   const better = !neutral && (lowerIsBetter ? now < base : now > base);
   return (
     <div className={"lens" + (moved && better ? " good" : "")}>
-      <div className="tl">{label}</div>
+      <div className="tl"><Icon k={blocked ? "blocked" : moved && better ? "done" : "open"} size={12} />{label}</div>
       <div className="lv num">{now}{unit}</div>
       <div className="tf num">{moved ? <>Today {base}{unit}</> : "No change from today"}</div>
       <div className="tf">{note}</div>
-      {blocked && <span className="st-chip bad">{blocked}</span>}
+      {blocked && <Status sem="blocked">{blocked}</Status>}
     </div>
   );
 }
@@ -40,7 +40,7 @@ export default function Scorecard({ ctx }) {
 
   return (
     <div className="ws">
-      <WsHead crumb="Plan" title="Scorecard" desc="Experience, productivity, resilience and cost to serve, moving with the investments in the plan.">
+      <WsHead crumb="Plan" title="Scorecard" desc="Four lenses that move with the plan.">
         <Label>Sample model</Label>
         {enabled.size === 0
           ? <button className="btn small primary" onClick={samplePlan}>Load a sample plan</button>
@@ -53,7 +53,7 @@ export default function Scorecard({ ctx }) {
         <Lens label="Experience" now={p(OUTCOMES, enabled)} base={p(OUTCOMES, NONE)} unit="%" note="Needs met across all 20 outcomes" />
         <Lens label="Productivity" now={minutesLost(enabled)} base={minutesLost(NONE)} unit=" min" lowerIsBetter note="Lost to friction in the sample workday" />
         <Lens label="Resilience" now={p(inArea("ops"), enabled)} base={p(inArea("ops"), NONE)} unit="%" note="Needs met on service and recovery outcomes" />
-        <Lens label="Cost to serve" now={effortUnits(enabled)} base={0} unit={" of " + totalEffort} neutral note="Effort units committed." blocked="Blocked: needs run-cost data" />
+        <Lens label="Cost to serve" now={effortUnits(enabled)} base={0} unit={" of " + totalEffort} neutral note="Effort units committed." blocked="Needs run-cost data" />
         <Lens label={g.name} now={Math.round(needsMet(g, enabled) * 100)} base={Math.round(needsMet(g, NONE) * 100)} unit="%" note="Needs met for the group in context" />
       </section>
 

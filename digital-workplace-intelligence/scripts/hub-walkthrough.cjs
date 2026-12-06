@@ -10,7 +10,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   const ok = (cond, msg) => { out.push((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) fails++; };
   for (const [w, scheme] of [[1280,'light'],[1280,'dark'],[390,'light'],[390,'dark']]) {
     const tag = w + scheme[0];
-    const p = await b.newPage({ viewport: { width: w, height: 900 }, colorScheme: scheme });
+    const p = await b.newPage({ viewport: { width: w, height: 900 }, colorScheme: scheme, hasTouch: w < 900 });
     p.on('pageerror', e => errs.push(tag + ' ' + String(e))); p.on('console', m => { if (m.type()==='error' && !/Failed to load resource|fonts/.test(m.text())) errs.push(tag + ' ' + m.text()); });
     const shot = async (n) => { await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(80); return p.screenshot({ path: `${OUT}/${tag}-${n}.png`, fullPage: true }); };
     const ovf = async (n) => { const r = await p.evaluate(() => { const d = document.documentElement; const bad = [...document.querySelectorAll('.main *')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > d.clientWidth + 1 && !e.closest('.scroll'); }).map(e => e.className || e.tagName).slice(0,3); return { page: d.scrollWidth - d.clientWidth, bad }; }); ok(r.page <= 0 && !r.bad.length, `${tag} no overflow: ${n} ${r.page > 0 || r.bad.length ? JSON.stringify(r) : ''}`); };
@@ -20,10 +20,10 @@ require('fs').mkdirSync(OUT, { recursive: true });
     const spine = () => p.$$eval('.sp', e => e.map(x => x.querySelector('b').textContent + ':' + x.querySelector('.st-chip').textContent).join(' | '));
 
     await p.goto('http://localhost:4174/'); await p.waitForTimeout(400);
-    ok((await p.textContent('.ws-head h1')) === 'Conveners: today', `${tag} hub is the first screen`);
+    ok((await p.textContent('.ws-head h1')).trim() === 'Conveners: today', `${tag} hub is the first screen`);
     ok(/Not affiliated/.test(await p.textContent('.notice')), `${tag} no-affiliation notice`);
     const nba0 = await nba(); out.push(`${tag} conveners next: ${nba0}`); out.push(`${tag} conveners spine: ${await spine()}`);
-    ok(/Waiting/.test(await p.textContent('#closeout')) && /Next step/.test(await p.textContent('#closeout .blocked')), `${tag} close-out is blocked with a stated next step while steps are open`);
+    ok(/Waiting/.test(await p.textContent('#closeout')) && /Next:/.test(await p.textContent('#closeout .blocked')), `${tag} close-out is blocked with a stated next step while steps are open`);
     ok(await p.$eval('#closeout .btn.primary', e => e.disabled), `${tag} close-out button disabled until the path is done`);
     await ovf('hub'); await shot('1-hub-start');
 
@@ -47,12 +47,12 @@ require('fs').mkdirSync(OUT, { recursive: true });
     await p.click('.ck-next .btn'); await p.waitForTimeout(200);
     ok((await p.textContent('.ws-head h1')) === 'Workday friction' && /Step 1 of 8/.test(await bar()), `${tag} Plan opens Workday with the step in the context bar`);
     await ovf('workday+bar'); if (w === 1280) await shot('3-workday-context');
-    await p.click('text=Confirm and return to Today'); await p.waitForTimeout(200);
+    await p.click('text=Confirm and return'); await p.waitForTimeout(200);
     ok(/Set up/.test(await nba()) && /Day 1\//.test(await chips()), `${tag} returned to hub, Plan done, next is Set up (${(await chips()).replace(/\s+/g,' ').slice(-40)})`);
     // 3 Set up -> Room readiness
     await p.click('.ck-next .btn'); await p.waitForTimeout(200);
     ok((await p.$eval('.chip[aria-pressed="true"]', e => e.textContent)).startsWith('Boston 12A'), `${tag} room preset carried into the tool`);
-    ok(!!(await p.$('.datanote')), `${tag} tool shows its data status and next step`);
+    ok(/Sample/.test(await p.textContent('.tool .feed summary')) && !!(await p.$('.tool .feed .fd-next')), `${tag} tool shows its data status, confidence and next step`);
     // error state first, then recover to the group's room
     await p.click('.chip:has-text("Chicago 9A")'); await p.click('text=Run readiness check'); await p.waitForTimeout(2200);
     ok(!!(await p.$('.callout.bad')), `${tag} error state shown when a check returns no data`); if (w === 1280 && scheme === 'light') await shot('6-rooms-error');
@@ -68,14 +68,14 @@ require('fs').mkdirSync(OUT, { recursive: true });
     await p.click('.daybar >> text=Today'); await p.waitForTimeout(150); await p.click('.sp.next .btn'); await p.waitForTimeout(200);
     ok(!!(await p.$('.callout.warn')), `${tag} tool state survives a round trip to the hub`);
     await p.click('text=Move session to Boston 12C'); await p.waitForTimeout(150);
-    ok(/Session moved to Boston 12C/.test(await bar()), `${tag} Check done: ${(await p.textContent('.db-meta')).slice(0,60)}`);
+    ok(/Session moved to Boston 12C/.test(await bar()), `${tag} Check done: ${(await p.textContent('.db-step b')).slice(0,60)}`);
     // 5 Do -> Case handoff
     await p.click('.db-act >> text=/Next: Do/'); await p.waitForTimeout(200);
     ok((await p.$eval('.stage .chip[aria-pressed="true"]', e => e.textContent)) === 'Project leader', `${tag} handoff role preset for conveners`);
     await p.click('text=Generate my briefing'); for (const c of await p.$$('.todo input')) await c.check(); await p.waitForTimeout(150);
     ok(/Done/.test(await p.textContent('.db-act')), `${tag} Do completes when first tasks are confirmed`);
     // evidence round trip from a tool
-    await p.click('.invest >> text=See evidence'); await p.waitForTimeout(200);
+    await p.click('.invest >> text=Evidence'); await p.waitForTimeout(200);
     ok(/Back to Case handoff/.test(await bar()), `${tag} evidence shows a return path to the tool`);
     await p.click('text=Back to Case handoff'); await p.waitForTimeout(200);
     ok((await p.textContent('.ws-head h1')) === 'Case handoff' && (await p.$$eval('.todo input:checked', e => e.length)) === 3, `${tag} returned from evidence with handoff state intact`);
@@ -91,22 +91,39 @@ require('fs').mkdirSync(OUT, { recursive: true });
     ok(Number(await p.textContent('.ck:nth-child(4) .ck-big')) >= 3, `${tag} ready to hand off lists tool results`);
     out.push(`${tag} friction: ${(await p.textContent('.ck:nth-child(3)')).replace(/\s+/g,' ')}`);
     await shot('7-hub-progress');
-    await p.click('text=Close out the day'); await p.waitForTimeout(150);
+    await p.click('#closeout >> text=Close out the day'); await p.waitForTimeout(150);
     ok(/Day closed/.test(await p.textContent('#closeout')), `${tag} day closed: ${(await p.textContent('#closeout .status')).trim()}`);
     const plan0 = await p.textContent('.planchip:not(.day)'); await p.click('#closeout >> text=/Add today/'); await p.waitForTimeout(150);
     ok((await p.textContent('.planchip:not(.day)')) !== plan0, `${tag} close-out carries investments into the plan: ${plan0} -> ${await p.textContent('.planchip:not(.day)')}`);
     await ovf('hub-closed'); await shot('8-hub-closed');
     // data health rows all have status and next step
-    const feeds = await p.$$eval('.feeds tbody tr', r => r.map(x => [...x.children].map(c => c.textContent.trim().length > 0)));
-    ok(feeds.length === 8 && feeds.every(r => r.every(Boolean)), `${tag} every data feed row has status, confidence, freshness, limitation, next step and a link`);
-    await p.click('.feeds tbody tr:nth-child(1) .btn'); await p.waitForTimeout(150); ok((await p.textContent('.ws-head h1')) === 'Sources' && (await p.$$eval('.ledger a[href^="http"]', e => e.length)) === 4, `${tag} sources reachable from the hub with 4 public links`);
+    const feeds = await p.$$eval('.feeds .feed', r => r.map(x => !!x.querySelector('summary .st-chip') && !!x.querySelector('summary .conf') && x.querySelector('.fd-next').textContent.trim().length > 0 && x.querySelectorAll('.feed-b p').length === 4));
+    ok(feeds.length === 8 && feeds.every(Boolean), `${tag} every data feed has a status, confidence, visible next step, and limitation, freshness and use in its details`);
+    await p.click('.feeds .feed:nth-child(1) summary'); await p.click('.feeds .feed:nth-child(1) .feed-b .btn'); await p.waitForTimeout(150); ok((await p.textContent('.ws-head h1')) === 'Sources' && (await p.$$eval('.ledger a[href^="http"]', e => e.length)) === 4, `${tag} sources reachable from the hub with 4 public links`);
     await ovf('sources');
     // other workspaces still reachable and carry the return bar
     for (const v of ['brief','outcomes','scorecard','claims','questions','gates','waves']) { await p.goto('http://localhost:4174/#' + v); await p.waitForTimeout(120); if (!(await p.$('.daybar'))) ok(false, `${tag} ${v} has return bar`); await ovf(v); }
     // keyboard
     await p.goto('http://localhost:4174/'); await p.waitForTimeout(300);
+    // icon system and tooltips
+    const a11y = await p.evaluate(() => ({ unlabeled: [...document.querySelectorAll('.tip-b')].filter(e => !e.getAttribute('aria-label')).length, tips: document.querySelectorAll('.tip-b').length, loud: [...document.querySelectorAll('svg.ico')].filter(e => e.getAttribute('aria-hidden') !== 'true').length, bare: [...document.querySelectorAll('.st-chip')].filter(e => !e.textContent.trim()).length }));
+    ok(a11y.tips > 10 && a11y.unlabeled === 0 && a11y.loud === 0 && a11y.bare === 0, `${tag} ${a11y.tips} tooltip triggers all have an aria-label; icons are hidden from assistive tech; no status is icon-only`);
+    const tipSel = '.sp.next .tip-b';
+    if (w >= 900) {
+      await p.hover(tipSel); await p.waitForTimeout(80); ok(/Completes when/.test(await p.textContent('[role=tooltip]')), `${tag} tooltip opens on hover`);
+      await p.mouse.move(0, 0); await p.waitForTimeout(80); ok(!(await p.$('[role=tooltip]')), `${tag} tooltip closes when the pointer leaves`);
+      await p.focus(tipSel); await p.waitForTimeout(80); ok(!!(await p.$('[role=tooltip]')) && !!(await p.getAttribute(tipSel, 'aria-describedby')), `${tag} tooltip opens on keyboard focus and is linked with aria-describedby`);
+      await p.keyboard.press('Escape'); await p.waitForTimeout(60); ok(!(await p.$('[role=tooltip]')), `${tag} Escape closes the tooltip`);
+      await p.evaluate(() => document.activeElement.blur());
+    } else {
+      await p.tap(tipSel); await p.waitForTimeout(450); const box = await p.$eval('[role=tooltip]', e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }).catch(() => false);
+      ok(box, `${tag} tooltip opens on tap, stays open and fits the viewport`);
+      await p.tap(tipSel); await p.waitForTimeout(100); ok(!(await p.$('[role=tooltip]')), `${tag} second tap closes the tooltip`);
+    }
+    await p.click('.legend summary'); await p.waitForTimeout(80); ok((await p.$$eval('.legend-b li', e => e.length)) === 13 && (await p.$$eval('.legend-b .conf', e => e.length)) === 4, `${tag} icon key lists every status`); await ovf('legend'); if (w === 1280 && scheme === 'light') await shot('10-legend'); await p.click('.legend summary');
+    out.push(`${tag} hub words on first screen: ${await p.evaluate(() => document.querySelector('main').innerText.trim().split(/\s+/).length)}`);
     if (w === 1280) {
-      let reached = false; for (let i = 0; i < 40 && !reached; i++) { await p.keyboard.press('Tab'); reached = await p.evaluate(() => document.activeElement.closest('.ck-next') !== null); }
+      let reached = false; for (let i = 0; i < 60 && !reached; i++) { await p.keyboard.press('Tab'); reached = await p.evaluate(() => document.activeElement.matches('.ck-next .btn.primary')); }
       const outline = await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle + ' ' + getComputedStyle(document.activeElement).outlineWidth);
       ok(reached && /solid 2px/.test(outline), `${tag} keyboard reaches the next-action button with a visible focus ring (${outline})`);
       await p.keyboard.press('Enter'); await p.waitForTimeout(200); ok((await p.textContent('.ws-head h1')) === 'Workday friction', `${tag} Enter opens the step`);
@@ -116,4 +133,20 @@ require('fs').mkdirSync(OUT, { recursive: true });
       await shot('9-drawer'); await p.click('.seg button:text-is("System")'); ok((await p.evaluate(() => document.documentElement.getAttribute('data-theme'))) === null, `${tag} back to System`);
     }
     await p.close(); }
+  // Touch-only tooltip check in a fresh context: the tap is the first input, so no
+  // earlier mouse position can mask the compatibility mouse events a tap fires.
+  for (const scheme of ['light', 'dark']) for (const rate of [1, 6]) {
+    const tag = `390${scheme[0]} touch-only cpu x${rate}`;
+    const ctx = await b.newContext({ viewport: { width: 390, height: 900 }, colorScheme: scheme, hasTouch: true }); const p = await ctx.newPage();
+    p.on('pageerror', e => errs.push(tag + ' ' + String(e)));
+    const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+    await p.goto('http://localhost:4174/'); await p.waitForTimeout(500);
+    const sel = '.sp.next .tip-b'; const state = async () => p.$eval('[role=tooltip]', e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.width > 100; }).catch(() => null);
+    await p.tap(sel); await p.waitForTimeout(600); ok((await state()) === true && (await p.getAttribute(sel, 'aria-expanded')) === 'true', `${tag} first tap opens the tooltip, it stays open and fits the viewport`);
+    if (rate === 1) await p.screenshot({ path: `${OUT}/390${scheme[0]}-11-tooltip-tap.png` });
+    await p.tap(sel); await p.waitForTimeout(300); ok((await state()) === null, `${tag} second tap closes it`);
+    await p.tap(sel); await p.waitForTimeout(300); ok((await state()) === true, `${tag} third tap reopens it`);
+    await p.tap('.cockpit .ck-lead'); await p.waitForTimeout(300); ok((await state()) === null, `${tag} tapping elsewhere closes it`);
+    await p.tap('.ck .tip-b.sig'); await p.waitForTimeout(300); ok((await state()) === true, `${tag} icon-only status opens on tap`);
+    await ctx.close(); }
   console.log(out.join('\n')); console.log('console errors:', JSON.stringify(errs)); console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails || errs.length ? 1 : 0); })();
