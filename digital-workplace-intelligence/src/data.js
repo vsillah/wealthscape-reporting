@@ -177,6 +177,20 @@ export const CAPABILITIES = [
 // telemetry; each row shows the shape of a future permissioned data flow.
 export const INTEGRATIONS = [
   {
+    id: "email",
+    name: "Email",
+    role: "Relationship context",
+    icon: "handoff",
+    status: "off",
+    statusLabel: "Not connected",
+    collects: "Thread subject, participants, decisions and follow-up signals",
+    lands: "Client relationship and Decision brief",
+    access: "Selected mailbox or shared case folder only",
+    refresh: "When a message is received or filed",
+    next: "Choose an email source to continue",
+    view: "brief",
+  },
+  {
     id: "zoom",
     name: "Zoom",
     role: "Meeting capture",
@@ -219,6 +233,38 @@ export const INTEGRATIONS = [
     view: "handoff",
   },
 ];
+
+// Synthetic relationship context for the lifecycle-hub slice. It shows the
+// provenance and handoff shape a live build would need without implying access
+// to a client mailbox, meeting system, or case workspace.
+export const RELATIONSHIP_CONTEXT = {
+  account: "Project Meridian",
+  status: "sample",
+  statusLabel: "Illustrative relationship",
+  lastContact: {
+    date: "Yesterday · 16:30",
+    channel: "Zoom steering sync",
+    detail: "4 participants · transcript available",
+    source: "Meeting transcript fixture",
+    view: "handoff",
+  },
+  takeaways: [
+    "Confirm the options-page decision before Thursday.",
+    "Carry two open questions into the next client report.",
+  ],
+  nextMeeting: {
+    date: "Thursday · 13:00",
+    title: "Options review",
+    detail: "Boston 12A · Zoom link attached",
+    readiness: "Room check pending",
+    view: "rooms",
+  },
+  handoff: {
+    detail: "2 decisions · 3 owners · Friday draft",
+    report: "Decision brief",
+    view: "brief",
+  },
+};
 
 export const SERVED_BAR = 0.8; // a group counts as fully served at 80% of needs met
 export const EFFORT_UNITS = { S: 1, M: 2, L: 3 };

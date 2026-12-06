@@ -410,6 +410,20 @@ svg.matrix { width: 100%; height: auto; display: block; }
 .integration-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--line); font-size: 11.5px; }
 .integration-foot > .muted { display: inline-flex; align-items: center; gap: 5px; }
 .integration-foot .link { font-size: 11.5px; }
+.relationship-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; }
+.relationship-thread, .relationship-next { display: grid; gap: 8px; min-width: 0; }
+.relationship-account { display: flex; align-items: center; gap: 9px; padding: 2px 0 5px; }
+.relationship-account > div { display: grid; gap: 2px; min-width: 0; }
+.relationship-account small, .relationship-row small { color: var(--ink-3); font-size: 11.5px; }
+.relationship-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 8px 12px; align-items: start; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.relationship-row > .cap-l { color: var(--ink-3); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.relationship-row > div { display: grid; gap: 3px; min-width: 0; }
+.relationship-row > .btn, .relationship-row > .link { justify-self: end; white-space: nowrap; }
+.relationship-list { margin: 0; padding-left: 16px; color: var(--ink-2); display: grid; gap: 3px; }
+.handoff-chain-wrap { grid-template-columns: 92px minmax(0, 1fr); }
+.handoff-chain { display: flex !important; align-items: center; flex-wrap: wrap; gap: 5px; color: var(--ink); }
+.handoff-chain .ico { color: var(--accent); }
+.handoff-chain-wrap > small, .handoff-chain-wrap > .link { grid-column: 2; }
 .oc { border: 0; background: none; padding: 0; cursor: pointer; line-height: 0; border-radius: 5px; }
 .plain.tight { margin: 0; gap: 2px; }
 .spine { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
@@ -597,6 +611,9 @@ svg.matrix { width: 100%; height: auto; display: block; }
   .bubble { max-width: 100%; }
   .hub-cols, .datanote { grid-template-columns: minmax(0, 1fr); }
   .integration-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .relationship-grid { grid-template-columns: minmax(0, 1fr); }
+  .relationship-row { grid-template-columns: 92px minmax(0, 1fr); }
+  .relationship-row > .st-chip, .relationship-row > .btn, .relationship-row > .link { grid-column: 2; justify-self: start; }
   .daybar { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
@@ -626,6 +643,8 @@ svg.matrix { width: 100%; height: auto; display: block; }
   .cockpit, .gswitch { grid-template-columns: minmax(0, 1fr); }
   .gswitch { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .integration-grid { grid-template-columns: minmax(0, 1fr); }
+  .relationship-row, .handoff-chain-wrap { grid-template-columns: minmax(0, 1fr); }
+  .relationship-row > .btn, .relationship-row > .link, .handoff-chain-wrap > small, .handoff-chain-wrap > .link { grid-column: auto; justify-self: start; }
   .spine { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .sp { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; }
   .sp-top { grid-column: 1; } .sp > .st-chip { grid-column: 2; grid-row: 1; justify-self: end; }

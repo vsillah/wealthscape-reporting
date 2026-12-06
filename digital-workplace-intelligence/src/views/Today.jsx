@@ -1,5 +1,5 @@
 import React from "react";
-import { GROUPS, SERVED_BAR, INTEGRATIONS } from "../data.js";
+import { GROUPS, SERVED_BAR, INTEGRATIONS, RELATIONSHIP_CONTEXT } from "../data.js";
 import { CLAIMS, QUESTIONS, VIEW_LABEL } from "../evidence.js";
 import { dayStatus, FEEDS, WHEN_TEXT } from "../journey.js";
 import { byN, cap, needsMet, waveOrder, sequenceFor, NONE, pct } from "../model.js";
@@ -187,6 +187,42 @@ export default function Today({ ctx }) {
             </div>
           </div>
         )}
+      </section>
+
+      <section className="card relationship" aria-label="Client relationship">
+        <div className="sec-head">
+          <h2>Client relationship <Info label="Client relationship">An illustrative thread connecting messages, meetings, decisions, and the next client report. The fixture contains no real client records.</Info></h2>
+          <Status sem={RELATIONSHIP_CONTEXT.status}>{RELATIONSHIP_CONTEXT.statusLabel}</Status>
+        </div>
+        <div className="relationship-grid">
+          <div className="relationship-thread">
+            <div className="relationship-account"><span className="integration-icon sample"><Icon k="scope" size={15} /></span><div><b>{RELATIONSHIP_CONTEXT.account}</b><small>Selected case workspace · sample context</small></div></div>
+            <div className="relationship-row">
+              <span className="cap-l"><Icon k="date" size={12} />Last contact</span>
+              <div><b>{RELATIONSHIP_CONTEXT.lastContact.date} · {RELATIONSHIP_CONTEXT.lastContact.channel}</b><small>{RELATIONSHIP_CONTEXT.lastContact.detail} · {RELATIONSHIP_CONTEXT.lastContact.source}</small></div>
+              <button className="link" onClick={() => go(RELATIONSHIP_CONTEXT.lastContact.view, { back: "today" })}>Open takeaways <Arrow /></button>
+            </div>
+            <div className="relationship-row">
+              <span className="cap-l"><Icon k="handoff" size={12} />Takeaways</span>
+              <ul className="relationship-list">{RELATIONSHIP_CONTEXT.takeaways.map((x) => <li key={x}>{x}</li>)}</ul>
+              <button className="link" onClick={() => go("sources", { back: "today" })}>View source trail <Arrow /></button>
+            </div>
+          </div>
+          <div className="relationship-next">
+            <div className="relationship-row">
+              <span className="cap-l"><Icon k="rooms" size={12} />Next meeting</span>
+              <div><b>{RELATIONSHIP_CONTEXT.nextMeeting.date} · {RELATIONSHIP_CONTEXT.nextMeeting.title}</b><small>{RELATIONSHIP_CONTEXT.nextMeeting.detail}</small></div>
+              <Status sem="validate">{RELATIONSHIP_CONTEXT.nextMeeting.readiness}</Status>
+              <button className="btn small" onClick={() => go(RELATIONSHIP_CONTEXT.nextMeeting.view, { back: "today" })}>Check readiness <Arrow /></button>
+            </div>
+            <div className="relationship-row handoff-chain-wrap">
+              <span className="cap-l"><Icon k="next" size={12} />Report handoff</span>
+              <div className="handoff-chain" aria-label="Meeting to report handoff"><b>Meeting</b><Arrow /><b>Decisions</b><Arrow /><b>Follow-up</b><Arrow /><b>Client report</b></div>
+              <small>{RELATIONSHIP_CONTEXT.handoff.detail} · {RELATIONSHIP_CONTEXT.handoff.report}</small>
+              <button className="link" onClick={() => go(RELATIONSHIP_CONTEXT.handoff.view, { back: "today" })}>Open decision brief <Arrow /></button>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section className="card integrations" aria-label="Tool connections">

@@ -20,7 +20,14 @@ require('fs').mkdirSync(OUT, { recursive: true });
     const spine = () => p.$$eval('.sp', e => e.map(x => x.querySelector('b').textContent + ':' + x.querySelector('.st-chip').textContent).join(' | '));
 
     await p.goto('http://localhost:4174/'); await p.waitForTimeout(400);
-    ok((await p.$$eval('.integration', e => e.length)) === 3 && /Zoom/.test(await p.textContent('.integrations')), tag + ' hub shows the tool connection map');
+    ok((await p.$$eval('.integration', e => e.length)) === 4 && /Zoom/.test(await p.textContent('.integrations')), tag + ' hub shows the tool connection map');
+    ok(/Project Meridian/.test(await p.textContent('.relationship')) && /Illustrative relationship/.test(await p.textContent('.relationship')), tag + ' hub shows relationship context with fixture provenance');
+    await p.click('.relationship >> text=Check readiness'); await p.waitForTimeout(120);
+    ok((await p.textContent('.ws-head h1')) === 'Room readiness' && /Today/.test(await bar()), tag + ' relationship context opens the next-meeting readiness destination');
+    await p.click('.daybar >> text=Today'); await p.waitForTimeout(120);
+    await p.click('.relationship >> text=Open decision brief'); await p.waitForTimeout(120);
+    ok((await p.textContent('.ws-head h1')) === 'Decision brief' && /Today/.test(await bar()), tag + ' relationship context opens the report handoff destination');
+    await p.click('.daybar >> text=Today'); await p.waitForTimeout(120);
     ok((await p.$$eval('.integration[open]', e => e.length)) === 0, tag + ' tool connections start collapsed');
     await p.click('.integration:has-text("Zoom") summary'); await p.waitForTimeout(80);
     ok(/Collects/.test(await p.textContent('.integration:has-text("Zoom")')) && /Appears in/.test(await p.textContent('.integration:has-text("Zoom")')), tag + ' Zoom expands to show collected data and destination');
