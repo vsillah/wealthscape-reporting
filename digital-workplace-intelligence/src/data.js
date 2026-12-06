@@ -212,9 +212,9 @@ export const TEAM_LEAD_CASE_PLAN = {
     deliverable: "Decision brief",
   },
   members: [
-    { id: "amara", name: "Amara Nwosu", role: "Project leader", load: 68, openCases: 2, availability: "4h open", note: "Can facilitate the client decision" },
-    { id: "jordan", name: "Jordan Lee", role: "Associate", load: 84, openCases: 3, availability: "30m open", note: "At the sample load threshold" },
-    { id: "sam", name: "Sam Okafor", role: "Associate", load: 61, openCases: 2, availability: "1.5d open", note: "Room to take evidence review" },
+    { id: "amara", name: "Amara Nwosu", portrait: "/assets/personas/amara-nwosu.webp", role: "Project leader", load: 68, openCases: 2, availability: "4h open", note: "Can facilitate the client decision" },
+    { id: "jordan", name: "Jordan Lee", portrait: "/assets/personas/jordan-lee.webp", role: "Associate", load: 84, openCases: 3, availability: "30m open", note: "At the sample load threshold" },
+    { id: "sam", name: "Sam Okafor", portrait: "/assets/personas/sam-okafor.webp", role: "Associate", load: 61, openCases: 2, availability: "1.5d open", note: "Room to take evidence review" },
   ],
   calendar: [
     {
@@ -360,6 +360,7 @@ export const RELATIONSHIP_CONTEXT = {
   statusLabel: "Illustrative relationship",
   facilitator: {
     name: "Amara Nwosu",
+    portrait: "/assets/personas/amara-nwosu.webp",
     role: "BCG project leader · sample facilitator",
     initials: "AN",
   },

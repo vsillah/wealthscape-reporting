@@ -125,7 +125,7 @@ export default function DigitalWorkplacePrototype() {
             <Legend />
           </div>
         </div>
-        <div className="notice"><b>Outside-in prototype by {AUTHOR.name}.</b> Public sources, marked estimates and sample data only. Not affiliated with or endorsed by BCG.</div>
+        <div className="notice"><b>Outside-in prototype by {AUTHOR.name}.</b> Public sources, marked estimates and sample data only. Portraits depict synthetic personas. Not affiliated with or endorsed by BCG.</div>
 
         <main className="content">
           {view !== "today" && (

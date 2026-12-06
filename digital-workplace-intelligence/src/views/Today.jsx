@@ -3,7 +3,7 @@ import { GROUPS, SERVED_BAR, INTEGRATIONS, RELATIONSHIP_CONTEXT, TEAM_LEAD_SIGNA
 import { CLAIMS, QUESTIONS, VIEW_LABEL } from "../evidence.js";
 import { dayStatus, FEEDS, WHEN_TEXT } from "../journey.js";
 import { byN, cap, needsMet, waveOrder, sequenceFor, NONE, pct } from "../model.js";
-import { WsHead, Status, Label, Arrow, Id, Meter, Icon, Info, Sig, Mins, More, Conf, ProviderMark } from "../ui.jsx";
+import { WsHead, Status, Label, Arrow, Id, Meter, Icon, Info, Sig, Mins, More, Conf, ProviderMark, PersonPortrait } from "../ui.jsx";
 
 const STATE = { done: "Done", next: "Next", open: "Open", off: "Not on path", waiting: "Waiting" };
 const verb = (s) => (s.view === "today" ? "Close out" : s.done ? "Reopen" : "Open");
@@ -250,7 +250,7 @@ export default function Today({ ctx }) {
           <div className="relationship-thread">
             <div className="relationship-profile">
               <div className="client-profile"><span className="client-mark">{RELATIONSHIP_CONTEXT.accountMark}</span><div><b>{RELATIONSHIP_CONTEXT.account}</b><small>{RELATIONSHIP_CONTEXT.accountDetail}</small></div></div>
-              <div className="facilitator-profile"><span className="facilitator-avatar">{RELATIONSHIP_CONTEXT.facilitator.initials}</span><div><span className="cap-l"><Icon k="facilitator" size={12} />Facilitator</span><b>{RELATIONSHIP_CONTEXT.facilitator.name}</b><small>{RELATIONSHIP_CONTEXT.facilitator.role}</small></div></div>
+              <div className="facilitator-profile"><PersonPortrait name={RELATIONSHIP_CONTEXT.facilitator.name} src={RELATIONSHIP_CONTEXT.facilitator.portrait} size="md" /><div><span className="cap-l"><Icon k="facilitator" size={12} />Facilitator</span><b>{RELATIONSHIP_CONTEXT.facilitator.name}</b><small>{RELATIONSHIP_CONTEXT.facilitator.role}</small></div></div>
             </div>
             <div className="relationship-row">
               <span className="cap-l"><Icon k="date" size={12} />Last contact</span>
