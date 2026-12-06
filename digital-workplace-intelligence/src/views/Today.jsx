@@ -1,5 +1,5 @@
 import React from "react";
-import { GROUPS, SERVED_BAR } from "../data.js";
+import { GROUPS, SERVED_BAR, INTEGRATIONS } from "../data.js";
 import { CLAIMS, QUESTIONS, VIEW_LABEL } from "../evidence.js";
 import { dayStatus, FEEDS, WHEN_TEXT } from "../journey.js";
 import { byN, cap, needsMet, waveOrder, sequenceFor, NONE, pct } from "../model.js";
@@ -187,6 +187,39 @@ export default function Today({ ctx }) {
             </div>
           </div>
         )}
+      </section>
+
+      <section className="card integrations" aria-label="Tool connections">
+        <div className="sec-head">
+          <h2>Tool connections <Info label="Tool connections">A compact map of where a live workspace would collect data and where it would use it. The rows below are illustrative fixtures, not active integrations.</Info></h2>
+          <span className="muted num">{INTEGRATIONS.length} paths mapped</span>
+        </div>
+        <div className="integration-grid">
+          {INTEGRATIONS.map((x) => (
+            <details className="integration" key={x.id}>
+              <summary>
+                <span className={"integration-icon " + (x.status === "sample" ? "sample" : "")}><Icon k={x.icon} size={15} /></span>
+                <span className="integration-title"><b>{x.name}</b><small>{x.role}</small></span>
+                <Status sem={x.status}>{x.statusLabel}</Status>
+              </summary>
+              <div className="integration-body">
+                <div className="integration-flow">
+                  <div><span className="cap-l"><Icon k="find" size={12} />Collects</span><b>{x.collects}</b></div>
+                  <Arrow />
+                  <div><span className="cap-l"><Icon k="scope" size={12} />Appears in</span><b>{x.lands}</b></div>
+                </div>
+                <div className="integration-meta">
+                  <p><span className="cap-l"><Icon k="blocked" size={12} />Access</span>{x.access}</p>
+                  <p><span className="cap-l"><Icon k="waiting" size={12} />Refresh</span>{x.refresh}</p>
+                </div>
+                <div className="integration-foot">
+                  <span className="muted"><Icon k={x.status === "sample" ? "sample" : "off"} size={12} /> {x.next}</span>
+                  <button className="link" onClick={() => go(x.view, { back: "today" })}>Open destination <Arrow /></button>
+                </div>
+              </div>
+            </details>
+          ))}
+        </div>
       </section>
 
       <section className="card">
