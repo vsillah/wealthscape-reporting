@@ -1,5 +1,5 @@
 // An 18-second, fully synthetic excerpt made from the existing persona portraits.
-// Cue boundaries match the three six-second scenes in scripts/build-meeting-artifact.sh.
+// Cue boundaries match the three six-second scenes in scripts/build-meeting-artifact.py.
 export const MEETING_CUES = [
   { id: "c1", start: 0, end: 6, speaker: "amara", text: "We have two options. Jordan, please show the downside case before Thursday.", actionText: "show the downside case before Thursday", action: "caseStep", actionLabel: "Add downside case to plan" },
   { id: "c2", start: 6, end: 12, speaker: "jordan", text: "I will check the assumptions and put the open questions in the decision brief.", actionText: "put the open questions in the decision brief", action: "caseStep", actionLabel: "Add questions to plan" },

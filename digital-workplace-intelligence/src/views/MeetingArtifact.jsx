@@ -41,14 +41,14 @@ export default function MeetingArtifact({ followUpStaged, caseStepStaged, onStag
       <div className="case-artifact-main">
         <div className="case-artifact-player">
           <video ref={video} controls playsInline preload="metadata" aria-label="Synthetic Project Meridian video conference excerpt" onTimeUpdate={(event) => setActiveCue(cueAtTime(event.currentTarget.currentTime))} onSeeked={(event) => setActiveCue(cueAtTime(event.currentTarget.currentTime))} onError={() => setMediaError(true)}>
-            <source src="/assets/meeting/project-meridian-synthetic.mp4?v=motion-2" type="video/mp4" />
+            <source src="/assets/meeting/project-meridian-synthetic.mp4?v=provider-3" type="video/mp4" />
             Your browser cannot play this synthetic meeting clip. The transcript remains available below.
           </video>
           {mediaError && <p className="case-artifact-error" role="alert">The sample video could not load. The transcript and notes remain available.</p>}
           <div className="case-artifact-people" aria-label="Synthetic participants">
             {TEAM_LEAD_CASE_PLAN.members.map((person) => <span key={person.id} className={MEETING_CUES.find((cue) => cue.id === activeCue)?.speaker === person.id ? "active" : ""}><PersonPortrait name={person.name} src={person.portrait} size="xs" decorative />{person.name}</span>)}
           </div>
-          <small>Animated simulation with local synthetic voices and portraits. No call, recording, client data, or meeting provider was used.</small>
+          <small>Fictional portraits animated with HeyGen and synthetic ElevenLabs voices. No meeting was recorded; no client data or live meeting provider was used.</small>
         </div>
         <div className="case-artifact-transcript">
           <div className="case-artifact-subhead"><h3>Transcript</h3><span className="muted">Select a line to seek</span></div>
