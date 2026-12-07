@@ -54,7 +54,7 @@ const ROADMAP_FILTERS = [["all", "All"], ["linked", "Selected hypothesis"], ["bl
 function SectionTitle({ id, caption, finding, children }) {
   const n = sections.findIndex(([key]) => key === id);
   const [, title, icon] = sections[n];
-  return <div className="research-section-head"><span className="research-section-icon"><Icon k={icon} size={20} /></span><div><span className="crumb">{String(n + 1).padStart(2, "0")} / Research chain</span><h2>{title}</h2><p>{caption}</p>{finding && <p className="research-finding"><b>Finding</b> {finding}</p>}</div>{children}</div>;
+  return <div className="research-section-head"><span className="research-section-icon"><Icon k={icon} size={20} /></span><div><span className="crumb">{String(n + 1).padStart(2, "0")} / Research chain</span><h2>{title} <Info label={`${title}: research details`}><span>{caption}</span>{finding && <span>Finding: {finding}</span>}<span>Evidence boundary: inspect the source, estimate, hypothesis, or sample labels below before treating this as validated.</span></Info></h2><p>{caption}</p>{finding && <p className="research-finding"><b>Finding</b> {finding}</p>}</div>{children}</div>;
 }
 
 function RouteButton({ go, route, children, primary = false }) {
