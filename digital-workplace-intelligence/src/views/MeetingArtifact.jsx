@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { TEAM_LEAD_CASE_PLAN } from "../data.js";
-import { MEETING_ACTIONS, MEETING_CUES, MEETING_NOTES, cueAtTime } from "../meetingArtifact.js";
-import { Icon, Label, PersonPortrait, Status } from "../ui.jsx";
+import { MEETING_ACTIONS, MEETING_CUES, MEETING_NOTES, actionTarget, cueAtTime } from "../meetingArtifact.js";
+import { Arrow, Icon, Label, PersonPortrait, Status } from "../ui.jsx";
 
 const speakerById = Object.fromEntries(TEAM_LEAD_CASE_PLAN.members.map((member) => [member.id, member]));
 const timeLabel = (seconds) => `0:${String(seconds).padStart(2, "0")}`;
@@ -17,6 +17,19 @@ export default function MeetingArtifact({ followUpStaged, caseStepStaged, onStag
     video.current.currentTime = cue.start;
     setActiveCue(id);
   };
+  const activateCueAction = (cue) => {
+    seekCue(cue.id);
+    video.current?.pause();
+    if (cue.action === "followUp") onStageFollowUp();
+    if (cue.action === "caseStep") onStageCaseStep();
+    requestAnimationFrame(() => {
+      const target = document.getElementById(actionTarget(cue.action));
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+      target?.focus({ preventScroll: true });
+    });
+  };
+  const actionIsStaged = (cue) => cue.action === "followUp" ? followUpStaged : caseStepStaged;
+  const cueTime = (id) => timeLabel(MEETING_CUES.find((cue) => cue.id === id).start);
 
   return (
     <section className="card case-artifact" aria-label="Synthetic meeting artifact">
@@ -28,22 +41,28 @@ export default function MeetingArtifact({ followUpStaged, caseStepStaged, onStag
       <div className="case-artifact-main">
         <div className="case-artifact-player">
           <video ref={video} controls playsInline preload="metadata" aria-label="Synthetic Project Meridian video conference excerpt" onTimeUpdate={(event) => setActiveCue(cueAtTime(event.currentTarget.currentTime))} onSeeked={(event) => setActiveCue(cueAtTime(event.currentTarget.currentTime))} onError={() => setMediaError(true)}>
-            <source src="/assets/meeting/project-meridian-synthetic.mp4" type="video/mp4" />
+            <source src="/assets/meeting/project-meridian-synthetic.mp4?v=motion-2" type="video/mp4" />
             Your browser cannot play this synthetic meeting clip. The transcript remains available below.
           </video>
           {mediaError && <p className="case-artifact-error" role="alert">The sample video could not load. The transcript and notes remain available.</p>}
           <div className="case-artifact-people" aria-label="Synthetic participants">
             {TEAM_LEAD_CASE_PLAN.members.map((person) => <span key={person.id} className={MEETING_CUES.find((cue) => cue.id === activeCue)?.speaker === person.id ? "active" : ""}><PersonPortrait name={person.name} src={person.portrait} size="xs" decorative />{person.name}</span>)}
           </div>
-          <small>Illustrative voices and portraits. No call, recording, client data, or meeting provider was used.</small>
+          <small>Animated simulation with local synthetic voices and portraits. No call, recording, client data, or meeting provider was used.</small>
         </div>
         <div className="case-artifact-transcript">
           <div className="case-artifact-subhead"><h3>Transcript</h3><span className="muted">Select a line to seek</span></div>
           <div className="case-artifact-cues">
-            {MEETING_CUES.map((cue) => <button key={cue.id} className="case-artifact-cue" aria-current={activeCue === cue.id ? "true" : undefined} onClick={() => seekCue(cue.id)}>
-              <span className="num">{timeLabel(cue.start)}</span>
-              <span><b>{speakerById[cue.speaker].name}</b><small>{cue.text}</small></span>
-            </button>)}
+            {MEETING_CUES.map((cue) => {
+              const actionIndex = cue.text.indexOf(cue.actionText);
+              return <article key={cue.id} className="case-artifact-cue" aria-current={activeCue === cue.id ? "true" : undefined}>
+                <button className="case-artifact-cue-seek" onClick={() => seekCue(cue.id)} aria-label={`Seek to ${timeLabel(cue.start)} ${speakerById[cue.speaker].name}`}>
+                  <span className="num">{timeLabel(cue.start)}</span>
+                  <span><b>{speakerById[cue.speaker].name}</b><small>{cue.text.slice(0, actionIndex)}<mark>{cue.actionText}</mark>{cue.text.slice(actionIndex + cue.actionText.length)}</small></span>
+                </button>
+                <button className="link case-artifact-cue-action" onClick={() => activateCueAction(cue)}>{actionIsStaged(cue) ? `View staged ${cue.action === "followUp" ? "invite" : "plan step"}` : cue.actionLabel} <Arrow /></button>
+              </article>;
+            })}
           </div>
         </div>
       </div>
@@ -52,7 +71,7 @@ export default function MeetingArtifact({ followUpStaged, caseStepStaged, onStag
         <div className="case-artifact-note-grid">
           {MEETING_NOTES.map((note) => <div className="case-artifact-note" key={note.id}>
             <span className="cap-l">{note.label}</span><p>{note.text}</p>
-            <button className="link" onClick={() => seekCue(note.cueIds[0])}>Source · {timeLabel(MEETING_CUES.find((cue) => cue.id === note.cueIds[0]).start)}</button>
+            <button className="link" onClick={() => seekCue(note.cueIds[0])}>Source · {cueTime(note.cueIds[0])}</button>
           </div>)}
         </div>
       </div>
@@ -60,11 +79,11 @@ export default function MeetingArtifact({ followUpStaged, caseStepStaged, onStag
         <div className="case-artifact-subhead"><h3>Next actions</h3><span className="muted">Local review only</span></div>
         <div className="case-artifact-action-grid">
           <div className="case-artifact-action">
-            <div><Status sem={followUpStaged ? "done" : "next"}>{followUpStaged ? "Staged locally" : "Ready to stage"}</Status><b>{MEETING_ACTIONS.followUp.title}</b><p>{MEETING_ACTIONS.followUp.detail}</p><button className="link" onClick={() => seekCue(MEETING_ACTIONS.followUp.sourceCue)}>Source · 0:10</button></div>
+            <div><Status sem={followUpStaged ? "done" : "next"}>{followUpStaged ? "Staged locally" : "Ready to stage"}</Status><b>{MEETING_ACTIONS.followUp.title}</b><p>{MEETING_ACTIONS.followUp.detail}</p><button className="link" onClick={() => seekCue(MEETING_ACTIONS.followUp.sourceCue)}>Source · {cueTime(MEETING_ACTIONS.followUp.sourceCue)}</button></div>
             <button className="btn small" disabled={followUpStaged} onClick={onStageFollowUp}>{followUpStaged ? "Meeting draft staged" : "Stage meeting draft"}</button>
           </div>
           <div className="case-artifact-action">
-            <div><Status sem={caseStepStaged ? "done" : "next"}>{caseStepStaged ? "Added locally" : "Ready to add"}</Status><b>Case-plan next step</b><p>{MEETING_ACTIONS.caseStep.title}</p><button className="link" onClick={() => seekCue(MEETING_ACTIONS.caseStep.sourceCue)}>Source · 0:00</button></div>
+            <div><Status sem={caseStepStaged ? "done" : "next"}>{caseStepStaged ? "Added locally" : "Ready to add"}</Status><b>Case-plan next step</b><p>{MEETING_ACTIONS.caseStep.title}</p><button className="link" onClick={() => seekCue(MEETING_ACTIONS.caseStep.sourceCue)}>Source · {cueTime(MEETING_ACTIONS.caseStep.sourceCue)}</button></div>
             <button className="btn small" disabled={caseStepStaged} onClick={onStageCaseStep}>{caseStepStaged ? "Step added to plan" : "Add to case plan"}</button>
           </div>
         </div>

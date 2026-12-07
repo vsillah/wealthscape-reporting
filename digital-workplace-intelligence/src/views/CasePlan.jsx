@@ -307,7 +307,7 @@ export default function CasePlan({ ctx }) {
             );
           })}
         </div>
-        {followUpStaged && <div className="case-selected-note" role="status"><Icon k="date" size={13} /><b>{MEETING_ACTIONS.followUp.title}</b><span className="muted">Sample draft staged locally · no invitation sent</span></div>}
+        {followUpStaged && <div className="case-selected-note" id="case-local-meeting-draft" role="status" tabIndex={-1}><Icon k="date" size={13} /><b>{MEETING_ACTIONS.followUp.title}</b><span className="muted">Sample draft staged locally · no invitation sent</span></div>}
         {selectedMeeting && <div className="case-selected-note"><Icon k="date" size={13} />Selected: <b>{findMeeting(selectedMeeting)?.title}</b><span className="muted">Use the roadmap below to see the milestone it advances.</span></div>}
       </section>
 
@@ -347,7 +347,7 @@ export default function CasePlan({ ctx }) {
             );
           })}
         </div>
-        {caseStepStaged && <div className="case-selected-note" role="status"><Icon k="plan" size={13} /><b>New local next step:</b><span>{MEETING_ACTIONS.caseStep.title}</span><span className="muted">Sample case-plan draft · no live report changed</span></div>}
+        {caseStepStaged && <div className="case-selected-note" id="case-local-next-step" role="status" tabIndex={-1}><Icon k="plan" size={13} /><b>New local next step:</b><span>{MEETING_ACTIONS.caseStep.title}</span><span className="muted">Sample case-plan draft · no live report changed</span></div>}
         <div className="case-scope-note"><Status sem="sample">Sample</Status><span>Illustrative case plan only. A live version would use approved calendar, case, meeting and deliverable sources with role-based access.</span></div>
       </section>
     </div>
