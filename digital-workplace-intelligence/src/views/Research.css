@@ -7,6 +7,22 @@
 .research-executive-grid .cap-l { color: var(--ink-3); }
 .research-summary-links { display: flex; gap: 3px 12px; flex-wrap: wrap; }
 .research-executive-grid .link { font-size: 11px; text-align: left; }
+.research-summary-findings { display: grid; gap: 6px; }
+.research-summary-findings > div { display: grid; gap: 2px; padding-top: 5px; border-top: 1px solid var(--line); }
+.research-summary-findings b { font-size: 11px; }
+.research-summary-findings span { color: var(--ink-2); font-size: 11px; }
+.research-signal-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; color: var(--ink-3); font-size: 11px; margin: 8px 0; }
+.research-harvey { width: 13px; height: 13px; display: inline-block; flex: none; border: 1.5px solid var(--accent); border-radius: 50%; vertical-align: -2px; margin-right: 4px; }
+.research-harvey.is-full { background: var(--accent); }
+.research-harvey.is-partial { background: linear-gradient(90deg,var(--accent) 50%,transparent 50%); }
+.research-harvey.is-none { border-color: var(--ink-3); }
+.research-signal { display: inline-grid; place-items: center; width: 18px; height: 18px; font-size: 14px; font-weight: 800; border-radius: 50%; cursor: help; }
+.research-signal.is-positive { color: var(--accent); }
+.research-signal.is-neutral { color: var(--ink-3); }
+.research-signal.is-friction { color: var(--warn); }
+.research-cell-detail { display: block; color: var(--ink-3); font-size: 9px; margin-top: 3px; }
+.research-competitor-cell > span { display: flex; align-items: center; gap: 3px; }
+.research-swimlane .research-signal { margin: 0 auto; }
 .research-plot { position: relative; padding: 12px 10px 32px 34px; margin: 3px 0 7px; }
 .research-plot-area { height: 300px; position: relative; border: 1px solid var(--line); background: var(--sunken); }
 .research-plot-area::before, .research-plot-area::after { content: ""; position: absolute; background: var(--line); pointer-events: none; }
