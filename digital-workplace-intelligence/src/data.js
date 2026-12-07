@@ -499,12 +499,12 @@ export const TOOLS = {
 };
 
 export const RECOMMENDATIONS = [
-  { n: 1, title: "Score the whole portfolio on what BCGers get done", view: "outcomes",
-    body: "One list of outcomes across devices, rooms, collaboration, meetings, support and cost shows where the workplace is underserved." },
-  { n: 2, title: "Remove friction where the workday crosses teams", view: "tools",
-    body: "Four working tools show the change: find and reuse, room readiness, case handoff, and support in the flow of work." },
-  { n: 3, title: "Fund in waves and report experience next to cost", view: "waves",
-    body: "Pick a group, bring it to full adoption with a short investment sequence, and watch experience, resilience and cost to serve move together." },
+  { n: 1, title: "Establish one continuous case thread", view: "outcomes",
+    body: "Carry meeting context, decisions, owners and prior work into the next commitment. This makes reuse and ownership visible across tool handoffs." },
+  { n: 2, title: "Standardize meeting readiness and handoff", view: "tools",
+    body: "Make room and context preparation, meeting decisions and next actions explicit. Repeatable handoffs reduce avoidable recovery work." },
+  { n: 3, title: "Pilot review-gated automation with baselines", view: "waves",
+    body: "Set outcome and adoption baselines, then review staged steps before scaling. Expand only where quality, ownership and value are demonstrated." },
 ];
 
 export const PLAN = [
