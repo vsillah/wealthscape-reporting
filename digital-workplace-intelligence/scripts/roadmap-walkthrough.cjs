@@ -28,12 +28,15 @@ const URL = (process.env.BASE || 'http://localhost:4174') + '/#research';
     ok(/10 \/ 13/.test(await p.textContent('.research-paging')), `${tag} paging shows 10 / 13`);
     await p.click('.research-paging button:has-text("Previous")'); await p.waitForTimeout(200); ok(/9 \/ 13/.test(await p.textContent('.research-paging')), `${tag} Previous goes to Resolution strategy`);
     await p.click('.research-paging button:has-text("Next")'); await p.waitForTimeout(200); ok(/10 \/ 13/.test(await p.textContent('.research-paging')) && await inView(), `${tag} Next returns to the roadmap`);
-    ok(/#research$/.test(p.url()), `${tag} hash still #research after paging`);
+    ok(/#research\/roadmap$/.test(p.url()), `${tag} paging selects a shareable roadmap route`);
     // structure
     const cols = await p.$$eval('.research-horizon', e => e.map(x => x.querySelector('h3').textContent + ':' + x.querySelectorAll('.research-roadmap-item').length + ':' + x.querySelector('.research-gate b').textContent));
     ok(cols.join('|') === 'Now:3:Day 30 · Listen|Next:3:Day 60 · Measure|Later:3:Day 90 · Sequence', `${tag} three horizons, three items each, each ending at its gate (${cols.join(' | ')})`);
     ok((await p.$$eval('.research-roadmap-item', e => e.every(x => x.getAttribute('aria-label') && x.querySelector('.st-chip').textContent.trim().length > 0))), `${tag} every item has an accessible name and a labeled status`);
-    ok(/Proposed sequence/.test(await p.textContent('#research-roadmap .research-section-head')) && /no delivery dates/i.test(await p.textContent('#research-roadmap .research-section-head')), `${tag} marked as a proposed sequence with no committed dates`);
+    const roadmapHead = '#research-roadmap .research-section-head';
+    await p.click(`${roadmapHead} button[aria-label="Product roadmap: research details"]`);
+    ok(/Proposed sequence/.test(await p.textContent(roadmapHead)) && /no delivery dates are committed/i.test(await p.textContent(`${roadmapHead} [role="tooltip"]`)), `${tag} marked as a proposed sequence with no committed dates`);
+    await p.click(`${roadmapHead} button[aria-label="Product roadmap: research details"]`);
     await ovf('board'); await shot('1-board', true);
     // each item exposes outcome, finding, response, gate, status
     let complete = true; const routes = [];
@@ -56,7 +59,7 @@ const URL = (process.env.BASE || 'http://localhost:4174') + '/#research';
     await p.click('.research-roadmap-detail .btn.primary'); await p.waitForTimeout(300);
     ok((await p.textContent('.ws-head h1')).trim() === 'Room readiness' && /Back to Research/.test(await p.textContent('.daybar')), `${tag} roadmap item opens its prototype surface with a return path`);
     await p.click('.daybar >> text=Back to Research'); await p.waitForTimeout(500);
-    ok(await inView() && (await sel()) === 'P2' && /#research$/.test(p.url()), `${tag} returns to the roadmap with the same item selected`);
+    ok(await inView() && (await sel()) === 'P2' && /#research\/roadmap$/.test(p.url()), `${tag} returns to the roadmap with the same item selected`);
     if (w === 1280) await shot('2-returned-P2', false);
     // roadmap -> gate -> back
     await p.click('.research-roadmap-detail .btn:has-text("Decision gates")'); await p.waitForTimeout(300);

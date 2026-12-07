@@ -13,6 +13,7 @@ import Scorecard from "./views/Scorecard.jsx";
 import CasePlan from "./views/CasePlan.jsx";
 import Evidence from "./views/Evidence.jsx";
 import Research from "./views/Research.jsx";
+import { hashForRoute, routeFromHash } from "./navigation.js";
 
 // Workflow navigation. L1 items sit under a stage; an L1 can carry L2 items.
 const NAV = [
@@ -23,19 +24,14 @@ const NAV = [
   { stage: "Plan", items: [{ id: "caseplan" }, { id: "waves" }, { id: "scorecard" }] },
   { stage: "Review", items: [{ id: "claims", l1: "Evidence", children: ["claims", "sources", "questions", "gates"] }] },
 ];
-const ALL = Object.keys(VIEW_LABEL);
-const ALIAS = { tools: "finder", evidence: "claims", plan: "gates", hub: "today" };
 const parent = (v) => (["finder", "rooms", "handoff", "support"].includes(v) ? "Tools" : ["claims", "sources", "questions", "gates"].includes(v) ? "Evidence" : null);
-const viewFromHash = () => {
-  let h = (typeof window !== "undefined" ? window.location.hash : "").replace("#", "");
-  h = ALIAS[h] || h;
-  return ALL.includes(h) ? h : "today";
-};
+const currentRoute = () => ({ ...routeFromHash(typeof window !== "undefined" ? window.location.hash : ""), governanceOrigin: typeof window !== "undefined" ? window.history.state?.governanceOrigin : null });
 const THEMES = [["system", "System"], ["light", "Light"], ["dark", "Dark"]];
 const readTheme = () => { try { return window.localStorage.getItem("atv-theme") || "system"; } catch (e) { return "system"; } };
 
 export default function DigitalWorkplacePrototype() {
-  const [view, setView] = useState(viewFromHash);
+  const [route, setRoute] = useState(currentRoute);
+  const { view, section, governanceOrigin } = route;
   const [enabled, setEnabled] = useState(() => new Set()); // the plan: one shared set of investments
   const [group, setGroup] = useState("conveners");         // the active context: one BCGer group
   const [focus, setFocus] = useState(11);                  // selected outcome
@@ -47,7 +43,7 @@ export default function DigitalWorkplacePrototype() {
   const [theme, setTheme] = useState(readTheme);
 
   useEffect(() => {
-    const onHash = () => setView(viewFromHash());
+    const onHash = () => setRoute(currentRoute());
     window.addEventListener("hashchange", onHash);
     window.addEventListener("popstate", onHash);
     return () => { window.removeEventListener("hashchange", onHash); window.removeEventListener("popstate", onHash); };
@@ -59,10 +55,18 @@ export default function DigitalWorkplacePrototype() {
   }, [theme]);
 
   const go = (id, opts = {}) => {
-    const v = ALIAS[id] || id;
-    setView(v); setNavOpen(false); setBack(opts.back || null);
-    try { if (v !== view) window.history.pushState(null, "", "#" + v); } catch (e) { /* preview frames */ }
+    const next = routeFromHash("#" + id);
+    setRoute(next); setNavOpen(false); setBack(opts.back || null);
+    const hash = hashForRoute(next);
+    try { if (window.location.hash !== hash) window.history.pushState(null, "", hash); } catch (e) { /* preview frames */ }
     window.scrollTo(0, 0);
+  };
+  const goResearchSection = (id, opts = {}) => {
+    const origin = id === "governance" ? (opts.origin === "next" ? "next" : "risks") : null;
+    const next = { view: "research", section: id, governanceOrigin: origin };
+    setRoute(next);
+    const hash = hashForRoute(next);
+    try { if (window.location.hash !== hash || (origin && window.history.state?.governanceOrigin !== origin)) window.history.pushState({ researchSection: id, ...(origin ? { governanceOrigin: origin } : {}) }, "", hash); } catch (e) { /* preview frames */ }
   };
   const toggle = (id) => setEnabled((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const plan = { enabled, setEnabled, toggle };
@@ -159,7 +163,7 @@ export default function DigitalWorkplacePrototype() {
           {view === "today" && <Today ctx={ctx} />}
           {view === "brief" && <Brief ctx={ctx} />}
           {view === "workday" && <Workday ctx={ctx} />}
-          {view === "research" && <Research ctx={ctx} />}
+          {view === "research" && <Research ctx={ctx} routeSection={section} routeGovernanceOrigin={governanceOrigin} onSectionNavigate={goResearchSection} />}
           {p === "Tools" && <Tools ctx={ctx} tool={view} />}
           {view === "outcomes" && <Outcomes ctx={ctx} />}
           {view === "waves" && <Waves ctx={ctx} />}

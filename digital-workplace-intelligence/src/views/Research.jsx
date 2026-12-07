@@ -8,6 +8,7 @@ import { RESEARCH_COMPETITORS, RESEARCH_DIMENSIONS } from "../researchCompetitor
 import { BEHAVIOR_DIMENSIONS, BEHAVIOR_MODES, GROUP_BEHAVIOR_MODES, PERSONA_BEHAVIOR_MODES, PROFESSIONAL_SOURCES, RESEARCH_POPULATIONS, behaviorRelevance } from "../researchBehavior.js";
 import { MARKET_BUBBLES, MARKET_QUADRANTS, OPPORTUNITY_QUADRANTS, PAIN_TRACE, RESEARCH_PERSONAS, outcomeQuadrant } from "../researchFramework.js";
 import { Arrow, Icon, Info, Label, PersonPortrait, Status, WsHead } from "../ui.jsx";
+import { RESEARCH_SECTION_IDS } from "../navigation.js";
 import "./Research.css";
 
 const painClaims = CLAIMS.filter((claim) => claim.type === "Hypothesis");
@@ -116,12 +117,12 @@ function Cascade({ painIndex, painPath, painOutcomes, painMove, onNavigate, onEv
   return <div className="research-chain" aria-label={`Trace from hypothesis H${painIndex + 1} to validation`}><span><small>Hypothesis</small><b>H{painIndex + 1}</b></span><span><small>Job step</small><b>{painPath.steps.map((n) => JOB_MAP[n - 1].step).join(" / ")}</b></span><span><small>Outcome</small><b>{painOutcomes.map((o) => `O${o.n}`).join(" / ")}</b></span><span><small>Move</small><b>R{painMove.n}</b></span><button onClick={() => onNavigate(painPath.route)}><small>Prototype</small><b>{painPath.route} →</b></button><button onClick={onEvidence}><small>Validate</small><b>Claim →</b></button></div>;
 }
 
-export default function Research({ ctx }) {
+export default function Research({ ctx, routeSection, routeGovernanceOrigin, onSectionNavigate }) {
   const { group, go, focus, setFocus } = ctx;
   const [painIndex, setPainIndex] = useState(0);
   const [stepId, setStepId] = useState("plan");
   const [signalIndex, setSignalIndex] = useState(0);
-  const [activeSection, setActiveSection] = useState(0);
+  const [activeSection, setActiveSection] = useState(() => Math.max(0, RESEARCH_SECTION_IDS.indexOf(routeSection)));
   const [competitorId, setCompetitorId] = useState("zoom");
   const [dimensionId, setDimensionId] = useState("capture");
   const [competitorView, setCompetitorView] = useState("map");
@@ -142,8 +143,30 @@ export default function Research({ ctx }) {
   const [professionalSourceId, setProfessionalSourceId] = useState(PROFESSIONAL_SOURCES[0].id);
   const panels = useRef({});
   const nav = useRef(null);
-  const jump = (index, origin) => { const id = sections[index][0]; const leadOrigin = origin === "next" ? "next" : "risks"; setActiveSection(index); if (id === "governance") setGovernanceOrigin(leadOrigin); window.history.pushState({ researchSection: id, ...(id === "governance" ? { governanceOrigin: leadOrigin } : {}) }, "", window.location.href); panels.current[id]?.scrollIntoView({ block: "start", behavior: "instant" }); };
-  useEffect(() => { if (!window.history.state?.researchSection) window.history.replaceState({ researchSection: "summary" }, "", window.location.href); const restore = (event) => { const index = sections.findIndex(([id]) => id === event.state?.researchSection); if (index >= 0) { setActiveSection(index); if (event.state?.researchSection === "governance") setGovernanceOrigin(event.state?.governanceOrigin === "next" ? "next" : "risks"); requestAnimationFrame(() => panels.current[sections[index][0]]?.scrollIntoView({ block: "start", behavior: "instant" })); } }; window.addEventListener("popstate", restore); return () => window.removeEventListener("popstate", restore); }, []);
+  const jump = (index, origin) => {
+    if (index < 0 || index >= sections.length) return;
+    const id = sections[index][0];
+    const leadOrigin = origin === "next" ? "next" : "risks";
+    setActiveSection(index);
+    if (id === "governance") setGovernanceOrigin(leadOrigin);
+    onSectionNavigate(id, { origin: leadOrigin });
+    panels.current[id]?.scrollIntoView({ block: "start", behavior: "instant" });
+  };
+  const previousRouteSection = useRef(routeSection);
+  useEffect(() => {
+    const wasSection = previousRouteSection.current;
+    previousRouteSection.current = routeSection;
+    if (routeSection) {
+      setActiveSection(RESEARCH_SECTION_IDS.indexOf(routeSection));
+      if (routeSection === "governance") setGovernanceOrigin(routeGovernanceOrigin === "next" ? "next" : "risks");
+      const frame = requestAnimationFrame(() => panels.current[routeSection]?.scrollIntoView({ block: "start", behavior: "instant" }));
+      return () => cancelAnimationFrame(frame);
+    }
+    if (wasSection) {
+      setActiveSection(0);
+      window.scrollTo(0, 0);
+    }
+  }, [routeSection, routeGovernanceOrigin]);
   useEffect(() => {
     const update = () => {
       const navBottom = nav.current?.getBoundingClientRect().bottom || 0;
@@ -245,7 +268,7 @@ export default function Research({ ctx }) {
       {competitorView === "map" ? <><div className="research-matrix-controls" aria-label="Capability matrix horizontal scroll controls"><span>{matrixScroll.left || matrixScroll.right ? "Scroll to compare all capabilities" : "All capability columns visible"}</span><button type="button" disabled={!matrixScroll.left} onClick={() => matrixRef.current?.scrollBy({ left: -300, behavior: "smooth" })} aria-label="Scroll capability matrix left">←</button><button type="button" disabled={!matrixScroll.right} onClick={() => matrixRef.current?.scrollBy({ left: 300, behavior: "smooth" })} aria-label="Scroll capability matrix right">→</button></div><div className="research-competitor-scroll" ref={matrixRef} onScroll={updateMatrixScroll} role="region" tabIndex={0} aria-label="Selectable public competitor capability matrix; use the scroll controls or scroll horizontally on narrow screens"><div className="research-competitor-matrix"><div className="research-competitor-heading">Public reference</div>{RESEARCH_DIMENSIONS.map((item) => <div className="research-competitor-heading" key={item.id}><Icon k={item.icon} size={15} />{item.short}</div>)}{RESEARCH_COMPETITORS.map((item) => <React.Fragment key={item.id}><div className="research-competitor-name"><b>{item.name}</b><small>{item.focus}</small></div>{RESEARCH_DIMENSIONS.map((d) => { const c = item.cells[d.id]; return <button key={d.id} className="research-competitor-cell" aria-pressed={competitorId === item.id && dimensionId === d.id} data-basis={c.basis} title={`${c.label}: ${c.note} Basis: ${c.basis}`} aria-label={`${item.name}, ${d.label}: ${capabilityState(c)} Harvey Ball. ${c.note} Basis: ${c.basis}`} onClick={() => { setCompetitorId(item.id); setDimensionId(d.id); }}><span className={`research-harvey is-${capabilityState(c)}`} aria-hidden="true" /></button>; })}</React.Fragment>)}</div></div></> : <div className="research-competitor-cards" role="group" aria-label="Competitor references">{RESEARCH_COMPETITORS.map((item) => <button key={item.id} aria-pressed={competitorId === item.id} onClick={() => setCompetitorId(item.id)}><b>{item.name}</b><span>{item.focus}</span><small>{Object.values(item.cells).filter((c) => c.basis === "Public").length} scoped public cells</small></button>)}</div>}
       <p className="research-signal-legend"><span className="research-harvey is-full" /> Full: direct public description <span className="research-harvey is-partial" /> Partial: scoped or adjacent <span className="research-harvey is-none" /> None: unassessed, not absent. Focus a cell for detail.</p>
       <div className="research-inspector research-competitor-detail" aria-live="polite"><div><span className="cap-l">{competitor.name} · {dimension.label} · {competitorCell.basis}</span><h3>{competitorCell.label}</h3><p>{competitorCell.note}</p><div className="research-source-line">{competitorCell.source ? <a href={competitorCell.source.url} target="_blank" rel="noreferrer">{competitorCell.source.label} ↗</a> : <span>Evidence pending · next step: inspect the vendor's published scope</span>}{competitorCell.source && <small>Checked {competitorCell.source.checked}</small>}</div></div><RouteButton go={go} route={competitorCell.route}>Open {competitorCell.route === "today" ? "Today" : competitorCell.route}</RouteButton></div>
-      <div className="research-competitor-handoffs"><b>Prototype response</b><button className="link" onClick={() => go("today")}>Today / relationship context <Arrow /></button><button className="link" onClick={() => go("today")}>Tool connections <Arrow /></button><button className="link" onClick={() => go("rooms")}>Room readiness <Arrow /></button><button className="link" onClick={() => go("brief")}>Decision brief <Arrow /></button><button className="link" onClick={() => go("caseplan")}>Case plan <Arrow /></button><button className="link" onClick={() => go("outcomes")}>Outcomes <Arrow /></button></div>
+      <div className="research-competitor-handoffs"><b>Prototype response</b><button className="link" onClick={() => go("today")}>Today / relationship context <Arrow /></button><button className="link" onClick={() => go("today")}>Today / tool connections <Arrow /></button><button className="link" onClick={() => go("rooms")}>Room readiness <Arrow /></button><button className="link" onClick={() => go("brief")}>Decision brief <Arrow /></button><button className="link" onClick={() => go("caseplan")}>Case plan <Arrow /></button><button className="link" onClick={() => go("outcomes")}>Outcomes <Arrow /></button></div>
     </section>
 
     <section className="card research-section" id="research-capabilities" ref={panel("capabilities")}><SectionTitle id="capabilities" caption="Discovery gaps framed from the public comparison. No internal stack audit has been performed." finding="The proposed opportunity is an inspectable path from meeting evidence to a reviewed case decision." /><div className="research-gap-map">{RESEARCH_DIMENSIONS.map((item) => <button key={item.id} aria-pressed={dimensionId === item.id} onClick={() => { setDimensionId(item.id); jump(1); }}><Icon k={item.icon} size={19} /><b>{item.label}</b><span>{RESEARCH_COMPETITORS.filter((c) => c.cells[item.id].basis === "Public").length} public references · inspect</span></button>)}</div></section>
