@@ -22,11 +22,15 @@ const ENGAGEMENT_STAGES = [
   { id: "followup", label: "Follow-up" },
 ];
 
-function KickoffStepImage({ step }) {
+function KickoffStepImage({ step, state }) {
   const [failed, setFailed] = useState(false);
-  return <span className="case-run-step-media">{failed
-    ? <span role="img" aria-label={`${step.imageAlt} (image unavailable)`}><Icon k={step.icon} size={22} /></span>
-    : <img src={step.image} alt={step.imageAlt} width="640" height="360" decoding="async" onError={() => setFailed(true)} />}</span>;
+  return <span className={`case-run-step-media${failed ? " failed" : ""}`}>{failed
+    ? <span className="case-run-step-fallback" role="img" aria-label={`${step.imageAlt} (image unavailable)`}><Icon k={step.icon} size={22} /></span>
+    : <img src={step.image} alt={step.imageAlt} width="640" height="360" decoding="async" onError={() => setFailed(true)} />}
+    {failed
+      ? <span className="case-run-step-media-state failed" role="img" aria-label={`${step.label}: image unavailable`}><Icon k="priority" size={17} /></span>
+      : state !== "Running" && <span className={`case-run-step-media-state ${state === "Pending" ? "pending" : "staged"}`} role="img" aria-label={`${step.label}: ${state}`}><Icon k={state === "Pending" ? "waiting" : "done"} size={17} /></span>}
+  </span>;
 }
 
 function LoadMeter({ name, load, context = "sample load" }) {
@@ -218,7 +222,7 @@ export default function CasePlan({ ctx }) {
         <div className="case-run-trace" role="list" aria-label="Kickoff step trace">{kickoff.steps.map((step, index) => {
           const state = kickoffTick === null || index > kickoffTick ? "Pending" : kickoffTick === index ? "Running" : "Staged locally";
           return <div className={`case-run-step ${state === "Running" ? "running" : state === "Staged locally" ? "staged" : "pending"}`} role="listitem" key={step.id}>
-            <KickoffStepImage step={step} />
+            <KickoffStepImage step={step} state={state} />
             <span className="case-run-step-icon"><Icon k={state === "Staged locally" ? "done" : step.icon} size={16} /></span>
             <span className="case-run-step-text"><b>{step.label}</b><small>{state}</small></span>
             <Info label={`${step.label} sample source`}>{step.source}. {step.detail} Output: {step.output}.</Info>
