@@ -43,7 +43,7 @@ export default function Outcomes({ ctx }) {
             <select id="o-area" value={area} onChange={(e) => reset(setArea)(e.target.value)}><option value="all">All areas</option>{Object.entries(AREAS).map(([k, a]) => <option key={k} value={k}>{a.name}</option>)}</select></div>
           <div className="fgroup"><label className="fg-l" htmlFor="o-step">Step of the week</label>
             <select id="o-step" value={step} onChange={(e) => reset(setStep)(Number(e.target.value))}><option value={0}>All steps</option>{JOB_MAP.map((s) => <option key={s.n} value={s.n}>{s.n}. {s.step}</option>)}</select></div>
-          <div className="fgroup"><span className="fg-l">Group</span><button className="chip" aria-pressed={mine} onClick={() => reset(setMine)(!mine)}>Only {g.name.toLowerCase()}</button></div>
+          <div className="fgroup"><span className="fg-l">Work pattern</span><button className="chip" aria-pressed={mine} onClick={() => reset(setMine)(!mine)}>Only {g.name.toLowerCase()}</button></div>
           <span className="fcount num">{shown.length} of {OUTCOMES.length} outcomes</span>
         </div>
 

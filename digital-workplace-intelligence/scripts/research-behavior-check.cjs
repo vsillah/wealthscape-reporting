@@ -14,6 +14,8 @@ const assert = require('node:assert/strict');
   assert.deepEqual(GROUP_BEHAVIOR_MODES.teamleads, ['orchestrators']);
   assert.deepEqual(BEHAVIOR_MODES.map((mode) => mode.id), ['conveners', 'enablers', 'builders', 'deliverers', 'stewards', 'orchestrators']);
   assert.equal(BEHAVIOR_DIMENSIONS.length, 7);
+  assert.equal(new Set(Object.values(RESEARCH_PERSONAS).map((persona) => persona.name)).size, groupIds.length);
+  assert.equal(new Set(Object.values(RESEARCH_PERSONAS).map((persona) => persona.portrait)).size, groupIds.length);
   for (const mode of BEHAVIOR_MODES) for (const dimension of BEHAVIOR_DIMENSIONS) assert.ok(['core', 'adjacent', 'unmapped'].includes(behaviorRelevance(mode, dimension.id)));
   for (const persona of Object.values(RESEARCH_PERSONAS)) {
     assert.ok(persona.portrait.startsWith('/assets/personas/'));

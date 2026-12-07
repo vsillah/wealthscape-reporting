@@ -30,7 +30,7 @@ export default function Waves({ ctx }) {
       ]} />
 
       <section>
-        <div className="groups" role="tablist" aria-label="Groups in wave order">
+        <div className="groups" role="tablist" aria-label="Work patterns in wave order">
           {order.map((x, i) => {
             const n = needsMet(x, enabled);
             return (

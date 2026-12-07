@@ -113,7 +113,7 @@ export default function Today({ ctx }) {
         <button className="btn small" disabled={!started && !closed} onClick={resetDay}>Reset day</button>
       </WsHead>
 
-      <div className="gswitch" role="tablist" aria-label="Group">
+      <div className="gswitch" role="tablist" aria-label="Work pattern">
         {GROUPS.map((x) => {
           const st = x.id === group ? status : dayStatus(x.id, days[x.id]);
           return (

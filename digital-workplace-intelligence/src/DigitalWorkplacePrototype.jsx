@@ -117,7 +117,7 @@ export default function DigitalWorkplacePrototype() {
           </button>
           <div className="top-where"><span>Digital Workplace{p ? " / " + p : ""}</span><b>{VIEW_LABEL[view]}</b></div>
           <div className="top-ctx">
-            <label htmlFor="ctx-group">Group</label>
+            <label htmlFor="ctx-group">Work pattern</label>
             <select id="ctx-group" value={group} onChange={(e) => setGroup(e.target.value)}>
               {GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
             </select>
