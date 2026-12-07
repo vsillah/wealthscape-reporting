@@ -9,11 +9,11 @@ const kickoffAttendees = Number.parseInt(RELATIONSHIP_CONTEXT.meeting.participan
 const ENGAGEMENT_STAGES = [
   {
     id: "kickoff", label: "Kickoff", steps: [
-      { id: "signals", label: "Conversation signals", icon: "transcript", source: RELATIONSHIP_CONTEXT.meeting.source, output: `${RELATIONSHIP_CONTEXT.meeting.decisions}; ${RELATIONSHIP_CONTEXT.takeaways.length} follow-ups`, detail: "Sample transcript signals are read from the relationship fixture; no transcript service is queried." },
-      { id: "notes", label: "Notes + invite brief", icon: "check", source: "Meeting excerpt · Case plan", output: "Invite brief outline", detail: "The synthetic meeting excerpt and next case commitment shape a local brief outline." },
-      { id: "room", label: "Room readiness", icon: "seats", source: "Attendees · Room fixture", output: `${kickoffRoom.name}: ${kickoffRoom.seats >= kickoffAttendees ? "seats fit" : "seat check"}; mic ${kickoffRoom.checks.Microphone === "fail" ? "flagged" : "clear"}`, detail: `${RELATIONSHIP_CONTEXT.meeting.participants} are compared with ${kickoffRoom.name}'s sample seating and equipment checks. This is not a live booking or room check.` },
-      { id: "video", label: "Video option", icon: "screen", source: "Meeting fixture", output: "Zoom option proposed", detail: "The fixture names Zoom as an illustrative option. No link is created or assigned to a real meeting." },
-      { id: "invite", label: "Attendee invite", icon: "date", source: "Attendees · Case plan", output: `${kickoffAttendees}-person invite draft`, detail: "A local invite draft is staged for review. No recipient, calendar, or email service is contacted." },
+      { id: "signals", label: "Conversation signals", icon: "transcript", image: "/assets/kickoff/conversation-signals.webp", imageAlt: "Synthetic transcript and audio signals on a laptop", source: RELATIONSHIP_CONTEXT.meeting.source, output: `${RELATIONSHIP_CONTEXT.meeting.decisions}; ${RELATIONSHIP_CONTEXT.takeaways.length} follow-ups`, detail: "Sample transcript signals are read from the relationship fixture; no transcript service is queried." },
+      { id: "notes", label: "Notes + invite brief", icon: "check", image: "/assets/kickoff/notes-invite-brief.webp", imageAlt: "Synthetic meeting notes and invite briefing sheets", source: "Meeting excerpt · Case plan", output: "Invite brief outline", detail: "The synthetic meeting excerpt and next case commitment shape a local brief outline." },
+      { id: "room", label: "Room readiness", icon: "seats", image: "/assets/kickoff/room-readiness.webp", imageAlt: "Synthetic conference room with seating and video equipment", source: "Attendees · Room fixture", output: `${kickoffRoom.name}: ${kickoffRoom.seats >= kickoffAttendees ? "seats fit" : "seat check"}; mic ${kickoffRoom.checks.Microphone === "fail" ? "flagged" : "clear"}`, detail: `${RELATIONSHIP_CONTEXT.meeting.participants} are compared with ${kickoffRoom.name}'s sample seating and equipment checks. This is not a live booking or room check.` },
+      { id: "video", label: "Video option", icon: "screen", image: "/assets/kickoff/video-option.webp", imageAlt: "Synthetic video meeting setup with a camera and four abstract attendees", source: "Meeting fixture", output: "Zoom option proposed", detail: "The fixture names Zoom as an illustrative option. No link is created or assigned to a real meeting." },
+      { id: "invite", label: "Attendee invite", icon: "date", image: "/assets/kickoff/attendee-invite.webp", imageAlt: "Synthetic unsent calendar invitation with four abstract attendees", source: "Attendees · Case plan", output: `${kickoffAttendees}-person invite draft`, detail: "A local invite draft is staged for review. No recipient, calendar, or email service is contacted." },
     ],
   },
   { id: "discovery", label: "Discovery" },
@@ -21,6 +21,13 @@ const ENGAGEMENT_STAGES = [
   { id: "readout", label: "Client readout" },
   { id: "followup", label: "Follow-up" },
 ];
+
+function KickoffStepImage({ step }) {
+  const [failed, setFailed] = useState(false);
+  return <span className="case-run-step-media">{failed
+    ? <span role="img" aria-label={`${step.imageAlt} (image unavailable)`}><Icon k={step.icon} size={22} /></span>
+    : <img src={step.image} alt={step.imageAlt} width="640" height="360" decoding="async" onError={() => setFailed(true)} />}</span>;
+}
 
 function LoadMeter({ name, load, context = "sample load" }) {
   const committed = Math.min(load, LOAD_ATTENTION);
@@ -204,13 +211,14 @@ export default function CasePlan({ ctx }) {
       </section>
 
       <section className="card case-journey" aria-label="Engagement journey automation">
-        <div className="sec-head"><h2>Engagement journey <Info label="Journey automation boundary">Only kickoff has a sample run. Every step uses synthetic fixtures and stages a local preview. No transcript, notes, room, conferencing, invite, email, or calendar provider is contacted; nothing is saved or sent.</Info></h2><Label>Review-only sample</Label></div>
+        <div className="sec-head"><h2>Engagement journey <Info label="Journey automation boundary">Only kickoff has a sample run. Every step uses synthetic fixtures and stages a local preview. The five visuals are synthetic sample imagery, including a derivative of the existing synthetic room asset. No transcript, notes, room, conferencing, invite, email, or calendar provider is contacted; nothing is saved or sent.</Info></h2><Label>Review-only sample</Label></div>
         <div className="case-journey-stages" aria-label="Engagement stages">{ENGAGEMENT_STAGES.map((stage) => <span key={stage.id} className={stage.id === kickoff.id ? "current" : "future"}>{stage.label}{stage.id !== kickoff.id && <small>Later</small>}</span>)}</div>
         <div className="case-run-head"><div><span className="cap-l">Stage 1 · kickoff</span><b>Run recommended steps</b></div><div className="row"><button className={kickoffTick === null ? "btn small primary" : "btn small"} disabled={kickoffTick !== null && !kickoffComplete} onClick={startKickoff}>{kickoffComplete ? "Replay kickoff" : kickoffTick === null ? "Run kickoff steps" : "Running kickoff…"}</button><button className="link" disabled={kickoffTick === null} onClick={resetKickoff}>Reset run</button></div></div>
         <div className="case-run-progress"><span>{kickoffStaged}/{kickoff.steps.length} staged locally</span><div role="progressbar" aria-label="Kickoff staging progress" aria-valuemin="0" aria-valuemax={kickoff.steps.length} aria-valuenow={kickoffStaged}>{kickoff.steps.map((step, index) => <i key={step.id} className={index < kickoffStaged ? "complete" : ""} />)}</div></div>
         <div className="case-run-trace" role="list" aria-label="Kickoff step trace">{kickoff.steps.map((step, index) => {
           const state = kickoffTick === null || index > kickoffTick ? "Pending" : kickoffTick === index ? "Running" : "Staged locally";
           return <div className={`case-run-step ${state === "Running" ? "running" : state === "Staged locally" ? "staged" : "pending"}`} role="listitem" key={step.id}>
+            <KickoffStepImage step={step} />
             <span className="case-run-step-icon"><Icon k={state === "Staged locally" ? "done" : step.icon} size={16} /></span>
             <span className="case-run-step-text"><b>{step.label}</b><small>{state}</small></span>
             <Info label={`${step.label} sample source`}>{step.source}. {step.detail} Output: {step.output}.</Info>
