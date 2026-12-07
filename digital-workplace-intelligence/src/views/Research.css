@@ -252,6 +252,7 @@
   .research-recommendations { grid-template-columns: 1fr; }
 }
 @media (max-width: 735px) {
+  .research-market-plot .research-zone.top.right { top: 4px; min-height: 0; padding: 0; display: block; background: transparent; border: 0; }
   .research-validation-pairs li { grid-template-columns: 1fr; gap: 3px; }
   .research-decision-list { grid-template-columns: 1fr; }
   .research-persona-context { grid-template-columns: 1fr; }
