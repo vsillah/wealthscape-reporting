@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AREAS, CUSTOMER_PAINS, GROUPS, JOB_MAP, MARKET_SIGNALS, OUTCOMES, RECOMMENDATIONS, SOURCES } from "../data.js";
-import { CLAIMS, SOURCE_LIST } from "../evidence.js";
+import { AREAS, CUSTOMER_PAINS, GATES, GROUPS, JOB_MAP, MARKET_SIGNALS, OUTCOMES, RECOMMENDATIONS, SOURCES } from "../data.js";
+import { CLAIMS, SOURCE_LIST, VIEW_LABEL } from "../evidence.js";
+import { ROADMAP_HORIZONS, ROADMAP_ITEMS } from "../researchRoadmap.js";
 import { journeyFor } from "../journey.js";
 import { oppScore } from "../model.js";
 import { RESEARCH_COMPETITORS, RESEARCH_DIMENSIONS } from "../researchCompetitors.js";
@@ -23,6 +24,7 @@ const sections = [
   ["outcomes", "Outcomes & opportunities", "track"],
   ["recommendations", "Recommendations", "check"],
   ["resolution", "Resolution strategy", "handoff"],
+  ["roadmap", "Product roadmap", "close"],
   ["governance", "Governance / validation", "blocked"],
   ["marketcontext", "Public context signals", "sourced"],
   ["sources", "Source register", "sourced"],
@@ -40,6 +42,11 @@ const trace = [
   { title: "Outcome measurement", basis: "Sample baselines and cost boundary", route: "scorecard", action: "Open scorecard" },
   { title: "Case planning", basis: "Synthetic team-lead case fixture", route: "caseplan", action: "Open Case plan" },
 ];
+
+// Where to land when the reviewer comes back from a prototype surface or the claim
+// ledger. Module-level so it survives this view unmounting; the route stays #research.
+let roadmapResume = null;
+const ROADMAP_FILTERS = [["all", "All"], ["linked", "Selected hypothesis"], ["blocked", "Blocked"]];
 
 function SectionTitle({ id, caption, finding, children }) {
   const n = sections.findIndex(([key]) => key === id);
@@ -86,6 +93,9 @@ export default function Research({ ctx }) {
   const [marketView, setMarketView] = useState("map");
   const [opportunityId, setOpportunityId] = useState("underserved");
   const [allSteps, setAllSteps] = useState(false);
+  const [roadmapId, setRoadmapId] = useState("P1");
+  const [roadmapFilter, setRoadmapFilter] = useState("all");
+  const [returnTo, setReturnTo] = useState(null);
   const panels = useRef({});
   const nav = useRef(null);
   const jump = (index) => { setActiveSection(index); panels.current[sections[index][0]]?.scrollIntoView({ block: "start", behavior: "instant" }); };
@@ -129,19 +139,41 @@ export default function Research({ ctx }) {
   const dimension = RESEARCH_DIMENSIONS.find((item) => item.id === dimensionId);
   const competitorCell = competitor.cells[dimensionId];
   const panel = (id) => (node) => { panels.current[id] = node; };
+  // ── Product roadmap ──
+  const sectionIndex = (id) => sections.findIndex(([key]) => key === id);
+  const roadmapItem = ROADMAP_ITEMS.find((item) => item.id === roadmapId);
+  const itemGate = (item) => GATES.find((gate) => gate.id === ROADMAP_HORIZONS.find((h) => h.id === item.horizon).gate);
+  const itemEvidence = (item) => item.evidence || CUSTOMER_PAINS[item.pain].test;
+  const itemShown = (item) => roadmapFilter === "all" || (roadmapFilter === "blocked" ? !!item.blocked : item.pain === painIndex);
+  const roadmapGate = itemGate(roadmapItem);
+  const roadmapOutcomes = roadmapItem.outcomes.map((n) => OUTCOMES.find((item) => item.n === n));
+  const roadmapShown = ROADMAP_ITEMS.filter(itemShown);
+  // Leave for a prototype surface or the ledger, and come back to this item.
+  const leaveRoadmap = (route) => { roadmapResume = roadmapId; go(route, { back: "research" }); };
+  const roadmapEvidence = (ids) => { roadmapResume = roadmapId; evidence(ids); };
+  // Jump to another research section and keep a way back to this item.
+  const fromRoadmap = (id, prepare) => { if (prepare) prepare(); setReturnTo(roadmapId); jump(sectionIndex(id)); };
+  const backToRoadmap = () => { setRoadmapId(returnTo); setReturnTo(null); jump(sectionIndex("roadmap")); };
+  useEffect(() => {
+    if (!roadmapResume) return;
+    setRoadmapId(roadmapResume); roadmapResume = null;
+    const frame = requestAnimationFrame(() => jump(sectionIndex("roadmap")));
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   return <div className="ws research">
     <WsHead crumb="Understand / Research" title="Research & frameworks" desc="How a workday problem becomes an outcome, a prototype response and a validation decision.">
       <Label>Outside-in framework</Label>
     </WsHead>
-    <nav className="research-navigation" ref={nav} aria-label="Research section navigation"><label>Jump to section<select value={activeSection} onChange={(event) => jump(Number(event.target.value))}>{sections.map(([id, label], index) => <option key={id} value={index}>{index + 1}. {label}</option>)}</select></label><div className="research-paging"><button disabled={activeSection === 0} onClick={() => jump(activeSection - 1)}>← Previous</button><span className="num">{activeSection + 1} / {sections.length}</span><button disabled={activeSection === sections.length - 1} onClick={() => jump(activeSection + 1)}>Next →</button></div></nav>
+    <nav className="research-navigation" ref={nav} aria-label="Research section navigation"><label>Jump to section<select value={activeSection} onChange={(event) => jump(Number(event.target.value))}>{sections.map(([id, label], index) => <option key={id} value={index}>{index + 1}. {label}</option>)}</select></label>{returnTo && <button className="btn small research-return" onClick={backToRoadmap}><span aria-hidden="true">←</span> Back to roadmap · {returnTo}</button>}<div className="research-paging"><button disabled={activeSection === 0} onClick={() => jump(activeSection - 1)}>← Previous</button><span className="num">{activeSection + 1} / {sections.length}</span><button disabled={activeSection === sections.length - 1} onClick={() => jump(activeSection + 1)}>Next →</button></div></nav>
+    {returnTo && <button className="btn small primary research-return-float" onClick={backToRoadmap}><span aria-hidden="true">←</span> Back to roadmap · {returnTo}</button>}
     <section className="card research-section research-executive" id="research-summary" ref={panel("summary")} aria-label="Executive summary">
       <SectionTitle id="summary" caption="Proposed decision · confidence: directional. Public context and synthetic fixtures require validation." finding="Validate one cross-tool workday path with one group and one outcome before funding broader automation." />
       <div className="research-executive-grid">
         <article data-summary="problem"><span className="cap-l">01 / Problem</span><h3>Problem statement</h3><p>Work context, meeting readiness and decisions can fragment across tools and handoffs. Six user pain hypotheses need direct testing.</p><SectionLink id="pains" jump={jump}>Inspect problem statement</SectionLink></article>
         <article data-summary="findings"><span className="cap-l">02 / Evidence</span><h3>Objectives / key research findings</h3><p>Find the highest-value handoff. Public tool descriptions show partial coverage; directional outcome scores identify candidate gaps, while market scale remains unassessed.</p><div className="research-summary-links"><SectionLink id="competitors" jump={jump}>Competitor research</SectionLink><SectionLink id="market" jump={jump}>Market context</SectionLink><SectionLink id="outcomes" jump={jump}>Outcome priorities</SectionLink></div></article>
         <article data-summary="recommendations"><span className="cap-l">03 / Decision</span><h3>Recommendations</h3><p>Test a review-gated path from meeting and room signals to a named case decision and owner before widening the workflow.</p><SectionLink id="recommendations" jump={jump}>Inspect recommendations</SectionLink></article>
-        <article data-summary="next"><span className="cap-l">04 / Action</span><h3>Next steps</h3><p>Interview the active group, score outcomes, confirm internal baselines and integration ownership, then revisit the investment sequence.</p><SectionLink id="governance" jump={jump}>Open validation gates</SectionLink></article>
+        <article data-summary="next"><span className="cap-l">04 / Action</span><h3>Next steps</h3><p>Interview the active group, score outcomes, confirm internal baselines and integration ownership, then revisit the investment sequence.</p><div className="research-summary-links"><SectionLink id="roadmap" jump={jump}>Open product roadmap</SectionLink><SectionLink id="governance" jump={jump}>Open validation gates</SectionLink></div></article>
         <article data-summary="risks"><span className="cap-l">05 / Boundary</span><h3>Risks / assumptions</h3><p>Public vendor claims are scoped context. Journeys and prototype records are synthetic; scores are estimates. Internal BCG stack, spend and employee evidence are unassessed.</p><div className="research-summary-links"><SectionLink id="market" jump={jump}>Inspect market limits</SectionLink><SectionLink id="sources" jump={jump}>Source register</SectionLink></div></article>
       </div>
     </section>
@@ -213,6 +245,71 @@ export default function Research({ ctx }) {
     <section className="card research-section" id="research-trace" ref={panel("resolution")}>
       <SectionTitle id="resolution" caption="Every research element has a route to inspect. Group and selected outcome travel with you where supported." finding="A research claim is useful here when its prototype response and next validation step are both visible." />
       <div className="research-cascade"><span className="cap-l">Selected chain · H{painIndex + 1}</span><b>{selectedPain.pain}</b><p>{painPath.steps.map((n) => JOB_MAP[n - 1].step).join(" → ")} → {painOutcomes.map((item) => `O${item.n}`).join(", ")} → {painMove.title}</p><RouteButton go={go} route={painPath.route} primary>Open prototype response</RouteButton></div><div className="research-trace" role="list">{trace.map((item) => <div role="listitem" key={item.title}><div><b>{item.title}</b><span>{item.basis}</span></div><button className="link" onClick={() => go(item.route)}>{item.action} <Arrow /></button></div>)}</div>
+    </section>
+    <section className="card research-section" id="research-roadmap" ref={panel("roadmap")}>
+      <SectionTitle id="roadmap" caption="Proposed sequence. Each horizon ends at an evidence gate; no delivery dates are committed." finding="Three prototyped responses can be tested now. Support and cost work wait on internal data."><Label>Proposed sequence</Label></SectionTitle>
+      <div className="research-roadmap-bar">
+        <div className="research-roadmap-counts" aria-label="Roadmap summary">
+          <span><b className="num">{ROADMAP_ITEMS.length}</b> items</span>
+          <span><Status sem="sample">{ROADMAP_ITEMS.length} synthetic prototypes</Status></span>
+          <span><Status sem="validate">{ROADMAP_ITEMS.filter((item) => !item.blocked).length} need validation</Status></span>
+          <span><Status sem="blocked">{ROADMAP_ITEMS.filter((item) => item.blocked).length} blocked</Status></span>
+          <span><Status>Not started</Status> <span className="num">0 / {GATES.length}</span> gates passed</span>
+        </div>
+        <div className="research-switch" role="group" aria-label="Roadmap filter">{ROADMAP_FILTERS.map(([id, label]) => <button key={id} aria-pressed={roadmapFilter === id} onClick={() => setRoadmapFilter(id)}>{id === "linked" ? `H${painIndex + 1} only` : label}</button>)}</div>
+      </div>
+      <div className="research-roadmap" role="group" aria-label="Roadmap by horizon">
+        {ROADMAP_HORIZONS.map((horizon, index) => {
+          const gate = GATES.find((item) => item.id === horizon.gate);
+          const items = ROADMAP_ITEMS.filter((item) => item.horizon === horizon.id);
+          return <div className="research-horizon" key={horizon.id} data-horizon={horizon.id}>
+            <div className="research-horizon-head">
+              <span className="research-horizon-marker" aria-hidden="true"><Icon k={horizon.icon} size={17} /><i className="num">{index + 1}</i></span>
+              <div><h3>{horizon.label}</h3><span>{horizon.intent}</span></div>
+            </div>
+            <ol className="research-roadmap-items">
+              {items.map((item) => <li key={item.id}><button type="button" className="research-roadmap-item" aria-pressed={roadmapId === item.id} data-muted={!itemShown(item) || undefined} data-linked={item.pain === painIndex || undefined} onClick={() => setRoadmapId(item.id)} aria-label={`${item.id} ${item.title}. ${item.blocked ? "Blocked" : "Needs validation"}. ${horizon.label} horizon.`}>
+                <span className="research-roadmap-icon"><Icon k={item.icon} size={16} /></span>
+                <span className="research-roadmap-main"><small className="num">{item.id}</small><b>{item.title}</b>
+                  <span className="research-roadmap-trace num">{item.pain !== null ? `H${item.pain + 1}` : "Finding"}{item.outcomes.length ? ` → ${item.outcomes.map((n) => `O${n}`).join(", ")}` : ""} → {VIEW_LABEL[item.route]}</span></span>
+                <span className="research-roadmap-status"><Status sem={item.blocked ? "blocked" : "validate"}>{item.blocked ? "Blocked" : "Validate"}</Status></span>
+              </button></li>)}
+            </ol>
+            <button type="button" className="research-gate" onClick={() => leaveRoadmap("gates")} aria-label={`Exit gate ${gate.id}, ${gate.day}, ${gate.phase}. ${gate.status}. Open decision gates.`}>
+              <span className="research-gate-mark" aria-hidden="true" /><span><small>Exit gate · {gate.id}</small><b>{gate.day} · {gate.phase}</b></span><Status>{gate.status}</Status>
+            </button>
+          </div>;
+        })}
+      </div>
+      {roadmapShown.length === 0 && <p className="research-note" role="status">No roadmap item answers H{painIndex + 1} directly. <button className="link" onClick={() => setRoadmapFilter("all")}>Show all items</button></p>}
+      <div className="research-inspector research-roadmap-detail" aria-live="polite">
+        <div className="research-roadmap-detail-head"><span className="research-roadmap-icon"><Icon k={roadmapItem.icon} size={18} /></span><div><span className="cap-l">{roadmapItem.id} · {ROADMAP_HORIZONS.find((h) => h.id === roadmapItem.horizon).label} · proposed</span><h3>{roadmapItem.title}</h3></div>
+          <div className="research-roadmap-chips"><Status sem="sample">Synthetic prototype</Status><Status sem={roadmapItem.blocked ? "blocked" : "validate"}>{roadmapItem.blocked ? "Blocked" : "Needs validation"}</Status></div></div>
+        <div className="research-chain research-roadmap-chain" aria-label={`Trace for ${roadmapItem.id}`}>
+          {roadmapItem.pain !== null
+            ? <button onClick={() => fromRoadmap("pains", () => selectPain(roadmapItem.pain))}><small>Painpoint</small><b>H{roadmapItem.pain + 1} · hypothesis</b></button>
+            : <button onClick={() => fromRoadmap(roadmapItem.finding.section)}><small>Research finding</small><b>{roadmapItem.finding.label}</b></button>}
+          {roadmapOutcomes.length
+            ? <button onClick={() => fromRoadmap("outcomes", () => { const match = roadmapOutcomes.find((o) => activeGroup.outcomes.includes(o.n)); if (match) selectOutcome(match); })}><small>Intended outcome</small><b>{roadmapOutcomes.map((o) => `O${o.n}`).join(" / ")}</b></button>
+            : <span><small>Intended outcome</small><b>Set at {roadmapGate.id}</b></span>}
+          <button onClick={() => leaveRoadmap(roadmapItem.route)}><small>Prototype response</small><b>{VIEW_LABEL[roadmapItem.route]}</b></button>
+          <button onClick={() => leaveRoadmap("gates")}><small>Evidence gate</small><b>{roadmapGate.id} · {roadmapGate.day}</b></button>
+          <span><small>Status</small><b>{roadmapItem.blocked ? "Blocked" : "Needs validation"}</b></span>
+        </div>
+        <dl>
+          <dt>Intended outcome</dt><dd>{roadmapOutcomes.length ? roadmapOutcomes.map((o) => `O${o.n} ${o.text}`).join(" · ") : `Not yet set. ${roadmapGate.decision}`} <span className="research-roadmap-basis">Author estimate</span></dd>
+          <dt>{roadmapItem.pain !== null ? "Linked painpoint" : "Linked finding"}</dt><dd>{roadmapItem.pain !== null ? CUSTOMER_PAINS[roadmapItem.pain].pain : roadmapItem.finding.label} <span className="research-roadmap-basis">{roadmapItem.pain !== null ? "Untested hypothesis" : "Author’s framework"}</span></dd>
+          <dt>Prototype response</dt><dd>{roadmapItem.response}. <span className="research-roadmap-basis">Synthetic fixture · no live integration</span></dd>
+          <dt>Evidence needed</dt><dd>{itemEvidence(roadmapItem)}. Exit at {roadmapGate.id}: {roadmapGate.decision}</dd>
+          <dt>Status</dt><dd>{roadmapItem.blocked ? `${roadmapItem.blocked}. Internal evidence needed before this can be judged.` : "No BCG employee has tested this. Gate not started."}</dd>
+        </dl>
+        <div className="row">
+          <button className="btn small primary" onClick={() => leaveRoadmap(roadmapItem.route)}>Open {VIEW_LABEL[roadmapItem.route]}<Arrow /></button>
+          <button className="btn small" onClick={() => leaveRoadmap("gates")}>Decision gates<Arrow /></button>
+          {roadmapItem.pain !== null && <button className="btn small" onClick={() => roadmapEvidence([painClaims[roadmapItem.pain].id])}>Claim {painClaims[roadmapItem.pain].id}<Arrow /></button>}
+          {roadmapItem.blocked && <button className="btn small" onClick={() => leaveRoadmap("questions")}>Open questions<Arrow /></button>}
+        </div>
+      </div>
     </section>
     <section className="card research-section" id="research-governance" ref={panel("governance")}><SectionTitle id="governance" caption="What must be checked before a plan or integration can be treated as real." finding="Employee evidence, internal tool access and accountable review remain open gates." /><div className="research-validation"><Icon k="blocked" size={17} /><div><b>Validation gate</b><span>Internal baselines, employee interviews and a scored capability comparison remain blocked from this outside-in view.</span></div><RouteButton go={go} route="gates">Open decision gates</RouteButton></div><div className="research-source-actions"><RouteButton go={go} route="questions">Open questions</RouteButton><RouteButton go={go} route="claims">Claim ledger</RouteButton></div></section>
     <section className="card research-section" id="research-marketcontext" ref={panel("marketcontext")}>
