@@ -33,7 +33,10 @@ const URL = (process.env.BASE || 'http://localhost:4174') + '/#research';
     const cols = await p.$$eval('.research-horizon', e => e.map(x => x.querySelector('h3').textContent + ':' + x.querySelectorAll('.research-roadmap-item').length + ':' + x.querySelector('.research-gate b').textContent));
     ok(cols.join('|') === 'Now:3:Day 30 · Listen|Next:3:Day 60 · Measure|Later:3:Day 90 · Sequence', `${tag} three horizons, three items each, each ending at its gate (${cols.join(' | ')})`);
     ok((await p.$$eval('.research-roadmap-item', e => e.every(x => x.getAttribute('aria-label') && x.querySelector('.st-chip').textContent.trim().length > 0))), `${tag} every item has an accessible name and a labeled status`);
-    ok(/Proposed sequence/.test(await p.textContent('#research-roadmap .research-section-head')) && /no delivery dates/i.test(await p.textContent('#research-roadmap .research-section-head')), `${tag} marked as a proposed sequence with no committed dates`);
+    const roadmapHead = '#research-roadmap .research-section-head';
+    await p.click(`${roadmapHead} button[aria-label="Product roadmap: research details"]`);
+    ok(/Proposed sequence/.test(await p.textContent(roadmapHead)) && /no delivery dates are committed/i.test(await p.textContent(`${roadmapHead} [role="tooltip"]`)), `${tag} marked as a proposed sequence with no committed dates`);
+    await p.click(`${roadmapHead} button[aria-label="Product roadmap: research details"]`);
     await ovf('board'); await shot('1-board', true);
     // each item exposes outcome, finding, response, gate, status
     let complete = true; const routes = [];
