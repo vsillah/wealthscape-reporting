@@ -3,6 +3,7 @@ import { RELATIONSHIP_CONTEXT, TEAM_LEAD_CASE_PLAN, TEAM_LEAD_SIGNALS, TOOLS } f
 import { Arrow, Icon, Info, Label, PersonPortrait, Status, WsHead } from "../ui.jsx";
 import { MEETING_ACTIONS } from "../meetingArtifact.js";
 import MeetingArtifact from "./MeetingArtifact.jsx";
+import InPersonJourney from "./InPersonJourney.jsx";
 
 const findMeeting = (id) => TEAM_LEAD_CASE_PLAN.calendar.flatMap((day) => day.meetings).find((meeting) => meeting.id === id);
 const LOAD_ATTENTION = 80;
@@ -242,6 +243,7 @@ export default function CasePlan({ ctx }) {
         onStageFollowUp={() => setFollowUpStaged(true)}
         onStageCaseStep={() => setCaseStepStaged(true)}
       />
+      <InPersonJourney followUpStaged={followUpStaged} caseStepStaged={caseStepStaged} onStageFollowUp={() => setFollowUpStaged(true)} onStageCaseStep={() => setCaseStepStaged(true)} />
 
       <section className="card case-members" aria-label="Associate case load">
         <div className="sec-head">

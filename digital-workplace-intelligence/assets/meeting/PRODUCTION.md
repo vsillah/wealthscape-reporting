@@ -59,19 +59,38 @@ $0.0165; Jordan: 78 / $0.01716; Sam: 71 / $0.01562). The HeyGen Pro plan
 balance decreased from 1,684 to 1,679 credits across the three renders;
 no additional purchase was made. No Higgsfield call was made.
 
-## In-person illustration variant
+## Separate in-person journey
 
-The Case plan also offers a local **In person** view of this same fictional
-conversation. It layers the three existing persona portraits over the already
-committed synthetic `public/assets/kickoff/room-readiness.webp` room image as an
-illustrative seating composition. It is not a photograph or video recording of
-the three people together. The room and portraits were not regenerated.
+The Case plan also offers a distinct **Prep → In room → Takeaways** workflow for
+the same fictional conversation. Prep uses the local `London 4C` room fixture:
+10 seats for three fictional participants, with all listed equipment checks
+marked ready in sample data. The smaller U-shaped setup permits empty chairs
+between participants. Its content-sharing setup changes only browser-session
+state. The room image is representative, not a live view or verified booking.
+
+In room uses `public/assets/meeting/project-meridian-in-room.webp` (SHA-256
+`c528e4e7f7afd9e3362e08a0a71deb8c81d80567e16ca74f93203128fed310ad`),
+a static synthetic scene created on 2026-12-07 with the built-in image generation
+tool. Its source references are the already committed synthetic room
+`public/assets/rooms/london-4c.webp` and the fictional persona portraits
+`public/assets/personas/amara-nwosu.webp`, `jordan-lee.webp`, and
+`sam-okafor.webp`. The generation instruction preserved the room layout and
+participant identities and placed all three around the U-shaped table with
+visible unoccupied seats between them, natural seated bodies, chairs, and
+table occlusion. No real-person
+likeness or private material was supplied. No new video, voice, or live provider
+call was made for this variant. The image is an illustration, not a photograph
+of London 4C or a recording of the conversation. A deterministic CSS camera
+shift driven by the shared cue times changes focus while retaining the group
+scene; it is not recorded camera movement or lip-sync.
+Takeaways uses the same exact transcript, source cues, notes, highlighted
+phrases, and local downstream action targets as the video-conference artifact.
 
 `public/assets/meeting/project-meridian-synthetic-audio.m4a` is a stream copy
 of the AAC track in the checked-in conference MP4 (`ffmpeg -i
 public/assets/meeting/project-meridian-synthetic.mp4 -vn -c:a copy
 public/assets/meeting/project-meridian-synthetic-audio.m4a`). Its 18-second
-timing uses the same cues, notes, and local action targets as the video mode.
-The original MP4 and provider source clips remain unchanged. This variant
-uses no room, calendar, voice, image, or video provider at runtime and incurred
-no new credits.
+timing uses the same cues, notes, and local action targets as the conference
+artifact. The original MP4 and provider source clips remain unchanged. This
+journey uses no room, calendar, voice, image, or video provider at runtime. The
+static image generation exposed no credit or billing receipt in this task.
