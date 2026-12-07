@@ -16,6 +16,24 @@ export const MARKET_QUADRANTS = [
   { id: "value", title: "Value conversion", axis: "Opportunity / directional · Growth / unassessed", value: "66%", basis: "Public · cross-company", finding: "A cross-company BCG survey says many frontline employees get little guidance on saved time. It is not BCG-specific telemetry.", source: "AI at Work 2026 · 3 Jun 2026", sourceKey: "aiAtWork", route: "scorecard" },
 ];
 
+// Chart coordinates and relative bubble weights are an author's visual model,
+// not measured market size or growth. Public values remain in the inspector.
+export const MARKET_BUBBLES = [
+  { id: "scale", x: 23, y: 24, weight: 0, group: "validation" },
+  { id: "adoption", x: 76, y: 75, weight: 3, group: "public" },
+  { id: "reuse", x: 62, y: 42, weight: 2, group: "public" },
+  { id: "value", x: 38, y: 68, weight: 1, group: "public" },
+];
+
+export const RESEARCH_PERSONAS = {
+  conveners: { name: "Amara Nwosu", role: "Project leader · illustrative convener", portrait: "/assets/personas/amara-nwosu.webp", job: "Prepare and close a client meeting", need: "A ready room and a clear decision handoff", quote: "I need the meeting to start ready, then leave with decisions and owners visible.", pain: 2, step: 4 },
+  caseteams: { name: "Jordan Lee", role: "Associate · illustrative case team", portrait: "/assets/personas/jordan-lee.webp", job: "Move case evidence into the next decision", need: "Context that survives a mid-case handoff", quote: "I need the prior work and next owner in one place before I can move the options page forward.", pain: 3, step: 5 },
+  enablers: { name: "Sam Okafor", role: "Associate · illustrative support partner", portrait: "/assets/personas/sam-okafor.webp", job: "Help the team recover without losing the task", need: "A named owner and a visible recovery path", quote: "I need to know what failed and who owns the fix so the team can get back to work.", pain: 1, step: 7 },
+  builders: { name: "Jordan Lee", role: "Associate · illustrative builder", portrait: "/assets/personas/jordan-lee.webp", job: "Check reuse before creating another tool", need: "Trust and reuse signals at the point of search", quote: "I need to see what is already reviewed before I start another build.", pain: 4, step: 2 },
+  leaders: { name: "Amara Nwosu", role: "Project leader · illustrative portfolio view", portrait: "/assets/personas/amara-nwosu.webp", job: "Sequence workplace investment", need: "Experience and cost viewed together", quote: "I need a shared view of value and cost before prioritizing the next wave.", pain: 5, step: 6 },
+  teamleads: { name: "Amara Nwosu", role: "Project leader · illustrative team lead", portrait: "/assets/personas/amara-nwosu.webp", job: "Balance capacity and the next client decision", need: "Load and decision readiness in one review", quote: "I need to see who can take the next commitment before we promise a date.", pain: 3, step: 1 },
+};
+
 export function outcomeQuadrant(outcome) {
   if (outcome.imp >= 8.5 && outcome.sat < 5) return "underserved";
   if (outcome.imp >= 8.5) return "table";
