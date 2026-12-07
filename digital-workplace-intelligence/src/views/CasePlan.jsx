@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { RELATIONSHIP_CONTEXT, TEAM_LEAD_CASE_PLAN, TEAM_LEAD_SIGNALS, TOOLS } from "../data.js";
 import { Arrow, Icon, Info, Label, PersonPortrait, Status, WsHead } from "../ui.jsx";
+import { MEETING_ACTIONS } from "../meetingArtifact.js";
+import MeetingArtifact from "./MeetingArtifact.jsx";
 
 const findMeeting = (id) => TEAM_LEAD_CASE_PLAN.calendar.flatMap((day) => day.meetings).find((meeting) => meeting.id === id);
 const LOAD_ATTENTION = 80;
@@ -56,6 +58,8 @@ export default function CasePlan({ ctx }) {
   const [scenarioLoads, setScenarioLoads] = useState({});
   const [kickoffTick, setKickoffTick] = useState(null);
   const [kickoffReviewOpen, setKickoffReviewOpen] = useState(false);
+  const [followUpStaged, setFollowUpStaged] = useState(false);
+  const [caseStepStaged, setCaseStepStaged] = useState(false);
   const kickoff = ENGAGEMENT_STAGES[0];
   const kickoffComplete = kickoffTick === kickoff.steps.length;
   const kickoffStaged = kickoffTick === null ? 0 : Math.min(kickoffTick, kickoff.steps.length);
@@ -232,6 +236,13 @@ export default function CasePlan({ ctx }) {
         {kickoffReviewOpen && kickoffComplete && <div className="case-run-review" aria-label="Staged kickoff outputs"><span className="cap-l">Local preview · no outbound action</span><ul>{kickoff.steps.map((step) => <li key={step.id}><b>{step.label}</b><span>{step.output}</span></li>)}</ul><small>Review these sample outputs before any real invitation, room, or meeting workflow.</small></div>}
       </section>
 
+      <MeetingArtifact
+        followUpStaged={followUpStaged}
+        caseStepStaged={caseStepStaged}
+        onStageFollowUp={() => setFollowUpStaged(true)}
+        onStageCaseStep={() => setCaseStepStaged(true)}
+      />
+
       <section className="card case-members" aria-label="Associate case load">
         <div className="sec-head">
           <h2>Associate case load <Info label="Associate case load">Illustrative work allocation for this planning horizon. Filled meter shows committed sample load; the unfilled portion shows unallocated capacity. Amber marks the sample attention band from 80% to 100%. Load is a planning proxy, not timekeeping, utilization or a performance score.</Info></h2>
@@ -296,6 +307,7 @@ export default function CasePlan({ ctx }) {
             );
           })}
         </div>
+        {followUpStaged && <div className="case-selected-note" role="status"><Icon k="date" size={13} /><b>{MEETING_ACTIONS.followUp.title}</b><span className="muted">Sample draft staged locally · no invitation sent</span></div>}
         {selectedMeeting && <div className="case-selected-note"><Icon k="date" size={13} />Selected: <b>{findMeeting(selectedMeeting)?.title}</b><span className="muted">Use the roadmap below to see the milestone it advances.</span></div>}
       </section>
 
@@ -335,6 +347,7 @@ export default function CasePlan({ ctx }) {
             );
           })}
         </div>
+        {caseStepStaged && <div className="case-selected-note" role="status"><Icon k="plan" size={13} /><b>New local next step:</b><span>{MEETING_ACTIONS.caseStep.title}</span><span className="muted">Sample case-plan draft · no live report changed</span></div>}
         <div className="case-scope-note"><Status sem="sample">Sample</Status><span>Illustrative case plan only. A live version would use approved calendar, case, meeting and deliverable sources with role-based access.</span></div>
       </section>
     </div>
