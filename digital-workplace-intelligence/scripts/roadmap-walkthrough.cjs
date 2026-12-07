@@ -47,8 +47,9 @@ const URL = (process.env.BASE || 'http://localhost:4174') + '/#research';
     ok(new Set(routes).size === 9, `${tag} each item opens a different prototype surface`);
     // blocked items
     await p.click('.research-switch[aria-label="Roadmap filter"] button:has-text("Blocked")'); await p.waitForTimeout(80);
-    ok((await p.$$eval('.research-roadmap-item:not([data-muted])', e => e.length)) === 2, `${tag} Blocked filter leaves the two internal-data items`);
-    await p.click('.research-roadmap-item:not([data-muted]) >> nth=0'); ok(/internal/i.test(await p.textContent('.research-roadmap-detail dd:last-of-type')) && !!(await p.$('.research-roadmap-detail .btn:has-text("Open questions")')), `${tag} a blocked item states the internal evidence needed and links to open questions`);
+    const blockedItems = await p.$$eval('.research-roadmap-item', e => e.map(x => x.querySelector('small').textContent));
+    ok(blockedItems.join(',') === 'P6,P7', `${tag} Blocked filter renders only the two internal-data items (${blockedItems.join(',')})`);
+    await p.click('.research-roadmap-item >> nth=0'); ok(/internal/i.test(await p.textContent('.research-roadmap-detail dd:last-of-type')) && !!(await p.$('.research-roadmap-detail .btn:has-text("Open questions")')), `${tag} a blocked item states the internal evidence needed and links to open questions`);
     await p.click('.research-switch[aria-label="Roadmap filter"] button:has-text("All")');
     // roadmap -> prototype -> back
     await p.click('.research-roadmap-item:has-text("Room readiness")'); await p.waitForTimeout(60);
@@ -74,7 +75,7 @@ const URL = (process.env.BASE || 'http://localhost:4174') + '/#research';
     await p.click(ret); await p.waitForTimeout(300); ok(await inView() && (await sel()) === 'P2' && !(await p.$(ret)), `${tag} Back to roadmap returns to the item and clears itself`);
     // linked-hypothesis filter follows the page's selected pain
     await p.click('.research-switch[aria-label="Roadmap filter"] button:has-text("H3 only")'); await p.waitForTimeout(80);
-    ok((await p.$$eval('.research-roadmap-item:not([data-muted])', e => e.map(x => x.querySelector('small').textContent).join())) === 'P2', `${tag} hypothesis filter shows the item that answers H3`);
+    ok((await p.$$eval('.research-roadmap-item', e => e.map(x => x.querySelector('small').textContent).join())) === 'P2', `${tag} hypothesis filter renders the item that answers H3`);
     await p.click('.research-switch[aria-label="Roadmap filter"] button:has-text("All")');
     // keyboard
     if (w === 1280) { await p.focus('.research-roadmap-item >> nth=4'); await p.keyboard.press('Enter'); await p.waitForTimeout(60);
