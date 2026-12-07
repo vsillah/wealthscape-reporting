@@ -58,3 +58,20 @@ ElevenLabs generation consumed 224 credits and $0.04928 total (Amara: 75 /
 $0.0165; Jordan: 78 / $0.01716; Sam: 71 / $0.01562). The HeyGen Pro plan
 balance decreased from 1,684 to 1,679 credits across the three renders;
 no additional purchase was made. No Higgsfield call was made.
+
+## In-person illustration variant
+
+The Case plan also offers a local **In person** view of this same fictional
+conversation. It layers the three existing persona portraits over the already
+committed synthetic `public/assets/kickoff/room-readiness.webp` room image as an
+illustrative seating composition. It is not a photograph or video recording of
+the three people together. The room and portraits were not regenerated.
+
+`public/assets/meeting/project-meridian-synthetic-audio.m4a` is a stream copy
+of the AAC track in the checked-in conference MP4 (`ffmpeg -i
+public/assets/meeting/project-meridian-synthetic.mp4 -vn -c:a copy
+public/assets/meeting/project-meridian-synthetic-audio.m4a`). Its 18-second
+timing uses the same cues, notes, and local action targets as the video mode.
+The original MP4 and provider source clips remain unchanged. This variant
+uses no room, calendar, voice, image, or video provider at runtime and incurred
+no new credits.

@@ -1124,9 +1124,22 @@ h3 { font-size: 14px; }
 .case-artifact .sec-head { margin-bottom: 0; }
 .case-artifact .sec-head h2 { margin-top: 2px; }
 .case-artifact-intro { color: var(--ink-2); font-size: 12.5px; }
+.case-artifact-variants { display: inline-flex; justify-self: start; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--sunken); }
+.case-artifact-variant { min-height: 30px; padding: 5px 12px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--ink-2); font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+.case-artifact-variant:hover, .case-artifact-variant:focus-visible { color: var(--ink); border-color: var(--line); }
+.case-artifact-variant.active { color: var(--accent); background: var(--surface); border-color: var(--selection-border); box-shadow: var(--selection-shadow); }
 .case-artifact-main { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 14px; min-width: 0; }
 .case-artifact-player, .case-artifact-transcript { min-width: 0; }
 .case-artifact-player video { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; background: #17241e; border: 1px solid var(--line); border-radius: var(--radius); }
+.case-artifact-player audio { display: block; width: 100%; margin-top: 8px; }
+.case-artifact-room { position: relative; aspect-ratio: 3 / 1; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: #17241e; }
+.case-artifact-room-backdrop { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 54%; }
+.case-artifact-room::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(5, 15, 11, .78), transparent 68%); }
+.case-artifact-room-label { position: absolute; z-index: 1; top: 8px; left: 8px; padding: 3px 6px; border-radius: 3px; background: rgba(12, 28, 20, .82); color: #fff; font-size: 10px; font-weight: 700; letter-spacing: .04em; }
+.case-artifact-seats { position: absolute; z-index: 1; inset: auto 8px 8px; display: flex; justify-content: center; align-items: end; gap: clamp(8px, 4%, 32px); }
+.case-artifact-seat { display: grid; justify-items: center; gap: 3px; min-width: 0; color: #fff; text-shadow: 0 1px 3px #000; font-size: 10.5px; font-weight: 700; }
+.case-artifact-seat img { display: block; width: clamp(48px, 7vw, 76px); height: clamp(48px, 7vw, 76px); object-fit: cover; border: 3px solid rgba(255,255,255,.75); border-radius: 50%; box-shadow: 0 4px 14px rgba(0,0,0,.55); }
+.case-artifact-seat.active img { border-color: #9cdeba; box-shadow: 0 0 0 3px rgba(27, 92, 52, .75), 0 4px 14px rgba(0,0,0,.55); }
 .case-artifact-player > small { display: block; margin-top: 7px; color: var(--ink-3); font-size: 10.5px; }
 .case-artifact-error { margin-top: 7px; color: var(--bad); font-size: 12px; }
 .case-artifact-people { display: flex; flex-wrap: wrap; gap: 5px 10px; margin-top: 8px; }
@@ -1160,6 +1173,9 @@ h3 { font-size: 14px; }
   .case-artifact-main { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
+  .case-artifact-room { aspect-ratio: 16 / 9; }
+  .case-artifact-seat img { width: 48px; height: 48px; }
+  .case-artifact-seat { font-size: 9px; }
   .case-artifact-note-grid, .case-artifact-action-grid { grid-template-columns: minmax(0, 1fr); }
 }
 .l1[aria-current="page"], .l2[aria-current="page"] { background: var(--side-active); }

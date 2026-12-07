@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MEETING_ACTIONS, MEETING_CUES, MEETING_NOTES, actionTarget, cueAtTime } from "./meetingArtifact.js";
+import { existsSync } from "node:fs";
+import { MEETING_ACTIONS, MEETING_CUES, MEETING_NOTES, MEETING_VARIANTS, actionTarget, cueAtTime } from "./meetingArtifact.js";
 
 test("video cue boundaries select the line heard at each segment", () => {
   assert.equal(cueAtTime(0), "c1");
@@ -25,4 +26,14 @@ test("every highlighted transcript action has a local downstream target", () => 
     assert.ok(actionTarget(cue.action));
   }
   assert.equal(actionTarget("liveProvider"), null);
+});
+
+test("both meeting formats use committed local media and one shared cue trail", () => {
+  assert.deepEqual(Object.keys(MEETING_VARIANTS), ["video", "inPerson"]);
+  for (const variant of Object.values(MEETING_VARIANTS)) {
+    assert.ok(variant.media.startsWith("/assets/"));
+    assert.ok(existsSync(new URL(`../public${variant.media}`, import.meta.url)));
+  }
+  assert.ok(existsSync(new URL(`../public${MEETING_VARIANTS.inPerson.room}`, import.meta.url)));
+  assert.deepEqual(MEETING_CUES.map(({ id, action }) => [id, action]), [["c1", "caseStep"], ["c2", "caseStep"], ["c3", "followUp"]]);
 });

@@ -17,6 +17,11 @@ export const MEETING_ACTIONS = {
   caseStep: { title: "Add downside case and open questions to the decision brief", detail: "Local case-plan step · owner Jordan · no report changed", sourceCue: "c1" },
 };
 
+export const MEETING_VARIANTS = {
+  video: { label: "Video conference", media: "/assets/meeting/project-meridian-synthetic.mp4" },
+  inPerson: { label: "In person", media: "/assets/meeting/project-meridian-synthetic-audio.m4a", room: "/assets/kickoff/room-readiness.webp" },
+};
+
 export function cueAtTime(time) {
   return MEETING_CUES.find((cue) => time >= cue.start && time < cue.end)?.id ?? MEETING_CUES.at(-1).id;
 }

@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { TEAM_LEAD_CASE_PLAN } from "../data.js";
-import { MEETING_ACTIONS, MEETING_CUES, MEETING_NOTES, actionTarget, cueAtTime } from "../meetingArtifact.js";
+import { MEETING_ACTIONS, MEETING_CUES, MEETING_NOTES, MEETING_VARIANTS, actionTarget, cueAtTime } from "../meetingArtifact.js";
 import { Arrow, Icon, Label, PersonPortrait, Status } from "../ui.jsx";
 
 const speakerById = Object.fromEntries(TEAM_LEAD_CASE_PLAN.members.map((member) => [member.id, member]));
@@ -8,18 +8,30 @@ const timeLabel = (seconds) => `0:${String(seconds).padStart(2, "0")}`;
 
 export default function MeetingArtifact({ followUpStaged, caseStepStaged, onStageFollowUp, onStageCaseStep }) {
   const video = useRef(null);
+  const audio = useRef(null);
+  const [variant, setVariant] = useState("video");
   const [activeCue, setActiveCue] = useState(MEETING_CUES[0].id);
   const [mediaError, setMediaError] = useState(false);
+  const media = () => variant === "video" ? video.current : audio.current;
+
+  const selectVariant = (next) => {
+    if (next === variant) return;
+    video.current?.pause();
+    audio.current?.pause();
+    setVariant(next);
+    setActiveCue(MEETING_CUES[0].id);
+    setMediaError(false);
+  };
 
   const seekCue = (id) => {
     const cue = MEETING_CUES.find((item) => item.id === id);
-    if (!cue || !video.current) return;
-    video.current.currentTime = cue.start;
+    if (!cue || !media()) return;
+    media().currentTime = cue.start;
     setActiveCue(id);
   };
   const activateCueAction = (cue) => {
     seekCue(cue.id);
-    video.current?.pause();
+    media()?.pause();
     if (cue.action === "followUp") onStageFollowUp();
     if (cue.action === "caseStep") onStageCaseStep();
     requestAnimationFrame(() => {
@@ -38,17 +50,30 @@ export default function MeetingArtifact({ followUpStaged, caseStepStaged, onStag
         <Label>Synthetic meeting · local prototype</Label>
       </div>
       <p className="case-artifact-intro">A short sample conversation connects the transcript to a follow up and the case plan.</p>
+      <div className="case-artifact-variants" role="group" aria-label="Meeting format">
+        {Object.entries(MEETING_VARIANTS).map(([id, item]) => <button key={id} type="button" className={variant === id ? "case-artifact-variant active" : "case-artifact-variant"} aria-pressed={variant === id} onClick={() => selectVariant(id)}>{item.label}</button>)}
+      </div>
       <div className="case-artifact-main">
         <div className="case-artifact-player">
-          <video ref={video} controls playsInline preload="metadata" aria-label="Synthetic Project Meridian video conference excerpt" onTimeUpdate={(event) => setActiveCue(cueAtTime(event.currentTarget.currentTime))} onSeeked={(event) => setActiveCue(cueAtTime(event.currentTarget.currentTime))} onError={() => setMediaError(true)}>
+          {variant === "video" ? <video ref={video} controls playsInline preload="metadata" aria-label="Synthetic Project Meridian video conference excerpt" onTimeUpdate={(event) => setActiveCue(cueAtTime(event.currentTarget.currentTime))} onSeeked={(event) => setActiveCue(cueAtTime(event.currentTarget.currentTime))} onError={() => setMediaError(true)}>
             <source src="/assets/meeting/project-meridian-synthetic.mp4?v=provider-3" type="video/mp4" />
             Your browser cannot play this synthetic meeting clip. The transcript remains available below.
-          </video>
-          {mediaError && <p className="case-artifact-error" role="alert">The sample video could not load. The transcript and notes remain available.</p>}
+          </video> : <>
+            <div className="case-artifact-room" role="img" aria-label="Illustrative in-person seating composition of Amara Nwosu, Jordan Lee, and Sam Okafor together in a synthetic conference room">
+              <img className="case-artifact-room-backdrop" src={MEETING_VARIANTS.inPerson.room} alt="" />
+              <span className="case-artifact-room-label">Synthetic room · illustrative seating</span>
+              <div className="case-artifact-seats">{TEAM_LEAD_CASE_PLAN.members.map((person) => <div key={person.id} className={MEETING_CUES.find((cue) => cue.id === activeCue)?.speaker === person.id ? "case-artifact-seat active" : "case-artifact-seat"}><img src={person.portrait} alt="" /><span>{person.name}</span></div>)}</div>
+            </div>
+            <audio ref={audio} controls preload="metadata" aria-label="Synthetic Project Meridian in-person meeting audio" onTimeUpdate={(event) => setActiveCue(cueAtTime(event.currentTarget.currentTime))} onSeeked={(event) => setActiveCue(cueAtTime(event.currentTarget.currentTime))} onError={() => setMediaError(true)}>
+              <source src={MEETING_VARIANTS.inPerson.media} type="audio/mp4" />
+              Your browser cannot play this synthetic meeting audio. The transcript remains available.
+            </audio>
+          </>}
+          {mediaError && <p className="case-artifact-error" role="alert">The sample {variant === "video" ? "video" : "audio"} could not load. The transcript and notes remain available.</p>}
           <div className="case-artifact-people" aria-label="Synthetic participants">
             {TEAM_LEAD_CASE_PLAN.members.map((person) => <span key={person.id} className={MEETING_CUES.find((cue) => cue.id === activeCue)?.speaker === person.id ? "active" : ""}><PersonPortrait name={person.name} src={person.portrait} size="xs" decorative />{person.name}</span>)}
           </div>
-          <small>Fictional portraits animated with HeyGen and synthetic ElevenLabs voices. No meeting was recorded; no client data or live meeting provider was used.</small>
+          <small>{variant === "video" ? "Fictional portraits animated with HeyGen and synthetic ElevenLabs voices." : "Illustrative seating composition from existing synthetic room and fictional portrait assets; original synthetic ElevenLabs voices."} No meeting was recorded; no client data or live meeting provider was used.</small>
         </div>
         <div className="case-artifact-transcript">
           <div className="case-artifact-subhead"><h3>Transcript</h3><span className="muted">Select a line to seek</span></div>
