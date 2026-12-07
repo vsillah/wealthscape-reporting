@@ -27,9 +27,12 @@ export const GROUP_BEHAVIOR_MODES = {
   builders: ["builders"], leaders: ["stewards"], teamleads: ["orchestrators"],
 };
 export const PERSONA_BEHAVIOR_MODES = {
-  "Amara Nwosu": ["conveners", "stewards", "orchestrators"],
-  "Jordan Lee": ["deliverers", "builders"],
-  "Sam Okafor": ["enablers", "deliverers"],
+  "Mina Park": ["conveners"],
+  "Mateo Silva": ["deliverers"],
+  "Aya Bello": ["enablers"],
+  "Jonah Patel": ["builders"],
+  "Claire Morgan": ["stewards"],
+  "Wei Chen": ["orchestrators"],
 };
 export const behaviorRelevance = (mode, dimension) => mode.core.includes(dimension) ? "core" : mode.adjacent.includes(dimension) ? "adjacent" : "unmapped";
 
