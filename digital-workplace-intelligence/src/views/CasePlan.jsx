@@ -3,6 +3,19 @@ import { TEAM_LEAD_CASE_PLAN, TEAM_LEAD_SIGNALS } from "../data.js";
 import { Arrow, Icon, Info, Label, PersonPortrait, Status, WsHead } from "../ui.jsx";
 
 const findMeeting = (id) => TEAM_LEAD_CASE_PLAN.calendar.flatMap((day) => day.meetings).find((meeting) => meeting.id === id);
+const LOAD_ATTENTION = 80;
+
+function LoadMeter({ name, load, context = "sample load" }) {
+  const committed = Math.min(load, LOAD_ATTENTION);
+  const attention = Math.min(Math.max(load - LOAD_ATTENTION, 0), 100 - LOAD_ATTENTION);
+  const remaining = Math.max(100 - load, 0);
+  const state = load > 100 ? `over capacity by ${load - 100} percentage points` : load >= LOAD_ATTENTION ? "at the sample attention threshold" : "below the sample attention threshold";
+  return <span className={load > 100 ? "case-load-meter over" : "case-load-meter"} role="img" aria-label={`${name}: ${load}% ${context}, ${remaining}% unallocated; ${state}`}>
+    <span className="case-load-committed" style={{ width: `${committed}%` }} />
+    {attention > 0 && <span className="case-load-attention" style={{ width: `${attention}%` }} />}
+    <span className="case-load-threshold" aria-hidden="true" />
+  </span>;
+}
 
 export default function CasePlan({ ctx }) {
   const { go, setGroup } = ctx;
@@ -12,7 +25,9 @@ export default function CasePlan({ ctx }) {
   const [automationReview, setAutomationReview] = useState(null);
   const [automationStates, setAutomationStates] = useState({});
   const [automationActivity, setAutomationActivity] = useState("");
+  const [scenarioLoads, setScenarioLoads] = useState({});
   const selectedMember = TEAM_LEAD_CASE_PLAN.members.find((item) => item.id === member);
+  const proposedLoad = selectedMember ? scenarioLoads[selectedMember.id] ?? selectedMember.load : null;
   const memberByName = (name) => TEAM_LEAD_CASE_PLAN.members.find((item) => item.name === name);
   const allMeetings = TEAM_LEAD_CASE_PLAN.calendar.flatMap((day) => day.meetings);
   const jordan = TEAM_LEAD_CASE_PLAN.members.find((item) => item.id === "jordan");
@@ -160,9 +175,10 @@ export default function CasePlan({ ctx }) {
 
       <section className="card case-members" aria-label="Associate case load">
         <div className="sec-head">
-          <h2>Associate case load <Info label="Associate case load">Illustrative work allocation for this planning horizon. Load is a planning proxy for a conversation about capacity, not a timekeeping or performance score.</Info></h2>
+          <h2>Associate case load <Info label="Associate case load">Illustrative work allocation for this planning horizon. Filled meter shows committed sample load; the unfilled portion shows unallocated capacity. Amber marks the sample attention band from 80% to 100%. Load is a planning proxy, not timekeeping, utilization or a performance score.</Info></h2>
           <span className="muted">{TEAM_LEAD_CASE_PLAN.horizon}</span>
         </div>
+        <div className="case-load-key" aria-label="Load meter key"><span><i className="committed" />Committed</span><span><i className="unallocated" />Unallocated</span><span><i className="attention" />Attention ≥80%</span></div>
         <div className="case-member-grid" role="tablist" aria-label="Associate case load">
           <button className={member === "all" ? "case-member all-members selected" : "case-member all-members"} role="tab" aria-selected={member === "all"} onClick={() => { setMember("all"); setSelectedMeeting(null); }}>
             <span className="case-portrait-stack" aria-hidden="true">
@@ -175,15 +191,22 @@ export default function CasePlan({ ctx }) {
               <PersonPortrait name={item.name} src={item.portrait} decorative />
               <span><b>{item.name}</b><small>{item.role} · {item.openCases} open cases</small></span>
               <strong className={item.load >= 80 ? "warn" : item.load >= 70 ? "accent" : "good"}>{item.load}%</strong>
+              <span className="case-member-meter"><LoadMeter name={item.name} load={item.load} />{item.load >= LOAD_ATTENTION && <small>At sample threshold</small>}</span>
             </button>
           ))}
         </div>
         {selectedMember ? (
           <div className="case-member-detail">
             <div><span className="cap-l"><Icon k="track" size={12} />Selected associate</span><span className="case-selected-person"><PersonPortrait key={selectedMember.id} name={selectedMember.name} src={selectedMember.portrait} size="md" /><b>{selectedMember.name} · {selectedMember.role}</b></span></div>
-            <div><span className="cap-l">Load proxy</span><b className={selectedMember.load >= 80 ? "warn" : "accent"}>{selectedMember.load}%</b></div>
+            <div><span className="cap-l">Current sample load</span><b className={selectedMember.load >= 80 ? "warn" : "accent"}>{selectedMember.load}%</b><LoadMeter name={selectedMember.name} load={selectedMember.load} /></div>
             <div><span className="cap-l">Availability</span><b>{selectedMember.availability}</b></div>
             <div><span className="cap-l">Planning note</span><b>{selectedMember.note}</b></div>
+            <div className="case-scenario">
+              <div className="case-scenario-head"><div><span className="cap-l">Planning scenario <Info label="Proposed allocation boundary">A local what-if adjustment to the synthetic planning proxy. It does not change the case fixture, calendar, observed telemetry, employee evaluation, billing or utilization. Nothing is saved or sent.</Info></span><label htmlFor="case-proposed-allocation">Proposed allocation for {selectedMember.name}</label></div><output htmlFor="case-proposed-allocation">{proposedLoad}%</output></div>
+              <input id="case-proposed-allocation" type="range" min="0" max="120" step="1" value={proposedLoad} onChange={(event) => setScenarioLoads((current) => ({ ...current, [selectedMember.id]: Number(event.target.value) }))} />
+              <LoadMeter name={selectedMember.name} load={proposedLoad} context="proposed allocation" />
+              <div className="case-scenario-foot"><span>Current sample {selectedMember.load}%</span><span className={proposedLoad >= LOAD_ATTENTION ? "warn" : ""}>{proposedLoad > 100 ? `${proposedLoad - 100} points over capacity` : proposedLoad >= LOAD_ATTENTION ? "Attention band" : `${100 - proposedLoad}% unallocated`}</span><button className="link" disabled={proposedLoad === selectedMember.load} onClick={() => setScenarioLoads((current) => ({ ...current, [selectedMember.id]: selectedMember.load }))}>Reset to current</button></div>
+            </div>
           </div>
         ) : (
           <div className="case-member-detail"><span className="muted">Select an associate to focus the calendar. Load values are synthetic planning signals.</span></div>
