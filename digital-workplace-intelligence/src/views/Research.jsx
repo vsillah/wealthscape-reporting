@@ -14,7 +14,7 @@ const themes = ["Adoption", "Reuse", "Workflow", "Value"];
 // framework, not a vendor score or an assessment of BCG's internal estate.
 const signalThemes = ["Adoption", "Reuse", "Adoption", "Workflow", "Value", "Value"];
 const sections = [
-  ["thesis", "Leadership decision", "scope"],
+  ["summary", "Executive summary", "scope"],
   ["market", "Market size & growth", "track"],
   ["competitors", "Competitor research", "find"],
   ["capabilities", "Capability gaps", "setup"],
@@ -51,6 +51,10 @@ function RouteButton({ go, route, children, primary = false }) {
   return <button className={`btn small${primary ? " primary" : ""}`} onClick={() => go(route)}>{children}<Arrow /></button>;
 }
 
+function SectionLink({ id, jump, children }) {
+  return <button className="link" onClick={() => jump(sections.findIndex(([key]) => key === id))}>{children} <Arrow /></button>;
+}
+
 function Cascade({ painIndex, painPath, painOutcomes, painMove, onNavigate, onEvidence }) {
   return <div className="research-chain" aria-label={`Trace from hypothesis H${painIndex + 1} to validation`}><span><small>Hypothesis</small><b>H{painIndex + 1}</b></span><span><small>Job step</small><b>{painPath.steps.map((n) => JOB_MAP[n - 1].step).join(" / ")}</b></span><span><small>Outcome</small><b>{painOutcomes.map((o) => `O${o.n}`).join(" / ")}</b></span><span><small>Move</small><b>R{painMove.n}</b></span><button onClick={() => onNavigate(painPath.route)}><small>Prototype</small><b>{painPath.route} →</b></button><button onClick={onEvidence}><small>Validate</small><b>Claim →</b></button></div>;
 }
@@ -72,7 +76,8 @@ export default function Research({ ctx }) {
   const jump = (index) => { setActiveSection(index); panels.current[sections[index][0]]?.scrollIntoView({ block: "start", behavior: "instant" }); };
   useEffect(() => {
     const update = () => {
-      const edge = (nav.current?.getBoundingClientRect().bottom || 0) + 22;
+      const navBottom = nav.current?.getBoundingClientRect().bottom || 0;
+      const edge = Math.max(145, navBottom + 22);
       let current = 0;
       sections.forEach(([id], index) => { if (panels.current[id]?.getBoundingClientRect().top <= edge) current = index; });
       setActiveSection(current);
@@ -112,11 +117,16 @@ export default function Research({ ctx }) {
       <Label>Outside-in framework</Label>
     </WsHead>
     <nav className="research-navigation" ref={nav} aria-label="Research section navigation"><label>Jump to section<select value={activeSection} onChange={(event) => jump(Number(event.target.value))}>{sections.map(([id, label], index) => <option key={id} value={index}>{index + 1}. {label}</option>)}</select></label><div className="research-paging"><button disabled={activeSection === 0} onClick={() => jump(activeSection - 1)}>← Previous</button><span className="num">{activeSection + 1} / {sections.length}</span><button disabled={activeSection === sections.length - 1} onClick={() => jump(activeSection + 1)}>Next →</button></div></nav>
-    <section className="research-hero" id="research-thesis" ref={panel("thesis")} aria-label="Research question and evidence boundary">
-      <div><span className="cap-l">Strategic question</span><h2>Where should Digital Workplace remove friction first?</h2><p>Start with the work people need to finish. Test the six hypotheses, rank outcomes with employees, then fund one group at a time.</p></div>
-      <div className="research-boundary"><b>Evidence boundary</b><span>Public statements inform context. The journey and prototype are synthetic; scores are directional estimates. No BCG employee research or internal system access is claimed.</span><Info label="Research evidence boundary">Public sources have links, dates and scope in the source register. The original job-posting URL is pending direct verification. Hypotheses and estimates need research with the relevant teams.</Info></div>
+    <section className="card research-section research-executive" id="research-summary" ref={panel("summary")} aria-label="Executive summary">
+      <SectionTitle id="summary" caption="Decision brief for this outside-in, synthetic research packet." finding="Validate one cross-tool workday path with one group and one outcome before funding broader automation." />
+      <div className="research-executive-grid">
+        <article data-summary="problem"><span className="cap-l">01 / Problem</span><h3>Problem statement</h3><p>Work context, meeting readiness and decisions can fragment across tools and handoffs. Six user pain hypotheses need direct testing.</p><SectionLink id="pains" jump={jump}>Inspect problem statement</SectionLink></article>
+        <article data-summary="findings"><span className="cap-l">02 / Evidence</span><h3>Objectives / key research findings</h3><p>Find the highest-value handoff. Public tool descriptions show partial coverage; directional outcome scores identify candidate gaps, while market scale remains unassessed.</p><div className="research-summary-links"><SectionLink id="competitors" jump={jump}>Competitor research</SectionLink><SectionLink id="market" jump={jump}>Market context</SectionLink><SectionLink id="outcomes" jump={jump}>Outcome priorities</SectionLink></div></article>
+        <article data-summary="recommendations"><span className="cap-l">03 / Decision</span><h3>Recommendations</h3><p>Test a review-gated path from meeting and room signals to a named case decision and owner before widening the workflow.</p><SectionLink id="recommendations" jump={jump}>Inspect recommendations</SectionLink></article>
+        <article data-summary="next"><span className="cap-l">04 / Action</span><h3>Next steps</h3><p>Interview the active group, score outcomes, confirm internal baselines and integration ownership, then revisit the investment sequence.</p><SectionLink id="governance" jump={jump}>Open validation gates</SectionLink></article>
+        <article data-summary="risks"><span className="cap-l">05 / Boundary</span><h3>Risks / assumptions</h3><p>Public vendor claims are scoped context. Journeys and prototype records are synthetic; scores are estimates. Internal BCG stack, spend and employee evidence are unassessed.</p><div className="research-summary-links"><SectionLink id="market" jump={jump}>Inspect market limits</SectionLink><SectionLink id="sources" jump={jump}>Source register</SectionLink></div></article>
+      </div>
     </section>
-    <section className="card research-executive" aria-label="Decision-ready executive summary"><div className="research-executive-lead"><span className="cap-l">Executive summary · proposed decision</span><h2>Validate one cross-tool workday path before funding broader automation.</h2><p>Decision question: can a bounded case or meeting journey carry context, room readiness, decisions and owners through a review gate?</p><span className="cap-l">Strategic implication</span><p>Fund a measured path through one group and one outcome before widening the workflow.</p><RouteButton go={go} route="brief" primary>Read decision brief</RouteButton></div><div className="research-executive-grid"><article><Status>Hypothesis</Status><b>Customer / pain</b><span>Six untested hypotheses place friction at handoffs between tools, rooms and people.</span><button className="link" onClick={() => jump(sections.findIndex(([id]) => id === "pains"))}>Inspect painpoints <Arrow /></button></article><article><Status>Sourced</Status><b>Competitive signal</b><span>Public vendor pages cover capture and follow-through in parts; a continuous case thread remains a hypothesis.</span><button className="link" onClick={() => jump(sections.findIndex(([id]) => id === "competitors"))}>Compare tools <Arrow /></button></article><article><Status>Estimate</Status><b>Outcome priority</b><span>Directional importance and satisfaction scores suggest where the active group is underserved.</span><button className="link" onClick={() => jump(sections.findIndex(([id]) => id === "outcomes"))}>Inspect outcomes <Arrow /></button></article><article><Status>Blocked</Status><b>Operating / governance</b><span>Employee outcomes, internal baselines and integration ownership still need validation.</span><button className="link" onClick={() => jump(sections.findIndex(([id]) => id === "governance"))}>Read validation gates <Arrow /></button></article></div><div className="research-executive-footer"><b>Proposed response</b><span>Use Today, room readiness, decision brief and Case plan as a synthetic, review-only test.</span><RouteButton go={go} route="caseplan">Open Case plan</RouteButton></div></section>
     <div className="research-key" aria-label="Evidence key">
       <span><Status>Sourced</Status> Public, scoped</span><span><Status>Hypothesis</Status> Untested</span><span><Status>Estimate</Status> Directional</span><span><Status>Sample</Status> Illustrative</span><span><span className="research-derived">Derived</span> Author's framework</span><span><Status>Blocked</Status> Internal evidence needed</span>
     </div>
