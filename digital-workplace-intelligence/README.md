@@ -39,6 +39,31 @@ workspace.
 
 Nothing reads a BCG system. Tool behavior is scripted sample data and is labeled so.
 
+## Product roadmap (Research & frameworks)
+
+Section 10 of the research packet, between Resolution strategy and Governance. The
+route stays `#research`.
+
+- **Data.** `src/researchRoadmap.js`: three horizons (Now, Next, Later), each ending
+  at an existing decision gate (G1, G2, G3), and nine items. An item names the
+  hypothesis or research finding it answers, its outcomes, the prototype surface that
+  responds, the evidence needed and whether it is blocked on internal data. Outcome
+  text, hypothesis text, tests and gate decisions are read from the existing data, so
+  the roadmap adds no new claims.
+- **Board.** One column per horizon with a sequence line, compact item cards (icon,
+  id, title, trace line, status) and the exit gate. Filters: all, the hypothesis
+  selected elsewhere on the page, blocked.
+- **Inspector.** The selected item's trace chain (painpoint or finding, intended
+  outcome, prototype response, evidence gate, status), each field with its provenance
+  label, and actions.
+- **Traceability.** Opening a prototype surface, the gates, open questions or a claim
+  shows "Back to Research & frameworks" and returns to the same roadmap item. Jumping
+  to another research section shows a "Back to roadmap" control.
+- **Boundaries.** A proposed sequence with no delivery dates. Every response runs on a
+  synthetic fixture; no item is marked validated.
+
+Check: `node scripts/roadmap-walkthrough.cjs` (same setup as the hub walkthrough).
+
 ## Scan-first visual language
 
 Priority, progress, friction, confidence, evidence health and next action read from
