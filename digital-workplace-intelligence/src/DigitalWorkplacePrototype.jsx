@@ -12,12 +12,13 @@ import Waves from "./views/Waves.jsx";
 import Scorecard from "./views/Scorecard.jsx";
 import CasePlan from "./views/CasePlan.jsx";
 import Evidence from "./views/Evidence.jsx";
+import Research from "./views/Research.jsx";
 
 // Workflow navigation. L1 items sit under a stage; an L1 can carry L2 items.
 const NAV = [
   { stage: "Today", items: [{ id: "today" }] },
   { stage: "Decide", items: [{ id: "brief" }] },
-  { stage: "Understand", items: [{ id: "workday" }, { id: "outcomes" }] },
+  { stage: "Understand", items: [{ id: "research" }, { id: "workday" }, { id: "outcomes" }] },
   { stage: "Act", items: [{ id: "finder", l1: "Tools", children: ["finder", "rooms", "handoff", "support"] }] },
   { stage: "Plan", items: [{ id: "caseplan" }, { id: "waves" }, { id: "scorecard" }] },
   { stage: "Review", items: [{ id: "claims", l1: "Evidence", children: ["claims", "sources", "questions", "gates"] }] },
@@ -157,6 +158,7 @@ export default function DigitalWorkplacePrototype() {
           {view === "today" && <Today ctx={ctx} />}
           {view === "brief" && <Brief ctx={ctx} />}
           {view === "workday" && <Workday ctx={ctx} />}
+          {view === "research" && <Research ctx={ctx} />}
           {p === "Tools" && <Tools ctx={ctx} tool={view} />}
           {view === "outcomes" && <Outcomes ctx={ctx} />}
           {view === "waves" && <Waves ctx={ctx} />}
