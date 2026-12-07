@@ -268,7 +268,7 @@ export default function Research({ ctx }) {
               <div><h3>{horizon.label}</h3><span>{horizon.intent}</span></div>
             </div>
             <ol className="research-roadmap-items">
-              {items.map((item) => <li key={item.id}><button type="button" className="research-roadmap-item" aria-pressed={roadmapId === item.id} data-muted={!itemShown(item) || undefined} data-linked={item.pain === painIndex || undefined} onClick={() => setRoadmapId(item.id)} aria-label={`${item.id} ${item.title}. ${item.blocked ? "Blocked" : "Needs validation"}. ${horizon.label} horizon.`}>
+              {items.filter(itemShown).map((item) => <li key={item.id}><button type="button" className="research-roadmap-item" aria-pressed={roadmapId === item.id} data-linked={item.pain === painIndex || undefined} onClick={() => setRoadmapId(item.id)} aria-label={`${item.id} ${item.title}. ${item.blocked ? "Blocked" : "Needs validation"}. ${horizon.label} horizon.`}>
                 <span className="research-roadmap-icon"><Icon k={item.icon} size={16} /></span>
                 <span className="research-roadmap-main"><small className="num">{item.id}</small><b>{item.title}</b>
                   <span className="research-roadmap-trace num">{item.pain !== null ? `H${item.pain + 1}` : "Finding"}{item.outcomes.length ? ` → ${item.outcomes.map((n) => `O${n}`).join(", ")}` : ""} → {VIEW_LABEL[item.route]}</span></span>
