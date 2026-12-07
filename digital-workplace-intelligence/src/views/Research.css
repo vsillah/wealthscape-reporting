@@ -12,6 +12,17 @@
 .research-problem-impacts li + li { margin-top: 5px; }
 .research-problem-impacts li::marker { color: var(--ink-3); }
 .research-problem-impacts strong { color: var(--ink); }
+.research-decision-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 14px; margin: 0 0 12px; padding: 0; list-style: none; color: var(--ink-2); font-size: 11.5px; line-height: 1.45; }
+.research-decision-list li { min-width: 0; padding: 5px 0; border-top: 1px solid var(--line); }
+.research-decision-list strong { color: var(--ink); }
+.research-executive-grid .research-decision-list { grid-template-columns: 1fr; margin-bottom: auto; width: 100%; }
+.research-executive-grid .research-decision-gate { flex: none; }
+.research-pairs-title { font-size: 12px; margin-bottom: 8px; }
+.research-validation-pairs { margin: 0; padding: 0; list-style: none; }
+.research-validation-pairs li { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 11.5px; line-height: 1.45; }
+.research-validation-pairs strong { color: var(--ink); }
+.research-decision-gate { font-size: 11.5px; font-weight: 700; color: var(--ink); margin: 8px 0; }
+#research-pains > .research-problem-impacts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin: 0 0 15px; }
 .research-summary-findings { display: grid; gap: 6px; }
 .research-summary-findings > div { display: grid; gap: 2px; padding-top: 5px; border-top: 1px solid var(--line); }
 .research-summary-findings b { font-size: 11px; }
@@ -243,6 +254,9 @@
   .research-recommendations { grid-template-columns: 1fr; }
 }
 @media (max-width: 735px) {
+  #research-pains > .research-problem-impacts { grid-template-columns: 1fr; gap: 4px; }
+  .research-validation-pairs li { grid-template-columns: 1fr; gap: 3px; }
+  .research-decision-list { grid-template-columns: 1fr; }
   .research-persona-context { grid-template-columns: 1fr; }
   .research-market-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .research-framework-inspector { align-items: start; flex-direction: column; }
