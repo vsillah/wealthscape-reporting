@@ -49,7 +49,8 @@ export default function DigitalWorkplacePrototype() {
   useEffect(() => {
     const onHash = () => setView(viewFromHash());
     window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
+    window.addEventListener("popstate", onHash);
+    return () => { window.removeEventListener("hashchange", onHash); window.removeEventListener("popstate", onHash); };
   }, []);
   useEffect(() => {
     const root = document.documentElement;
@@ -60,7 +61,7 @@ export default function DigitalWorkplacePrototype() {
   const go = (id, opts = {}) => {
     const v = ALIAS[id] || id;
     setView(v); setNavOpen(false); setBack(opts.back || null);
-    try { window.history.replaceState(null, "", "#" + v); } catch (e) { /* preview frames */ }
+    try { if (v !== view) window.history.pushState(null, "", "#" + v); } catch (e) { /* preview frames */ }
     window.scrollTo(0, 0);
   };
   const toggle = (id) => setEnabled((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
