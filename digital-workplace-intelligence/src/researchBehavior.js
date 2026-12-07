@@ -1,5 +1,6 @@
-// Behavior modes describe how sample work progresses. They are an author's
-// framework, not measured traits, job titles, or new selectable cohorts.
+// Behavior modes describe how sample work progresses. The work-pattern selector
+// uses these labels, which are an author's framework rather than job titles or
+// measured traits.
 export const BEHAVIOR_DIMENSIONS = [
   { id: "meetings", label: "Meeting density" },
   { id: "synthesis", label: "Evidence / synthesis load" },

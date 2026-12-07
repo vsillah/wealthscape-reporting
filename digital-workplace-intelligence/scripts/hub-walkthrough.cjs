@@ -50,7 +50,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
 
     // Group switch changes priorities and next action, and keeps each group's day.
     const seen = {};
-    for (const g of ['Case teams', 'Enablers', 'Builders', 'Portfolio leaders']) {
+    for (const g of ['Deliverers', 'Enablers', 'Builders', 'Stewards']) {
       await p.click(`.gswitch button:has(b:text-is("${g}"))`); await p.waitForTimeout(100);
       seen[g] = { obj: await p.textContent('.ck .ck-lead'), sp: await spine(), fr: await p.$$eval('.fseq li .fs-step', e => e.map(x => x.textContent).join('>')), wave: await p.textContent('.wavebox') };
       out.push(`${tag} ${g}: path ${seen[g].fr} | wave ${seen[g].wave}`);
