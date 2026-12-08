@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { TOOLS, SERVED_BAR } from "../data.js";
+import { TOOLS, SERVED_BAR, INTEROPERABILITY } from "../data.js";
 import { cap, byN, ratio, NONE, pct } from "../model.js";
 import { Label, Check, AreaChip, WsHead, Status, Icon, Info, More } from "../ui.jsx";
 import { FeedRow } from "./Today.jsx";
@@ -30,8 +30,8 @@ function Tile({ label, value, from, good, note }) {
   );
 }
 
-const TABS = ["finder", "rooms", "handoff", "support"];
-const EVIDENCE = { finder: ["C-08", "C-17", "C-22"], rooms: ["C-03", "C-15", "C-22"], handoff: ["C-16", "C-22"], support: ["C-05", "C-14", "C-22"] };
+const TABS = ["finder", "rooms", "handoff", "support", "interop"];
+const EVIDENCE = { finder: ["C-08", "C-17", "C-22"], rooms: ["C-03", "C-15", "C-22"], handoff: ["C-16", "C-22"], support: ["C-05", "C-14", "C-22"], interop: ["C-23"] };
 
 // Reveals items one at a time, so a check reads as work being done.
 function useReveal(total, runKey, instant) {
@@ -340,11 +340,88 @@ function Support({ ctx }) {
   );
 }
 
+function Interop({ ctx }) {
+  const [vendorId, setVendorId] = useState(INTEROPERABILITY.vendors[0].id);
+  const [stepId, setStepId] = useState(INTEROPERABILITY.steps[0].id);
+  const vendor = INTEROPERABILITY.vendors.find((v) => v.id === vendorId) || INTEROPERABILITY.vendors[0];
+  const step = INTEROPERABILITY.steps.find((s) => s.id === stepId) || INTEROPERABILITY.steps[0];
+
+  return (
+    <div className="ws">
+      <section className="callout interop-banner">
+        <div className="row"><Icon k="sourced" size={16} /><b>Interoperability proof, not live activation</b><Info label="What this means">This surface maps the data that would move between MeetHub and each vendor. It uses synthetic records only: no OAuth tokens, provider writes, meeting recordings, or customer data are connected.</Info></div>
+        <p>Calendar, meeting, and transcription systems can remain the client’s preferred tools while MeetHub carries a normalized meeting record forward.</p>
+        <div className="row"><Label>Fixture only</Label><Label kind="sample">No live accounts</Label><button className="btn small" onClick={() => ctx.seeEvidence(EVIDENCE.interop)}>Evidence boundary</button></div>
+      </section>
+
+      <div className="interop-grid">
+        <section className="card">
+          <div className="section-head"><div><p className="cap-l">Vendor adapters</p><h2>Keep the client’s tools in place</h2></div><Info label="Adapter model">A provider adapter translates events into a stable MeetHub meeting record. The client chooses which account, scopes, retention policy, and admin approvals apply.</Info></div>
+          <div className="interop-vendors" role="list" aria-label="Interoperability vendors">
+            {INTEROPERABILITY.vendors.map((v) => (
+              <button key={v.id} className={"interop-vendor" + (v.id === vendor.id ? " selected" : "")} onClick={() => setVendorId(v.id)} aria-pressed={v.id === vendor.id}>
+                <span className="interop-vendor-icon"><Icon k={v.icon} size={17} /></span>
+                <span className="interop-vendor-main"><b>{v.name}</b><small>{v.kind} · {v.direction}</small></span>
+                <Status kind={v.tone}>{v.status}</Status>
+              </button>
+            ))}
+          </div>
+          <div className="interop-vendor-detail" aria-live="polite">
+            <div className="row"><Icon k={vendor.icon} size={16} /><b>{vendor.name}</b><Status kind={vendor.tone}>{vendor.status}</Status></div>
+            <dl className="strip compact">
+              <div><dt>Collected</dt><dd>{vendor.artifacts.join(" · ")}</dd></div>
+              <div><dt>Sent to</dt><dd>{vendor.destination}</dd></div>
+              <div><dt>Access boundary</dt><dd>{vendor.auth}</dd></div>
+            </dl>
+            <More summary="Show implementation proof">
+              <p>{vendor.proof}</p>
+              {(vendor.sourceLinks || [{ label: "Open official implementation notes", url: vendor.sourceUrl }]).map((link) => <a key={link.url} href={link.url} target="_blank" rel="noreferrer">{link.label} <span aria-hidden="true">↗</span></a>)}
+            </More>
+          </div>
+        </section>
+
+        <section className="card">
+          <div className="section-head"><div><p className="cap-l">End-to-end handoff</p><h2>From invite to next action</h2></div><Info label="Why this chain matters">The value is the transition between tools: a meeting event becomes a source-linked artifact, then an action that can update the case plan or schedule the next conversation.</Info></div>
+          <ol className="interop-chain" aria-label="Interoperability flow">
+            {INTEROPERABILITY.steps.map((s, i) => (
+              <li key={s.id} className={s.id === step.id ? "selected" : ""}>
+                <button onClick={() => setStepId(s.id)} aria-pressed={s.id === step.id}>
+                  <span className="interop-step-no num">{i + 1}</span><span className="interop-step-icon"><Icon k={s.icon} size={15} /></span><b>{s.label}</b><small>{s.provider}</small>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <div className="interop-inspector" aria-live="polite">
+            <div className="row"><span className="interop-step-no num">{INTEROPERABILITY.steps.findIndex((s) => s.id === step.id) + 1}</span><b>{step.label}</b><span className="muted">{step.next}</span></div>
+            <dl className="strip compact">
+              <div><dt>Input</dt><dd>{step.input}</dd></div>
+              <div><dt>Provider role</dt><dd>{step.provider}</dd></div>
+              <div><dt>Output</dt><dd>{step.output}</dd></div>
+            </dl>
+            <div className="row"><button className="btn small primary" onClick={() => ctx.go(step.view)}>{step.action} <span aria-hidden="true">→</span></button><span className="muted">Fixture route only; no live call runs.</span></div>
+          </div>
+        </section>
+      </div>
+
+      <section className="card interop-proof">
+        <div className="section-head"><div><p className="cap-l">Proof checklist</p><h2>What a client review would verify</h2></div><Info label="Evidence standard">A proof is a visible contract: source event, normalized record, destination, authorization boundary, and recovery path.</Info></div>
+        <div className="interop-checks">
+          {INTEROPERABILITY.checks.map((c) => <div className="interop-check" key={c.label}><span className="check-mark"><Icon k={c.icon} size={14} /></span><div><b>{c.label}</b><p>{c.body}</p></div><Status kind={c.tone}>{c.status}</Status></div>)}
+        </div>
+        <More summary="Read the client handoff boundary">
+          <p>{INTEROPERABILITY.boundary}</p>
+          <div className="row"><Label>Fixture-backed</Label><Label kind="estimate">Client authorization required</Label><button className="btn small" onClick={() => ctx.go("today")}>Return to Today <span aria-hidden="true">→</span></button></div>
+        </More>
+      </section>
+    </div>
+  );
+}
+
 export default function Tools({ ctx, tool }) {
   return (
     <div className="ws">
       <WsHead crumb="Act / Tools" title={VIEW_LABEL[tool]} desc="Act, read the result, watch the measure.">
-        <Label>Sample data</Label>
+        {tool === "interop" ? <Status kind="info">Synthetic proof</Status> : <Label>Sample data</Label>}
       </WsHead>
       <div className="wtabs" role="tablist" aria-label="Tools">
         {TABS.map((t) => <button key={t} role="tab" aria-selected={tool === t} onClick={() => ctx.go(t)}>{VIEW_LABEL[t]}</button>)}
@@ -353,6 +430,7 @@ export default function Tools({ ctx, tool }) {
       {tool === "rooms" && <Rooms key={ctx.group} ctx={ctx} />}
       {tool === "handoff" && <Handoff key={ctx.group} ctx={ctx} />}
       {tool === "support" && <Support key={ctx.group} ctx={ctx} />}
+      {tool === "interop" && <Interop key={ctx.group} ctx={ctx} />}
     </div>
   );
 }

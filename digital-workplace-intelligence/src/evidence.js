@@ -36,6 +36,7 @@ const modelClaims = [
   { type: "Sample", area: "collab", text: "Agents, rooms, the case and the incident shown in the tools.", scope: "Sample data, invented", lift: "Connect each tool to real catalog, room and service data.", usedIn: ["finder", "rooms", "handoff", "support"] },
   { type: "Sample", area: "econ", text: "Fifteen investments, their effort sizes and the satisfaction each one adds.", scope: "Sample data", lift: "Size each investment with the owning team and finance.", usedIn: ["waves", "scorecard"] },
   { type: "Assumption", area: "collab", text: "Share of AI-saved time that reaches client value, and working weeks per year.", scope: "Assumption by the author", lift: "Pulse question plus case team sampling.", usedIn: ["scorecard"] },
+  { type: "Sample", area: "collab", text: "Calendar, meeting, and transcription adapter contracts shown in the interoperability proof surface.", scope: "Product-contract proof; no live accounts", lift: "Validate provider scopes, webhook signatures, retention and tenant policy with each client.", usedIn: ["interop"] },
 ].map((c) => ({ ...c, id: id(++n), status: c.type === "Estimate" || c.type === "Assumption" ? "Needs validation" : "Sample", confidence: "Low", source: null, date: "Dec 2026" }));
 
 export const CLAIMS = [...roleClaims, ...signalClaims, ...hypothesisClaims, ...modelClaims];
@@ -62,6 +63,6 @@ export const QUESTIONS = UNKNOWNS.map((u, i) => ({
 
 export const VIEW_LABEL = {
   today: "Today", brief: "Decision brief", research: "Research & frameworks", workday: "Workday friction", outcomes: "Outcomes", finder: "Tool finder", rooms: "Room readiness",
-  handoff: "Case handoff", support: "Support in flow", waves: "Wave planner", scorecard: "Scorecard", claims: "Claim ledger",
+  handoff: "Case handoff", support: "Support in flow", interop: "Interoperability", waves: "Wave planner", scorecard: "Scorecard", claims: "Claim ledger",
   caseplan: "Case plan", sources: "Sources", questions: "Open questions", gates: "Decision gates",
 };
