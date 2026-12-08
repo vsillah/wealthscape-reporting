@@ -120,7 +120,6 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .top-ctx { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .top-ctx label { font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
 select { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 5px 8px; font-size: 13px; font-weight: 500; max-width: 100%; }
-.planchip { background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 12px; border-radius: 6px; padding: 5px 9px; white-space: nowrap; }
 .notice { background: var(--sunken); border-bottom: 1px solid var(--line); color: var(--ink-2); font-size: 12px; padding-block: 6px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
 .notice b { color: var(--ink); font-weight: 600; }
 .content { flex: 1; padding-block: 20px 40px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
@@ -403,7 +402,6 @@ svg.matrix { width: 100%; height: auto; display: block; }
 
 /* ── Day hub ───────────────────────────────────────────────────────────────── */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.planchip.day { background: var(--good-soft); color: var(--good); }
 .cockpit { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .ck { background: var(--surface); padding: 14px 16px; display: grid; gap: 6px; align-content: start; justify-items: start; min-width: 0; }
 .ck .cap-l { display: flex; gap: 8px; align-items: center; margin: 0; }
@@ -691,8 +689,6 @@ svg.matrix { width: 100%; height: auto; display: block; }
 .legend-b li { display: grid; grid-template-columns: 138px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 12px; color: var(--ink-2); }
 .legend-b li .st-chip { justify-self: start; }
 .conf-row { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 12px; color: var(--ink-2); margin-top: 4px; }
-.planchip { display: inline-flex; align-items: center; gap: 5px; }
-
 /* Metric strip, compact */
 .mgroup { padding: 8px 12px; gap: 4px; }
 .mg-l { gap: 6px; }
@@ -891,13 +887,11 @@ h3 { font-size: 14px; }
 .card { padding: 20px 22px; border-radius: 3px; }
 .sec-head { margin-bottom: 13px; }
 .cap-l, .mg-l, .fg-l { letter-spacing: .09em; }
-.btn, .chip, .tag, .st-chip, .planchip, select, .input, .wtabs, .wtabs button { border-radius: 3px; }
+.btn, .chip, .tag, .st-chip, select, .input, .wtabs, .wtabs button { border-radius: 3px; }
 .chip, .tag { border-radius: 3px; }
 .tag { border: 1px solid var(--line); background: transparent; }
 .tag.est { border-color: var(--warn-soft); }
 .tag.src { border-color: var(--good-soft); }
-.planchip { background: transparent; border: 1px solid var(--line); color: var(--ink-2); }
-.planchip.day { background: transparent; color: var(--ink-2); }
 .chip[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 650; }
 .btn.primary { font-weight: 650; }
 .mstrip, .strip, .cockpit, .decision { border-radius: 3px; }
@@ -1108,8 +1102,7 @@ h3 { font-size: 14px; }
 .case-member.selected { border-color: var(--selection-border); box-shadow: var(--selection-shadow); background: var(--selection-fill); }
 .case-meeting:hover { border-color: var(--quiet-border); background: var(--hover-fill); }
 .case-meeting.selected { border-color: var(--selection-border); box-shadow: var(--meeting-selection-shadow); background: var(--selection-fill); }
-.chip[aria-pressed="true"], .tip-b:hover, .tip-b[aria-expanded="true"],
-.planchip.day {
+.chip[aria-pressed="true"], .tip-b:hover, .tip-b[aria-expanded="true"] {
   border-color: var(--quiet-border); background: var(--quiet-fill); color: var(--quiet-ink);
 }
 .seg button[aria-pressed="true"] { background: var(--theme-select-fill); color: var(--theme-select-ink); }
@@ -1210,7 +1203,6 @@ h3 { font-size: 14px; }
 .case-avatar.all { background: var(--group-bg); color: var(--group-ink); }
 .tag.src { background: var(--source-bg); color: var(--source-ink); border-color: var(--source-bg); }
 .facilitator-avatar { background: var(--person-bg); color: var(--person-ink); border-color: var(--person-border); }
-.planchip.day { background: var(--path-soft); color: var(--path); }
 .handoffs .fs-step { color: var(--handoff); }
 .moment.on { background: var(--quiet-fill); }
 .moment.on .lost i { background: var(--path); }
