@@ -9,6 +9,7 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as inPersonRecords from "../inPersonRecords.js";
 import type * as ownership from "../ownership.js";
 import type * as users from "../users.js";
 
@@ -20,6 +21,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  inPersonRecords: typeof inPersonRecords;
   ownership: typeof ownership;
   users: typeof users;
 }>;

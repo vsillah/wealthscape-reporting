@@ -9,14 +9,18 @@ export default defineSchema({
   workspaces: defineTable({
     name: v.string(),
     ownerId: v.id("users"),
-  }).index("by_ownerId", ["ownerId"]),
+    fixtureKey: v.optional(v.string()),
+  }).index("by_ownerId", ["ownerId"])
+    .index("by_ownerId_and_fixtureKey", ["ownerId", "fixtureKey"]),
   cases: defineTable({
     workspaceId: v.id("workspaces"),
     ownerId: v.id("users"),
     title: v.string(),
     sourceKind,
+    fixtureKey: v.optional(v.string()),
   }).index("by_workspaceId", ["workspaceId"])
-    .index("by_workspaceId_and_ownerId", ["workspaceId", "ownerId"]),
+    .index("by_workspaceId_and_ownerId", ["workspaceId", "ownerId"])
+    .index("by_workspaceId_and_fixtureKey", ["workspaceId", "fixtureKey"]),
   meetingArtifacts: defineTable({
     workspaceId: v.id("workspaces"),
     caseId: v.id("cases"),
@@ -35,6 +39,7 @@ export default defineSchema({
     status: v.union(v.literal("staged"), v.literal("applied")),
     sourceKind,
   }).index("by_workspaceId_and_caseId", ["workspaceId", "caseId"])
+    .index("by_caseId_and_cueId_and_actionKind", ["caseId", "cueId", "actionKind"])
     .index("by_actorId", ["actorId"]),
   auditEvents: defineTable({
     workspaceId: v.id("workspaces"),

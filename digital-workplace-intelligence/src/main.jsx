@@ -6,11 +6,13 @@ import { ConvexAuthProvider } from '@convex-dev/auth/react'
 import { api } from '../convex/_generated/api'
 import './styles.css'
 import DigitalWorkplacePrototype from './DigitalWorkplacePrototype'
+import { AuthBoundaryStatus, SignedInInPersonAuth, SignedOutInPersonAuth } from './ConvexInPersonBoundary'
 import { resolveInPersonClientMode } from './inPersonClientMode'
 
 const mode = resolveInPersonClientMode({
   requested: new URLSearchParams(window.location.search).get('inPersonAuth') === 'convex',
   url: import.meta.env.VITE_CONVEX_URL,
+  development: import.meta.env.DEV,
 })
 const convexClient = mode === 'convex-auth' ? new ConvexReactClient(import.meta.env.VITE_CONVEX_URL) : null
 
@@ -20,16 +22,23 @@ function ConvexBoundary() {
     signOut: api.auth.signOut,
     isAuthenticated: api.auth.isAuthenticated,
   }}>
-    <AuthLoading><p role="status">Checking Convex identity…</p></AuthLoading>
-    <Unauthenticated><p role="status">Convex Auth is active, but this session is not signed in. Meeting data remains fixture-only.</p></Unauthenticated>
-    <Authenticated><p role="status">Convex identity verified. Meeting data remains fixture-only; no provider or persistence writes are enabled.</p><DigitalWorkplacePrototype /></Authenticated>
+    <AuthLoading><AuthBoundaryStatus state="loading" /></AuthLoading>
+    <Unauthenticated><SignedOutInPersonAuth /></Unauthenticated>
+    <Authenticated><SignedInInPersonAuth /></Authenticated>
   </ConvexAuthProvider>
 }
 
-createRoot(document.getElementById('root')).render(
+// Vite re-evaluates this entry during HMR. Keep one React root for the page.
+const root = import.meta.hot?.data.root ?? createRoot(document.getElementById('root'))
+if (import.meta.hot) {
+  import.meta.hot.data.root = root
+  import.meta.hot.accept()
+}
+
+root.render(
   <StrictMode>
     {mode === 'fixture' ? <DigitalWorkplacePrototype /> : mode === 'unconfigured'
-      ? <p role="alert">Convex Auth was requested but no development deployment URL is configured. The live boundary is unavailable.</p>
+      ? <AuthBoundaryStatus state="unconfigured" />
       : <ConvexBoundary />}
   </StrictMode>,
 )
