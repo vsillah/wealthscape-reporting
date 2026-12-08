@@ -1,7 +1,7 @@
 import React from "react";
-import { GROUPS, SERVED_BAR, INTEGRATIONS, RELATIONSHIP_CONTEXT, TEAM_LEAD_SIGNALS } from "../data.js";
+import { SERVED_BAR, INTEGRATIONS, RELATIONSHIP_CONTEXT, TEAM_LEAD_SIGNALS } from "../data.js";
 import { CLAIMS, QUESTIONS, VIEW_LABEL } from "../evidence.js";
-import { dayStatus, FEEDS, WHEN_TEXT } from "../journey.js";
+import { FEEDS, WHEN_TEXT } from "../journey.js";
 import { byN, cap, needsMet, waveOrder, sequenceFor, NONE, pct } from "../model.js";
 import { WsHead, Status, Label, Arrow, Id, Meter, Icon, Info, Sig, Mins, More, Conf, ProviderMark, PersonPortrait } from "../ui.jsx";
 
@@ -89,7 +89,7 @@ export function FeedRow({ f, onOpen }) {
 }
 
 export default function Today({ ctx }) {
-  const { status, group, setGroup, plan, go, openStep, days, patchDay, resetDay } = ctx;
+  const { status, group, plan, go, openStep, patchDay, resetDay } = ctx;
   const { steps, next, active, ready, open, friction, lostNow, lostBase, closed } = status;
   const g = status.group;
   const started = status.doneCount > 0 || Object.keys(ctx.day.tools).length > 0;
@@ -112,19 +112,6 @@ export default function Today({ ctx }) {
         <Label>Sample day</Label>
         <button className="btn small" disabled={!started && !closed} onClick={resetDay}>Reset day</button>
       </WsHead>
-
-      <div className="gswitch" role="tablist" aria-label="Work pattern">
-        {GROUPS.map((x) => {
-          const st = x.id === group ? status : dayStatus(x.id, days[x.id]);
-          return (
-            <button key={x.id} role="tab" aria-selected={x.id === group} onClick={() => setGroup(x.id)}>
-              <b>{x.name}</b>
-              <span className="gs-pri"><Icon k="priority" size={12} /><span className="sr">Priority: </span>{st.priority}</span>
-              <span className="gs-p num"><span className="pips" aria-hidden="true">{st.steps.filter((s) => s.on).map((s) => <i key={s.id} className={s.done ? "on" : ""} />)}</span>{st.closed ? "Closed" : `${st.doneCount}/${st.pathCount}`}<span className="sr"> steps done</span></span>
-            </button>
-          );
-        })}
-      </div>
 
       <section className="cockpit" aria-label="Now" aria-live="polite">
         <div className="ck">
