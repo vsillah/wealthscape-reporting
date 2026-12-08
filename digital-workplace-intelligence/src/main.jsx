@@ -13,6 +13,7 @@ const mode = resolveInPersonClientMode({
   requested: new URLSearchParams(window.location.search).get('inPersonAuth') === 'convex',
   url: import.meta.env.VITE_CONVEX_URL,
   development: import.meta.env.DEV,
+  productionOptIn: import.meta.env.PROD && import.meta.env.VITE_IN_PERSON_AUTH_MODE === 'production',
 })
 const convexClient = mode === 'convex-auth' ? new ConvexReactClient(import.meta.env.VITE_CONVEX_URL) : null
 
