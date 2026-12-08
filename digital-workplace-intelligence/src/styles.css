@@ -1235,3 +1235,21 @@ h3 { font-size: 14px; }
   .case-day { padding: 12px; }
   .relationship-next .relationship-row:first-child > .btn { grid-column: auto; grid-row: auto; }
 }
+/* Explicit Convex development boundary. The default fixture route never renders it. */
+.convex-auth-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.convex-auth-card { width: min(100%, 440px); display: grid; gap: 14px; }
+.convex-auth-card h1 { font-size: 24px; line-height: 1.2; }
+.convex-auth-card p { overflow-wrap: anywhere; }
+.convex-auth-tabs, .convex-auth-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.convex-auth-tabs .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.convex-auth-form { display: grid; gap: 8px; }
+.convex-auth-form label { font-weight: 600; }
+.convex-auth-form .btn { justify-content: center; }
+.convex-auth-error { color: var(--bad); font-weight: 600; }
+.convex-auth-banner { background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--line); padding: 12px clamp(16px, 3vw, 40px); display: grid; gap: 8px; min-width: 0; }
+.convex-auth-banner-top { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.convex-auth-banner h2 { margin: 4px 0 0; }
+.convex-auth-banner p { overflow-wrap: anywhere; }
+.convex-auth-records { display: grid; gap: 8px; }
+.convex-auth-message { color: var(--good); font-weight: 600; }
+@media (max-width: 460px) { .convex-auth-page { padding: 14px; } .convex-auth-banner { padding: 12px 14px; } .convex-auth-actions .btn { width: 100%; justify-content: center; white-space: normal; } }
