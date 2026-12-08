@@ -7,12 +7,20 @@ import DigitalWorkplacePrototype from './DigitalWorkplacePrototype'
 
 const AUTH_ERRORS = {
   WEBAUTHN_UNSUPPORTED: 'This browser does not support passkeys. Use a browser with WebAuthn support.',
+  CEREMONY_ABORTED: 'The passkey request was cancelled or timed out. Try again.',
   NOT_ALLOWED: 'The passkey request was cancelled or timed out. Try again.',
+  PASSKEY_ALREADY_REGISTERED: 'This device already has a passkey for this account. Switch to Sign in.',
   ALREADY_PENDING: 'A passkey request is already open.',
+  OTHER_ERROR: 'The browser could not complete the passkey ceremony. Try Chrome or Safari on the exact production URL.',
 }
 
 export function authErrorMessage(error) {
   const code = error?.error
+  if (code === 'OTHER_ERROR') {
+    if (error?.cause?.code === 'ERROR_INVALID_RP_ID') return 'This passkey is bound to a different website address. Open the canonical production URL and try again.'
+    if (error?.cause?.code === 'ERROR_AUTHENTICATOR_GENERAL_ERROR') return 'The browser or device could not create a passkey. Try Chrome or Safari on the exact production URL.'
+    return AUTH_ERRORS.OTHER_ERROR
+  }
   return AUTH_ERRORS[code] ?? (typeof code === 'string' ? `Passkey request failed (${code}). Try again.` : 'The passkey request failed. Try again.')
 }
 
