@@ -48,10 +48,11 @@ require('fs').mkdirSync(OUT, { recursive: true });
     ok(await p.$eval('#closeout .btn.primary', e => e.disabled), `${tag} close-out button disabled until the path is done`);
     await ovf('hub'); await shot('1-hub-start');
 
-    // Group switch changes priorities and next action, and keeps each group's day.
+    // The header selector changes priorities and next action, and keeps each group's day.
     const seen = {};
+    const groupValues = { Deliverers: 'caseteams', Enablers: 'enablers', Builders: 'builders', Stewards: 'leaders' };
     for (const g of ['Deliverers', 'Enablers', 'Builders', 'Stewards']) {
-      await p.click(`.gswitch button:has(b:text-is("${g}"))`); await p.waitForTimeout(100);
+      await p.selectOption('#ctx-group', groupValues[g]); await p.waitForTimeout(100);
       seen[g] = { obj: await p.textContent('.ck .ck-lead'), sp: await spine(), fr: await p.$$eval('.fseq li .fs-step', e => e.map(x => x.textContent).join('>')), wave: await p.textContent('.wavebox') };
       out.push(`${tag} ${g}: path ${seen[g].fr} | wave ${seen[g].wave}`);
     }
