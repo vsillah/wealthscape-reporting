@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { AUTHOR, GROUPS, CAPABILITIES } from "./data.js";
 import { VIEW_LABEL } from "./evidence.js";
 import { EMPTY_DAY, dayStatus, stepForView, WHEN_TEXT } from "./journey.js";
-import { Status, Arrow, Icon, Info, Mins, Legend } from "./ui.jsx";
+import { Status, Arrow, Icon, Info, Mins, Legend, CalendarDate } from "./ui.jsx";
 import Today from "./views/Today.jsx";
 import Brief from "./views/Brief.jsx";
 import Workday from "./views/Workday.jsx";
@@ -119,7 +119,7 @@ export default function DigitalWorkplacePrototype() {
           <button className="menu" aria-label="Open navigation" aria-expanded={navOpen} onClick={() => setNavOpen(true)}>
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4.5h14M2 9h14M2 13.5h14" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
           </button>
-          <div className="top-where"><span>Digital Workplace{p ? " / " + p : ""}</span><b>{VIEW_LABEL[view]}</b></div>
+          <div className="top-where"><span>Digital Workplace{p ? " / " + p : ""}</span>{view === "today" ? <CalendarDate /> : <b>{VIEW_LABEL[view]}</b>}</div>
           <div className="top-ctx">
             <label htmlFor="ctx-group">Work pattern</label>
             <select id="ctx-group" value={group} onChange={(e) => setGroup(e.target.value)}>

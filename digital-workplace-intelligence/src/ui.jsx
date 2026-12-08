@@ -70,6 +70,20 @@ export const Icon = ({ k, size = 14 }) => (
   <svg className="ico" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[k]}</svg>
 );
 
+export function CalendarDate({ date = new Date() }) {
+  const year = new Intl.DateTimeFormat(undefined, { year: "numeric" }).format(date);
+  const month = new Intl.DateTimeFormat(undefined, { month: "short" }).format(date);
+  const day = new Intl.DateTimeFormat(undefined, { day: "2-digit" }).format(date);
+  const label = new Intl.DateTimeFormat(undefined, { dateStyle: "full" }).format(date);
+  return (
+    <span className="calendar-date" role="img" aria-label={`Today, ${label}`} title={`Today, ${label}`}>
+      <span className="calendar-date-year">{year}</span>
+      <span className="calendar-date-month">{month}</span>
+      <span className="calendar-date-day">{day}</span>
+    </span>
+  );
+}
+
 export function BrandMark({ src, label, fallback, tone, size = 30, className = "" }) {
   const [failed, setFailed] = React.useState(false);
   const hasImage = Boolean(src) && !failed;
