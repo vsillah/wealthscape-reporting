@@ -1,4 +1,4 @@
-// Adoption to Value — data for the Digital Workplace prototype.
+// MeetHub — data for the Digital Workplace prototype.
 //
 // Shapes follow .claude/skills/value-stack-discovery/data-schema.md where one exists
 // (MARKET_SIGNALS, CUSTOMER_PAINS, OUTCOMES, JOB_MAP, RECOMMENDATIONS), plus additions

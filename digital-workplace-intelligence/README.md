@@ -1,4 +1,4 @@
-# Adoption to Value — Digital Workplace prototype
+# MeetHub — Digital Workplace prototype
 
 An outside-in working prototype for BCG's Digital Workplace portfolio: a decision
 brief, a BCGer's workday, four working tools, an outcome ranking, a wave planner, a

@@ -84,7 +84,7 @@ export default function DigitalWorkplacePrototype() {
   return (
     <div className={"app" + (navOpen ? " nav-open" : "")}>
       <aside className="side" aria-label="Workspace navigation">
-        <div className="side-brand"><b>Adoption to Value</b><span>Digital Workplace prototype</span></div>
+        <div className="side-brand"><b>MeetHub</b><span>Digital Workplace prototype</span></div>
         <nav className="side-nav">
           {NAV.map((s) => (
             <div className="side-stage" key={s.stage}>
