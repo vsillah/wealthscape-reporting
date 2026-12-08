@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { RELATIONSHIP_CONTEXT, TEAM_LEAD_CASE_PLAN, TEAM_LEAD_SIGNALS, TOOLS } from "../data.js";
-import { Arrow, Icon, Info, Label, PersonPortrait, Status, WsHead } from "../ui.jsx";
+import { RELATIONSHIP_CONTEXT, TEAM_LEAD_CASE_PLAN, TEAM_LEAD_SIGNALS, TOOLS, VENDOR_BRANDS } from "../data.js";
+import { Arrow, Icon, Info, Label, PersonPortrait, ProviderMark, Status, WsHead } from "../ui.jsx";
 import { MEETING_ACTIONS } from "../meetingArtifact.js";
 import MeetingArtifact from "./MeetingArtifact.jsx";
 import InPersonJourney from "./InPersonJourney.jsx";
@@ -15,8 +15,8 @@ const ENGAGEMENT_STAGES = [
       { id: "signals", label: "Conversation signals", icon: "transcript", image: "/assets/kickoff/conversation-signals.webp", imageAlt: "Synthetic transcript and audio signals on a laptop", source: RELATIONSHIP_CONTEXT.meeting.source, output: `${RELATIONSHIP_CONTEXT.meeting.decisions}; ${RELATIONSHIP_CONTEXT.takeaways.length} follow-ups`, detail: "Sample transcript signals are read from the relationship fixture; no transcript service is queried." },
       { id: "notes", label: "Notes + invite brief", icon: "check", image: "/assets/kickoff/notes-invite-brief.webp", imageAlt: "Synthetic meeting notes and invite briefing sheets", source: "Meeting excerpt · Case plan", output: "Invite brief outline", detail: "The synthetic meeting excerpt and next case commitment shape a local brief outline." },
       { id: "room", label: "Room readiness", icon: "seats", image: "/assets/kickoff/room-readiness.webp", imageAlt: "Synthetic conference room with seating and video equipment", source: "Attendees · Room fixture", output: `${kickoffRoom.name}: ${kickoffRoom.seats >= kickoffAttendees ? "seats fit" : "seat check"}; mic ${kickoffRoom.checks.Microphone === "fail" ? "flagged" : "clear"}`, detail: `${RELATIONSHIP_CONTEXT.meeting.participants} are compared with ${kickoffRoom.name}'s sample seating and equipment checks. This is not a live booking or room check.` },
-      { id: "video", label: "Video option", icon: "screen", image: "/assets/kickoff/video-option.webp", imageAlt: "Synthetic video meeting setup with a camera and four abstract attendees", source: "Meeting fixture", output: "Zoom option proposed", detail: "The fixture names Zoom as an illustrative option. No link is created or assigned to a real meeting." },
-      { id: "invite", label: "Attendee invite", icon: "date", image: "/assets/kickoff/attendee-invite.webp", imageAlt: "Synthetic unsent calendar invitation with four abstract attendees", source: "Attendees · Case plan", output: `${kickoffAttendees}-person invite draft`, detail: "A local invite draft is staged for review. No recipient, calendar, or email service is contacted." },
+      { id: "video", label: "Video option", icon: "screen", image: "/assets/kickoff/video-option.webp", imageAlt: "Synthetic video meeting setup with a camera and four abstract attendees", source: "Meeting fixture", output: "Zoom option proposed", detail: "The fixture names Zoom as an illustrative option. No link is created or assigned to a real meeting.", provider: VENDOR_BRANDS.zoom },
+      { id: "invite", label: "Attendee invite", icon: "date", image: "/assets/kickoff/attendee-invite.webp", imageAlt: "Synthetic unsent calendar invitation with four abstract attendees", source: "Attendees · Case plan", output: `${kickoffAttendees}-person invite draft`, detail: "A local invite draft is staged for review. No recipient, calendar, or email service is contacted.", provider: VENDOR_BRANDS.googleCalendar },
     ],
   },
   { id: "discovery", label: "Discovery" },
@@ -229,7 +229,7 @@ export default function CasePlan({ ctx }) {
           return <div className={`case-run-step ${state === "Running" ? "running" : state === "Staged locally" ? "staged" : "pending"}`} role="listitem" key={step.id}>
             <KickoffStepImage step={step} state={state} />
             <span className="case-run-step-icon"><Icon k={state === "Staged locally" ? "done" : step.icon} size={16} /></span>
-            <span className="case-run-step-text"><b>{step.label}</b><small>{state}</small></span>
+            <span className="case-run-step-text"><span className="case-run-step-label"><b>{step.label}</b>{step.provider && <ProviderMark mark={step.provider.mark} tone={step.provider.tone} label={step.provider.brandLabel || step.provider.name} brandIcon={step.provider.brandIcon} size={20} />}</span><small>{state}</small></span>
             <Info label={`${step.label} sample source`}>{step.source}. {step.detail} Output: {step.output}.</Info>
           </div>;
         })}</div>

@@ -549,10 +549,13 @@ svg.matrix { width: 100%; height: auto; display: block; }
 .provider small { color: var(--ink-3); font-size: 10.5px; }
 .provider .st-chip { font-size: 10px; }
 .provider-mark { width: 30px; height: 30px; display: inline-grid; place-items: center; border: 1px solid currentColor; border-radius: 8px; background: var(--surface); font-size: 15px; font-weight: 800; line-height: 1; }
+.provider-mark.brand-icon { display: block; object-fit: contain; padding: 3px; border-color: var(--line); background: #fff; }
 .provider-mark.google { color: #4285F4; }
 .provider-mark.outlook { color: #0078D4; }
 .provider-mark.apple { color: var(--ink); }
 .provider-mark.zoom { color: #2D8CFF; }
+.provider-mark.teams { color: #6264A7; }
+.provider-mark.read-ai { color: #6857D9; }
 .relationship-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; }
 .relationship-thread, .relationship-next { display: grid; gap: 8px; min-width: 0; }
 .relationship-profile { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 2px 0 5px; }
@@ -1017,6 +1020,8 @@ h3 { font-size: 14px; }
 .case-run-step.running .case-run-step-icon { color: var(--accent); animation: case-run-pulse .75s ease-in-out infinite alternate; }
 .case-run-step.staged .case-run-step-icon { color: var(--good); }
 .case-run-step-text { display: grid; min-width: 0; line-height: 1.25; }
+.case-run-step-label { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.case-run-step-label .provider-mark { width: 20px; height: 20px; flex: none; border-radius: 5px; font-size: 10px; }
 .case-run-step-text b { font-size: 11.5px; overflow-wrap: anywhere; }
 .case-run-step-text small { color: var(--ink-3); font-size: 10.5px; }
 .case-run-step.running .case-run-step-text small { color: var(--accent); }
@@ -1188,6 +1193,8 @@ h3 { font-size: 14px; }
 .case-inperson-speakers small { color: var(--ink-3); font-size: 10px; }
 .case-inperson-media-note { color: var(--ink-3); font-size: 11px; }
 .case-inperson-takeaways .case-artifact-notes, .case-inperson-takeaways .case-artifact-actions { margin-top: 1px; }
+.meeting-provider { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 11px; }
+.meeting-provider .provider-mark { width: 24px; height: 24px; border-radius: 6px; font-size: 11px; }
 @media (max-width: 900px) {
   .case-artifact-main { grid-template-columns: minmax(0, 1fr); }
   .case-inperson-prep-grid { grid-template-columns: minmax(0, 1fr); }
@@ -1253,3 +1260,39 @@ h3 { font-size: 14px; }
 .convex-auth-records { display: grid; gap: 8px; }
 .convex-auth-message { color: var(--good); font-weight: 600; }
 @media (max-width: 460px) { .convex-auth-page { padding: 14px; } .convex-auth-banner { padding: 12px 14px; } .convex-auth-actions .btn { width: 100%; justify-content: center; white-space: normal; } }
+/* ── Interoperability proof ───────────────────────────────────────────────── */
+.interop-banner { display: grid; gap: 10px; }
+.interop-banner .row { align-items: center; }
+.interop-grid { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 14px; margin-top: 14px; }
+.interop-grid > .card, .interop-proof { display: grid; gap: 14px; align-content: start; }
+.section-head { display: flex; justify-content: space-between; gap: 16px; align-items: start; }
+.section-head h2 { margin: 3px 0 0; font-size: 19px; }
+.interop-vendors { display: grid; gap: 7px; }
+.interop-vendor { width: 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; text-align: left; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px; cursor: pointer; }
+.interop-vendor:hover, .interop-vendor.selected { border-color: var(--accent); background: var(--surface-2); }
+.interop-vendor-icon, .interop-step-icon, .check-mark { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--surface-2); color: var(--accent); }
+.interop-brand-mark { display: block; width: 26px; height: 26px; object-fit: contain; border-radius: 6px; background: #fff; padding: 3px; }
+.interop-brand-mark.fallback { display: grid; place-items: center; padding: 0; background: var(--accent); color: var(--surface-1); font-size: 14px; font-weight: 800; }
+.interop-vendor-main { display: grid; gap: 2px; min-width: 0; }
+.interop-vendor-main small { color: var(--ink-3); font-size: 12px; }
+.interop-vendor-detail, .interop-inspector { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 10px; }
+.strip.compact { margin: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.strip.compact dd { font-size: 13px; }
+.interop-chain { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; }
+.interop-chain li { min-width: 0; }
+.interop-chain button { position: relative; width: 100%; min-height: 100px; display: grid; align-content: start; gap: 5px; text-align: left; border: 1px solid var(--line); border-radius: 9px; padding: 9px; color: var(--ink); background: transparent; cursor: pointer; }
+.interop-chain button:hover, .interop-chain li.selected button { border-color: var(--accent); background: var(--surface-2); }
+.interop-step-no { color: var(--accent); font-weight: 700; }
+.interop-step-icon { width: 24px; height: 24px; border-radius: 6px; }
+.interop-chain b { font-size: 13px; }
+.interop-chain small { color: var(--ink-3); font-size: 11px; line-height: 1.25; }
+.interop-inspector .row { align-items: center; }
+.interop-inspector .muted { margin-left: auto; font-size: 12px; }
+.interop-proof { margin-top: 14px; }
+.interop-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.interop-check { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 9px; align-items: start; border: 1px solid var(--line); border-radius: 9px; padding: 10px; }
+.interop-check .check-mark { width: 26px; height: 26px; }
+.interop-check p { margin: 4px 0 0; color: var(--ink-2); font-size: 13px; line-height: 1.4; }
+@media (max-width: 1180px) { .interop-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .interop-chain { grid-template-columns: repeat(3, minmax(0, 1fr)); } .strip.compact { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .interop-chain, .interop-checks { grid-template-columns: minmax(0, 1fr); } .interop-vendor { grid-template-columns: 30px minmax(0, 1fr); } .interop-vendor > .st-chip { grid-column: 2; justify-self: start; } .interop-inspector .muted { margin-left: 0; } }

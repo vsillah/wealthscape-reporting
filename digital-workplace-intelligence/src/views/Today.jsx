@@ -305,7 +305,7 @@ export default function Today({ ctx }) {
             <details className="integration" key={x.id}>
               <summary>
                 <span className={"integration-icon " + (x.status === "sample" ? "sample" : "")}><Icon k={x.icon} size={15} /></span>
-                <span className="integration-title"><b>{x.name}</b><small>{x.role}</small>{x.providers && <span className="provider-mini" aria-label="Available calendar providers">{x.providers.map((provider) => <ProviderMark key={provider.id} mark={provider.mark} tone={provider.tone} label={provider.name} />)}</span>}</span>
+                <span className="integration-title"><b>{x.name}</b><small>{x.role}</small>{x.provider && <span className="provider-mini" aria-label={`${x.provider.name} provider`}><ProviderMark mark={x.provider.mark} tone={x.provider.tone} label={x.provider.brandLabel || x.provider.name} brandIcon={x.provider.brandIcon} size={20} /></span>}{x.providers && <span className="provider-mini" aria-label="Available calendar providers">{x.providers.map((provider) => <ProviderMark key={provider.id} mark={provider.mark} tone={provider.tone} label={provider.name} brandIcon={provider.brandIcon} size={20} />)}</span>}</span>
                 <Status sem={x.status}>{x.statusLabel}</Status>
               </summary>
               <div className="integration-body">
@@ -315,7 +315,7 @@ export default function Today({ ctx }) {
                   <div><span className="cap-l"><Icon k="scope" size={12} />Appears in</span><b>{x.lands}</b></div>
                 </div>
                 {x.providers && <div className="provider-grid" aria-label="Calendar providers">
-                  {x.providers.map((provider) => <div className="provider" key={provider.id}><ProviderMark mark={provider.mark} tone={provider.tone} label={provider.name} /><div><b>{provider.name}</b><small>Illustrative connector</small></div><Status sem="sample">Sample</Status></div>)}
+                  {x.providers.map((provider) => <div className="provider" key={provider.id}><ProviderMark mark={provider.mark} tone={provider.tone} label={provider.name} brandIcon={provider.brandIcon} /><div><b>{provider.name}</b><small>Illustrative connector</small></div><Status sem="sample">Sample</Status></div>)}
                 </div>}
                 <div className="integration-meta">
                   <p><span className="cap-l"><Icon k="blocked" size={12} />Access</span>{x.access}</p>

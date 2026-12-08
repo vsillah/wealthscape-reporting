@@ -282,11 +282,19 @@ export const CAPABILITIES = [
 
 // Illustrative connector map for the hub. These are not live integrations or BCG
 // telemetry; each row shows the shape of a future permissioned data flow.
+export const VENDOR_BRANDS = {
+  googleCalendar: { name: "Google Calendar", mark: "G", tone: "google", brandIcon: "https://calendar.google.com/googlecalendar/images/favicons_2020q4/calendar_31.ico", brandLabel: "Google Calendar official mark" },
+  outlook: { name: "Outlook", mark: "O", tone: "outlook", brandIcon: "https://outlook.office.com/mail/favicon.ico", brandLabel: "Outlook official mark" },
+  zoom: { name: "Zoom", mark: "Z", tone: "zoom", brandIcon: "https://zoom.us/favicon.ico", brandLabel: "Zoom official mark" },
+  teams: { name: "Microsoft Teams", mark: "T", tone: "teams", brandIcon: "https://teams.microsoft.com/favicon.ico", brandLabel: "Microsoft Teams official mark" },
+  readAi: { name: "Read AI", mark: "R", tone: "read-ai", brandIcon: "https://cdn.prod.website-files.com/614e5e239ea0f25fe5b6a797/615f71de842b191ea061fda6_ReadLogomark_256x256.png", brandLabel: "Read AI official mark" },
+};
+
 export const CALENDAR_PROVIDERS = [
-  { id: "google-calendar", name: "Google Calendar", mark: "G", tone: "google", status: "sample" },
-  { id: "outlook", name: "Outlook", mark: "O", tone: "outlook", status: "sample" },
+  { id: "google-calendar", ...VENDOR_BRANDS.googleCalendar, status: "sample" },
+  { id: "outlook", ...VENDOR_BRANDS.outlook, status: "sample" },
   { id: "apple-calendar", name: "Apple Calendar", mark: "A", tone: "apple", status: "sample" },
-  { id: "zoom-scheduler", name: "Zoom Scheduler", mark: "Z", tone: "zoom", status: "sample" },
+  { id: "zoom-scheduler", ...VENDOR_BRANDS.zoom, name: "Zoom Scheduler", status: "sample" },
 ];
 
 export const INTEGRATIONS = [
@@ -311,6 +319,7 @@ export const INTEGRATIONS = [
     icon: "do",
     status: "sample",
     statusLabel: "Illustrative flow",
+    provider: VENDOR_BRANDS.zoom,
     collects: "Meeting title, participants, transcript and decisions",
     lands: "Today close-out and Decision brief",
     access: "Requires meeting permission and transcript access",
@@ -496,6 +505,36 @@ export const TOOLS = {
     baseline: { backMin: 30 },
     incident: "Sample incident: guest-network gateway degraded 14:50–15:25. 37 people affected, 31 switched to the backup path automatically.",
   },
+};
+
+// Interoperability map. Synthetic fixture only: no OAuth, provider write, or
+// customer data is connected. Links point to public vendor implementation docs.
+export const INTEROPERABILITY = {
+  vendors: [
+    { id: "google-calendar", name: "Google Calendar", kind: "Calendar", icon: "date", brandIcon: "https://calendar.google.com/googlecalendar/images/favicons_2020q4/calendar_31.ico", brandLabel: "Google Calendar official mark", direction: "in + out", status: "Proof fixture", tone: "good", artifacts: ["Event", "attendees", "room", "conference link"], destination: "MeetHub meeting record + day plan", auth: "Google OAuth + Calendar scopes", proof: "Calendar watch events can signal changes; an event readback supplies the invite, attendees, room, and conference link for the normalized record.", sourceUrl: "https://developers.google.com/workspace/calendar/api/v3/reference/events/watch" },
+    { id: "outlook", name: "Outlook / Microsoft 365", kind: "Calendar", icon: "date", brandIcon: "https://outlook.office.com/mail/favicon.ico", brandLabel: "Outlook official mark", direction: "in + out", status: "Planned boundary", tone: "warn", artifacts: ["Event", "attendees", "room", "attachments"], destination: "MeetHub meeting record + day plan", auth: "Microsoft Entra delegated or app permission", proof: "The adapter boundary preserves the client calendar as the system of record for invitations, while MeetHub reads the event context needed for room and meeting readiness.", sourceUrl: "https://learn.microsoft.com/en-us/graph/api/resources/event?view=graph-rest-1.0" },
+    { id: "zoom", name: "Zoom", kind: "Meeting", icon: "do", brandIcon: "https://zoom.us/favicon.ico", brandLabel: "Zoom official mark", direction: "in", status: "Proof fixture", tone: "good", artifacts: ["Meeting", "recording", "transcript", "summary"], destination: "Source-linked meeting artifact", auth: "Zoom OAuth + recording/transcript scopes", proof: "A completed transcript webhook can trigger retrieval of the meeting artifacts; the fixture shows how those artifacts become source-linked evidence without storing a live recording.", sourceUrl: "https://developers.zoom.us/docs/api/meetings/events/" },
+    { id: "teams", name: "Microsoft Teams", kind: "Meeting", icon: "do", brandIcon: "https://teams.microsoft.com/favicon.ico", brandLabel: "Microsoft Teams official mark", direction: "in", status: "Planned boundary", tone: "warn", artifacts: ["Meeting", "transcript", "recording", "AI insights"], destination: "Source-linked meeting artifact", auth: "Microsoft Graph app permissions + admin access", proof: "Teams transcript notifications and retrieval are represented as a separate adapter because tenant policies and admin permissions can determine whether transcripts or recordings are available.", sourceUrl: "https://learn.microsoft.com/en-us/microsoftteams/platform/graph-api/meeting-transcripts/overview-transcripts" },
+    { id: "transcription", name: "Read AI / Otter / Fireflies", kind: "Transcription", icon: "find", brandIcon: "https://cdn.prod.website-files.com/614e5e239ea0f25fe5b6a797/615f71de842b191ea061fda6_ReadLogomark_256x256.png", brandLabel: "Read AI official mark", direction: "in", status: "Evidence only", tone: "info", artifacts: ["Transcript", "summary", "action items"], destination: "Normalized meeting record", auth: "Provider OAuth, webhook, or reviewed export", proof: "The transcription adapter accepts a source transcript and preserves provider attribution, timestamps, and review status before actions are allowed to update the case plan.", sourceLinks: [
+      { label: "Read AI API reference", url: "https://support.read.ai/hc/en-us/articles/49381161088659-API-Reference" },
+      { label: "Fireflies API", url: "https://fireflies.ai/api" },
+      { label: "Otter public API", url: "https://help.otter.ai/hc/en-us/articles/36130822688279-Otter-ai-Public-API" },
+    ] },
+  ],
+  steps: [
+    { id: "schedule", label: "Schedule", icon: "date", input: "Case plan + attendees", provider: "Google Calendar or Outlook", output: "Invite, room, conference link", next: "Room readiness", action: "Open room readiness", view: "rooms" },
+    { id: "join", label: "Join", icon: "do", input: "Calendar event", provider: "Zoom or Teams", output: "Meeting ID + attendance context", next: "Meeting capture", action: "Open case handoff", view: "handoff" },
+    { id: "capture", label: "Capture", icon: "find", input: "Meeting session", provider: "Zoom, Teams, or transcription service", output: "Transcript, recording, summary", next: "Normalize", action: "Open case handoff", view: "handoff" },
+    { id: "normalize", label: "Normalize", icon: "sourced", input: "Transcript + notes", provider: "MeetHub adapter boundary", output: "Source-linked meeting artifact", next: "Next action", action: "Open case handoff", view: "handoff" },
+    { id: "act", label: "Act", icon: "next", input: "Reviewed action item", provider: "MeetHub workflow", output: "Follow-up invite or report update", next: "Case plan", action: "Return to Today", view: "today" },
+  ],
+  checks: [
+    { label: "Source stays visible", body: "Every transcript, invite, and summary keeps its originating vendor and timestamp.", icon: "sourced", tone: "good", status: "Shown" },
+    { label: "Client tool remains authoritative", body: "MeetHub stages a handoff; it does not replace the client’s calendar or meeting system.", icon: "scope", tone: "good", status: "Bounded" },
+    { label: "Consent and admin access are explicit", body: "OAuth scopes, transcript policy, recording access, and retention are approval gates.", icon: "blocked", tone: "warn", status: "Gate" },
+    { label: "Failure has a recovery path", body: "If a webhook or transcript is unavailable, the record stays pending with a manual export route.", icon: "waiting", tone: "info", status: "Pending path" },
+  ],
+  boundary: "This is interoperability proof at the product-contract level, not a claim that MeetHub is connected to a client tenant. A production build would add provider-specific OAuth, webhook verification, tenant policy checks, consent, retention rules, retries, and audit logs before any calendar write, meeting artifact import, or case-plan update.",
 };
 
 export const RECOMMENDATIONS = [

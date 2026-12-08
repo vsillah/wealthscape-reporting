@@ -70,8 +70,17 @@ export const Icon = ({ k, size = 14 }) => (
   <svg className="ico" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[k]}</svg>
 );
 
-export const ProviderMark = ({ mark, tone, label }) => (
-  <span className={`provider-mark ${tone || ""}`} aria-label={label} title={label}>{mark}</span>
+export function BrandMark({ src, label, fallback, tone, size = 30, className = "" }) {
+  const [failed, setFailed] = React.useState(false);
+  const hasImage = Boolean(src) && !failed;
+  const classes = `provider-mark ${tone || ""}${hasImage ? " brand-icon" : " fallback"}${className ? ` ${className}` : ""}`;
+  return hasImage
+    ? <img className={classes} src={src} width={size} height={size} alt="" title={label} onError={() => setFailed(true)} />
+    : <span className={classes} role="img" aria-label={label} title={label}>{fallback || label?.charAt(0) || "?"}</span>;
+}
+
+export const ProviderMark = ({ mark, tone, label, brandIcon, size = 30 }) => (
+  <BrandMark src={brandIcon} label={label} fallback={mark} tone={tone} size={size} />
 );
 
 // The status vocabulary. Every status in the app is one of these: an icon, a tone

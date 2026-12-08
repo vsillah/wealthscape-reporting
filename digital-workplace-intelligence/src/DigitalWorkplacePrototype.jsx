@@ -20,11 +20,11 @@ const NAV = [
   { stage: "Today", items: [{ id: "today" }] },
   { stage: "Decide", items: [{ id: "brief" }] },
   { stage: "Understand", items: [{ id: "research" }, { id: "workday" }, { id: "outcomes" }] },
-  { stage: "Act", items: [{ id: "finder", l1: "Tools", children: ["finder", "rooms", "handoff", "support"] }] },
+  { stage: "Act", items: [{ id: "finder", l1: "Tools", children: ["finder", "rooms", "handoff", "support", "interop"] }] },
   { stage: "Plan", items: [{ id: "caseplan" }, { id: "waves" }, { id: "scorecard" }] },
   { stage: "Review", items: [{ id: "claims", l1: "Evidence", children: ["claims", "sources", "questions", "gates"] }] },
 ];
-const parent = (v) => (["finder", "rooms", "handoff", "support"].includes(v) ? "Tools" : ["claims", "sources", "questions", "gates"].includes(v) ? "Evidence" : null);
+const parent = (v) => (["finder", "rooms", "handoff", "support", "interop"].includes(v) ? "Tools" : ["claims", "sources", "questions", "gates"].includes(v) ? "Evidence" : null);
 const currentRoute = () => ({ ...routeFromHash(typeof window !== "undefined" ? window.location.hash : ""), governanceOrigin: typeof window !== "undefined" ? window.history.state?.governanceOrigin : null });
 const THEMES = [["system", "System"], ["light", "Light"], ["dark", "Dark"]];
 const readTheme = () => { try { return window.localStorage.getItem("atv-theme") || "system"; } catch (e) { return "system"; } };
