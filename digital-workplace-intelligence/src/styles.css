@@ -1178,23 +1178,15 @@ h3 { font-size: 14px; }
 .case-inperson-prep-grid small { color: var(--ink-3); font-size: 10.5px; line-height: 1.4; }
 .case-inperson-stage-next { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .case-inperson-stage-next > span { color: var(--ink-3); font-size: 11px; }
-.case-inperson-room { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: #17241e; }
-.case-inperson-camera { position: absolute; inset: 0; transition: transform .55s ease; transform-origin: center; }
-.case-inperson-room[data-speaker="amara"] .case-inperson-camera { transform: scale(1.08) translateX(3%); }
-.case-inperson-room[data-speaker="jordan"] .case-inperson-camera { transform: scale(1.08); }
-.case-inperson-room[data-speaker="sam"] .case-inperson-camera { transform: scale(1.08) translateX(-3%); }
-.case-inperson-room-image { display: block; width: 100%; height: 100%; object-fit: cover; }
-.case-inperson-room-tag, .case-inperson-focus { position: absolute; z-index: 3; left: 10px; padding: 5px 8px; border-radius: 4px; background: rgba(9, 24, 16, .86); color: #fff; font-size: 10.5px; font-weight: 700; }
-.case-inperson-room-tag { top: 10px; }
-.case-inperson-focus { bottom: 10px; }
+.case-inperson-media video { display: block; width: 100%; aspect-ratio: 16 / 9; border: 1px solid var(--line); border-radius: var(--radius); background: #17241e; }
+.case-inperson-media.is-takeaways { width: min(100%, 420px); }
+.case-inperson-media.is-hidden { display: none; }
 .case-inperson-speakers { display: flex; flex-wrap: wrap; gap: 6px; }
 .case-inperson-speakers button { display: flex; align-items: center; gap: 6px; padding: 6px 9px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; font-size: 11px; text-align: left; cursor: pointer; }
 .case-inperson-speakers button.active { border-color: var(--selection-border); background: var(--selection-fill); color: var(--accent); }
 .case-inperson-speakers button span:last-child { display: grid; gap: 1px; }
 .case-inperson-speakers small { color: var(--ink-3); font-size: 10px; }
 .case-inperson-media-note { color: var(--ink-3); font-size: 11px; }
-.case-inperson-audio audio { display: block; width: 100%; }
-.case-inperson-audio.is-hidden { display: none; }
 .case-inperson-takeaways .case-artifact-notes, .case-inperson-takeaways .case-artifact-actions { margin-top: 1px; }
 @media (max-width: 900px) {
   .case-artifact-main { grid-template-columns: minmax(0, 1fr); }
@@ -1205,11 +1197,7 @@ h3 { font-size: 14px; }
   .case-inperson-prep-room { grid-template-columns: minmax(0, 1fr); }
   .case-inperson-prep-room img { min-height: 0; aspect-ratio: 16 / 9; }
   .case-inperson-stages button { padding: 8px 6px; font-size: 11px; }
-  .case-inperson-room-tag, .case-inperson-focus { font-size: 9px; }
   .case-inperson-speakers button { flex: 1 1 95px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .case-inperson-camera { transition: none; }
 }
 .l1[aria-current="page"], .l2[aria-current="page"] { background: var(--side-active); }
 .meter i, .nbar i, .bar-s, .lead-bar i.delivery, .lead-legend i.delivery,

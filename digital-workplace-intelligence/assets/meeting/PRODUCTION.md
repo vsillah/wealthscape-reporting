@@ -68,7 +68,7 @@ marked ready in sample data. The smaller U-shaped setup permits empty chairs
 between participants. Its content-sharing setup changes only browser-session
 state. The room image is representative, not a live view or verified booking.
 
-In room uses `public/assets/meeting/project-meridian-in-room.webp` (SHA-256
+The London composition starts from `public/assets/meeting/project-meridian-in-room.webp` (SHA-256
 `c528e4e7f7afd9e3362e08a0a71deb8c81d80567e16ca74f93203128fed310ad`),
 a static synthetic scene created on 2026-12-07 with the built-in image generation
 tool. Its source references are the already committed synthetic room
@@ -77,12 +77,35 @@ tool. Its source references are the already committed synthetic room
 `sam-okafor.webp`. The generation instruction preserved the room layout and
 participant identities and placed all three around the U-shaped table with
 visible unoccupied seats between them, natural seated bodies, chairs, and
-table occlusion. No real-person
-likeness or private material was supplied. No new video, voice, or live provider
-call was made for this variant. The image is an illustration, not a photograph
-of London 4C or a recording of the conversation. A deterministic CSS camera
-shift driven by the shared cue times changes focus while retaining the group
-scene; it is not recorded camera movement or lip-sync.
+table occlusion. No real-person likeness or private material was supplied.
+The image is an illustration, not a photograph of London 4C.
+
+HeyGen Video 1 animated that scene into a continuous group-room shot with
+visible head, hand, and body movement. The submitted input was only the
+synthetic London composite (HeyGen asset `3f8d91af8bd04d83bd9220a33ddf1a7d`);
+the full generation instruction is in `INPERSON_HEYGEN_PROMPT.txt`. Generation
+`d9844f3963604d9ca0a8bcf94cb08f1f` used `heygen-video-1`, 18 seconds,
+768p requested, quality prompt enhancement, seed `4175065287`, and returned
+a 1344 × 768, 18.625-second H.264/AAC clip. Its stable page is
+https://app.heygen.com/videos/d9844f3963604d9ca0a8bcf94cb08f1f . The
+checked-in source is `assets/meeting/sources/london-in-room-heygen.mp4` with
+SHA-256 `e470ff9526e31dfa04fa7215d61e0b89563fce847bab13d690474791241cd088`.
+The Pro balance moved from 1,679 to 1,652 plan credits (27 consumed); no
+purchase, Higgsfield call, or new ElevenLabs generation was made.
+
+Run `python3 scripts/build-inperson-meeting.py` from this package to recreate
+`public/assets/meeting/project-meridian-in-room-motion.mp4` from the checked-in
+HeyGen source and existing AAC track without a provider call. The script trims
+the source to the 18-second cue timeline, replaces its audio with the committed
+synthetic voice track, and applies a small eased group-preserving pan at 6 and
+12 seconds. The final 1280 × 720, 24 fps H.264/AAC MP4 has 432 video frames,
+duration 18.00 seconds, and SHA-256
+`8ef8cbd78a1cc7ff63a832d1f8b6e3f09e32c8206e065d86e3d52e30a54a1eb5`.
+The people visibly move in the HeyGen source and final video; the camera focus
+is a local edit. The model was not supplied the exact speech recording, so
+frame-accurate lip-sync to the replaced voice track is not claimed. No meeting
+was recorded.
+
 Takeaways uses the same exact transcript, source cues, notes, highlighted
 phrases, and local downstream action targets as the video-conference artifact.
 
@@ -91,6 +114,6 @@ of the AAC track in the checked-in conference MP4 (`ffmpeg -i
 public/assets/meeting/project-meridian-synthetic.mp4 -vn -c:a copy
 public/assets/meeting/project-meridian-synthetic-audio.m4a`). Its 18-second
 timing uses the same cues, notes, and local action targets as the conference
-artifact. The original MP4 and provider source clips remain unchanged. This
-journey uses no room, calendar, voice, image, or video provider at runtime. The
-static image generation exposed no credit or billing receipt in this task.
+artifact. The original conference MP4 and its provider source clips remain
+unchanged. This journey uses no room, calendar, voice, image, or video provider
+at runtime. The static image generation exposed no credit or billing receipt.

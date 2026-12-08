@@ -9,7 +9,7 @@ const speakerById = Object.fromEntries(people.map((person) => [person.id, person
 const timeLabel = (seconds) => `0:${String(seconds).padStart(2, "0")}`;
 
 export default function InPersonJourney({ followUpStaged, caseStepStaged, onStageFollowUp, onStageCaseStep }) {
-  const audio = useRef(null);
+  const video = useRef(null);
   const [stage, setStage] = useState("Prep");
   const [activeCue, setActiveCue] = useState(MEETING_CUES[0].id);
   const [sharingStaged, setSharingStaged] = useState(false);
@@ -21,12 +21,12 @@ export default function InPersonJourney({ followUpStaged, caseStepStaged, onStag
   const seekCue = (id) => {
     const cue = MEETING_CUES.find((item) => item.id === id);
     if (!cue) return;
-    if (audio.current) audio.current.currentTime = cue.start;
+    if (video.current) video.current.currentTime = cue.start;
     setActiveCue(id);
   };
   const activateCueAction = (cue) => {
     seekCue(cue.id);
-    audio.current?.pause();
+    video.current?.pause();
     if (cue.action === "followUp") onStageFollowUp();
     if (cue.action === "caseStep") onStageCaseStep();
     requestAnimationFrame(() => {
@@ -40,10 +40,10 @@ export default function InPersonJourney({ followUpStaged, caseStepStaged, onStag
     <div className="sec-head"><div><span className="cap-l"><Icon k="seats" size={12} />In-person meeting journey</span><h2>Options review · in room</h2></div><Label>Synthetic room · local prototype</Label></div>
     <p className="case-artifact-intro">Prepare the sample room, follow the conversation in place, then carry its decisions into the case plan.</p>
     <div className="case-inperson-stages" role="tablist" aria-label="In-person meeting stages">
-      {IN_PERSON_JOURNEY.stages.map((item, index) => <button key={item} role="tab" type="button" aria-selected={stage === item} onClick={() => setStage(item)}><span>{index + 1}</span>{item}</button>)}
+      {IN_PERSON_JOURNEY.stages.map((item, index) => <button key={item} role="tab" type="button" aria-selected={stage === item} onClick={() => { if (item === "Prep") video.current?.pause(); setStage(item); }}><span>{index + 1}</span>{item}</button>)}
     </div>
 
-    <div className={stage === "Prep" ? "case-inperson-audio is-hidden" : "case-inperson-audio"}><audio ref={audio} controls preload="metadata" aria-label="Synthetic in-person meeting audio" onTimeUpdate={(event) => setActiveCue(cueAtTime(event.currentTarget.currentTime))} onSeeked={(event) => setActiveCue(cueAtTime(event.currentTarget.currentTime))} onError={() => setMediaError(true)}><source src={IN_PERSON_JOURNEY.audio} type="audio/mp4" />The transcript remains available if audio cannot play.</audio>{mediaError && <p className="case-artifact-error" role="alert">The sample audio could not load. The transcript remains available.</p>}</div>
+    <div className={`case-inperson-media${stage === "Prep" ? " is-hidden" : stage === "Takeaways" ? " is-takeaways" : ""}`}><video ref={video} controls playsInline preload="metadata" aria-label="Synthetic London 4C in-person meeting video" onTimeUpdate={(event) => setActiveCue(cueAtTime(event.currentTarget.currentTime))} onSeeked={(event) => setActiveCue(cueAtTime(event.currentTarget.currentTime))} onError={() => setMediaError(true)}><source src={IN_PERSON_JOURNEY.video} type="video/mp4" />The transcript remains available if video cannot play.</video>{mediaError && <p className="case-artifact-error" role="alert">The sample video could not load. The transcript remains available.</p>}</div>
 
     {stage === "Prep" && <div className="case-inperson-prep" role="tabpanel" aria-label="Prep">
       <div className="case-inperson-prep-room">
@@ -59,22 +59,16 @@ export default function InPersonJourney({ followUpStaged, caseStepStaged, onStag
     </div>}
 
     {stage === "In room" && <div className="case-inperson-inroom" role="tabpanel" aria-label="In room">
-      <div className="case-inperson-room" data-speaker={speaker} role="img" aria-label={`Illustrative room composition with Amara Nwosu, Jordan Lee, and Sam Okafor seated together; camera focus on ${speakerById[speaker].name}`}>
-        <div className="case-inperson-camera">
-          <img className="case-inperson-room-image" src={IN_PERSON_JOURNEY.sceneImage} alt="" />
-        </div>
-        <span className="case-inperson-room-tag">Illustrative composition · no meeting recorded</span>
-        <span className="case-inperson-focus">Camera focus: {speakerById[speaker].name}</span>
-      </div>
+      <p className="case-inperson-media-note">Illustrative HeyGen motion in the synthetic London 4C room · no meeting was recorded. Speaker: {speakerById[speaker].name}.</p>
       <div className="case-inperson-speakers" aria-label="Seek to speaker">
         {MEETING_CUES.map((cue) => <button key={cue.id} className={activeCue === cue.id ? "active" : ""} onClick={() => seekCue(cue.id)}><PersonPortrait name={speakerById[cue.speaker].name} src={speakerById[cue.speaker].portrait} size="xs" decorative /><span>{speakerById[cue.speaker].name}<small>{timeLabel(cue.start)}</small></span></button>)}
       </div>
-      <p className="case-inperson-media-note">The camera movement is a deterministic focus effect over one synthetic room image. The original synthetic voices play from local audio.</p>
+      <p className="case-inperson-media-note">The video uses the committed synthetic scene and the existing local voice track. Cue selection seeks this MP4.</p>
       <div className="case-inperson-stage-next"><span>Review the cue-linked record and stage only local next steps.</span><button className="btn small primary" onClick={() => setStage("Takeaways")}>Review takeaways <Arrow /></button></div>
     </div>}
 
     {stage === "Takeaways" && <div className="case-inperson-takeaways" role="tabpanel" aria-label="Takeaways">
-      <div className="case-artifact-subhead"><h3>Transcript</h3><span className="muted">Select a line to seek the local audio</span></div>
+      <div className="case-artifact-subhead"><h3>Transcript</h3><span className="muted">Select a line to seek the local video</span></div>
       <div className="case-artifact-cues">{MEETING_CUES.map((cue) => {
         const actionIndex = cue.text.indexOf(cue.actionText);
         return <article key={cue.id} className="case-artifact-cue" aria-current={activeCue === cue.id ? "true" : undefined}>

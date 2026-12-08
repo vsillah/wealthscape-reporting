@@ -22,6 +22,7 @@ export const IN_PERSON_JOURNEY = {
   roomId: "lon",
   roomImage: "/assets/rooms/london-4c.webp",
   sceneImage: "/assets/meeting/project-meridian-in-room.webp",
+  video: "/assets/meeting/project-meridian-in-room-motion.mp4",
   audio: "/assets/meeting/project-meridian-synthetic-audio.m4a",
   sharing: "Options page and decision brief outline",
 };
