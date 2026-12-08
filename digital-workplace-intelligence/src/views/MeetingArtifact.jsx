@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
-import { TEAM_LEAD_CASE_PLAN } from "../data.js";
+import { TEAM_LEAD_CASE_PLAN, VENDOR_BRANDS } from "../data.js";
 import { MEETING_ACTIONS, MEETING_CUES, MEETING_NOTES, actionTarget, cueAtTime } from "../meetingArtifact.js";
-import { Arrow, Icon, Label, PersonPortrait, Status } from "../ui.jsx";
+import { Arrow, Icon, Label, PersonPortrait, ProviderMark, Status } from "../ui.jsx";
 
 const speakerById = Object.fromEntries(TEAM_LEAD_CASE_PLAN.members.map((member) => [member.id, member]));
 const timeLabel = (seconds) => `0:${String(seconds).padStart(2, "0")}`;
@@ -35,6 +35,7 @@ export default function MeetingArtifact({ followUpStaged, caseStepStaged, onStag
     <section className="card case-artifact" aria-label="Synthetic meeting artifact">
       <div className="sec-head">
         <div><span className="cap-l"><Icon k="transcript" size={12} />Meeting to next action</span><h2>Options review excerpt</h2></div>
+        <span className="meeting-provider" aria-label="Synthetic Zoom meeting artifact"><ProviderMark mark={VENDOR_BRANDS.zoom.mark} tone={VENDOR_BRANDS.zoom.tone} label={VENDOR_BRANDS.zoom.brandLabel} brandIcon={VENDOR_BRANDS.zoom.brandIcon} size={24} /><b>Zoom artifact</b></span>
         <Label>Synthetic meeting · local prototype</Label>
       </div>
       <p className="case-artifact-intro">A short sample conversation connects the transcript to a follow up and the case plan.</p>

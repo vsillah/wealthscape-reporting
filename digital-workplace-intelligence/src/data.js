@@ -282,11 +282,19 @@ export const CAPABILITIES = [
 
 // Illustrative connector map for the hub. These are not live integrations or BCG
 // telemetry; each row shows the shape of a future permissioned data flow.
+export const VENDOR_BRANDS = {
+  googleCalendar: { name: "Google Calendar", mark: "G", tone: "google", brandIcon: "https://calendar.google.com/googlecalendar/images/favicons_2020q4/calendar_31.ico", brandLabel: "Google Calendar official mark" },
+  outlook: { name: "Outlook", mark: "O", tone: "outlook", brandIcon: "https://outlook.office.com/mail/favicon.ico", brandLabel: "Outlook official mark" },
+  zoom: { name: "Zoom", mark: "Z", tone: "zoom", brandIcon: "https://zoom.us/favicon.ico", brandLabel: "Zoom official mark" },
+  teams: { name: "Microsoft Teams", mark: "T", tone: "teams", brandIcon: "https://teams.microsoft.com/favicon.ico", brandLabel: "Microsoft Teams official mark" },
+  readAi: { name: "Read AI", mark: "R", tone: "read-ai", brandIcon: "https://cdn.prod.website-files.com/614e5e239ea0f25fe5b6a797/615f71de842b191ea061fda6_ReadLogomark_256x256.png", brandLabel: "Read AI official mark" },
+};
+
 export const CALENDAR_PROVIDERS = [
-  { id: "google-calendar", name: "Google Calendar", mark: "G", tone: "google", status: "sample" },
-  { id: "outlook", name: "Outlook", mark: "O", tone: "outlook", status: "sample" },
+  { id: "google-calendar", ...VENDOR_BRANDS.googleCalendar, status: "sample" },
+  { id: "outlook", ...VENDOR_BRANDS.outlook, status: "sample" },
   { id: "apple-calendar", name: "Apple Calendar", mark: "A", tone: "apple", status: "sample" },
-  { id: "zoom-scheduler", name: "Zoom Scheduler", mark: "Z", tone: "zoom", status: "sample" },
+  { id: "zoom-scheduler", ...VENDOR_BRANDS.zoom, name: "Zoom Scheduler", status: "sample" },
 ];
 
 export const INTEGRATIONS = [
@@ -311,6 +319,7 @@ export const INTEGRATIONS = [
     icon: "do",
     status: "sample",
     statusLabel: "Illustrative flow",
+    provider: VENDOR_BRANDS.zoom,
     collects: "Meeting title, participants, transcript and decisions",
     lands: "Today close-out and Decision brief",
     access: "Requires meeting permission and transcript access",

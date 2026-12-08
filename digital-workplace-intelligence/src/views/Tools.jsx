@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { TOOLS, SERVED_BAR, INTEROPERABILITY } from "../data.js";
 import { cap, byN, ratio, NONE, pct } from "../model.js";
-import { Label, Check, AreaChip, WsHead, Status, Icon, Info, More } from "../ui.jsx";
+import { BrandMark, Label, Check, AreaChip, WsHead, Status, Icon, Info, More } from "../ui.jsx";
 import { FeedRow } from "./Today.jsx";
 import { VIEW_LABEL } from "../evidence.js";
 import { toolInit, feedFor } from "../journey.js";
@@ -34,9 +34,7 @@ const TABS = ["finder", "rooms", "handoff", "support", "interop"];
 const EVIDENCE = { finder: ["C-08", "C-17", "C-22"], rooms: ["C-03", "C-15", "C-22"], handoff: ["C-16", "C-22"], support: ["C-05", "C-14", "C-22"], interop: ["C-23"] };
 
 function VendorMark({ vendor, size = 28 }) {
-  const [failed, setFailed] = useState(false);
-  if (failed || !vendor.brandIcon) return <span className="interop-brand-mark fallback" aria-hidden="true">{vendor.name.charAt(0)}</span>;
-  return <img className="interop-brand-mark" src={vendor.brandIcon} width={size} height={size} alt="" title={vendor.brandLabel} onError={() => setFailed(true)} />;
+  return <BrandMark src={vendor.brandIcon} label={vendor.brandLabel} fallback={vendor.name.charAt(0)} tone={vendor.tone} size={size} className="interop-brand-mark" />;
 }
 
 // Reveals items one at a time, so a check reads as work being done.
