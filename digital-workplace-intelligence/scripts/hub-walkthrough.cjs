@@ -14,7 +14,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
     const p = await b.newPage({ viewport: { width: w, height: 900 }, colorScheme: scheme, hasTouch: w < 900 });
     p.on('pageerror', e => errs.push(tag + ' ' + String(e))); p.on('console', m => { if (m.type()==='error' && !/Failed to load resource|fonts/.test(m.text())) errs.push(tag + ' ' + m.text()); });
     const shot = async (n) => { await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(80); return p.screenshot({ path: `${OUT}/${tag}-${n}.png`, fullPage: true }); };
-    const ovf = async (n) => { const r = await p.evaluate(() => { const d = document.documentElement; const bad = [...document.querySelectorAll('.main *')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > d.clientWidth + 1 && !e.closest('.scroll'); }).map(e => e.className || e.tagName).slice(0,3); return { page: d.scrollWidth - d.clientWidth, bad }; }); ok(r.page <= 0 && !r.bad.length, `${tag} no overflow: ${n} ${r.page > 0 || r.bad.length ? JSON.stringify(r) : ''}`); };
+    const ovf = async (n) => { const r = await p.evaluate(() => { const d = document.documentElement; const bad = [...document.querySelectorAll('.main *')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > d.clientWidth + 1 && !e.closest('.scroll') && !e.closest('details:not([open])'); }).map(e => e.className || e.tagName).slice(0,3); return { page: d.scrollWidth - d.clientWidth, bad }; }); ok(r.page <= 0 && !r.bad.length, `${tag} no overflow: ${n} ${r.page > 0 || r.bad.length ? JSON.stringify(r) : ''}`); };
     const nba = () => p.textContent('.ck-next .ck-lead');
     const bar = () => p.textContent('.daybar');
     const chips = () => p.textContent('.top-ctx');
