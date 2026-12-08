@@ -1264,6 +1264,8 @@ h3 { font-size: 14px; }
 .interop-vendor { width: 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; text-align: left; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px; cursor: pointer; }
 .interop-vendor:hover, .interop-vendor.selected { border-color: var(--accent); background: var(--surface-2); }
 .interop-vendor-icon, .interop-step-icon, .check-mark { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--surface-2); color: var(--accent); }
+.interop-brand-mark { display: block; width: 26px; height: 26px; object-fit: contain; border-radius: 6px; background: #fff; padding: 3px; }
+.interop-brand-mark.fallback { display: grid; place-items: center; padding: 0; background: var(--accent); color: var(--surface-1); font-size: 14px; font-weight: 800; }
 .interop-vendor-main { display: grid; gap: 2px; min-width: 0; }
 .interop-vendor-main small { color: var(--ink-3); font-size: 12px; }
 .interop-vendor-detail, .interop-inspector { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 10px; }

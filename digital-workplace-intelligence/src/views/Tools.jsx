@@ -33,6 +33,12 @@ function Tile({ label, value, from, good, note }) {
 const TABS = ["finder", "rooms", "handoff", "support", "interop"];
 const EVIDENCE = { finder: ["C-08", "C-17", "C-22"], rooms: ["C-03", "C-15", "C-22"], handoff: ["C-16", "C-22"], support: ["C-05", "C-14", "C-22"], interop: ["C-23"] };
 
+function VendorMark({ vendor, size = 28 }) {
+  const [failed, setFailed] = useState(false);
+  if (failed || !vendor.brandIcon) return <span className="interop-brand-mark fallback" aria-hidden="true">{vendor.name.charAt(0)}</span>;
+  return <img className="interop-brand-mark" src={vendor.brandIcon} width={size} height={size} alt="" title={vendor.brandLabel} onError={() => setFailed(true)} />;
+}
+
 // Reveals items one at a time, so a check reads as work being done.
 function useReveal(total, runKey, instant) {
   const [st, setSt] = useState({ key: 0, n: 0 });
@@ -360,14 +366,14 @@ function Interop({ ctx }) {
           <div className="interop-vendors" role="list" aria-label="Interoperability vendors">
             {INTEROPERABILITY.vendors.map((v) => (
               <button key={v.id} className={"interop-vendor" + (v.id === vendor.id ? " selected" : "")} onClick={() => setVendorId(v.id)} aria-pressed={v.id === vendor.id}>
-                <span className="interop-vendor-icon"><Icon k={v.icon} size={17} /></span>
+                <span className="interop-vendor-icon"><VendorMark vendor={v} /></span>
                 <span className="interop-vendor-main"><b>{v.name}</b><small>{v.kind} · {v.direction}</small></span>
                 <Status kind={v.tone}>{v.status}</Status>
               </button>
             ))}
           </div>
           <div className="interop-vendor-detail" aria-live="polite">
-            <div className="row"><Icon k={vendor.icon} size={16} /><b>{vendor.name}</b><Status kind={vendor.tone}>{vendor.status}</Status></div>
+            <div className="row"><VendorMark vendor={vendor} size={30} /><b>{vendor.name}</b><Status kind={vendor.tone}>{vendor.status}</Status></div>
             <dl className="strip compact">
               <div><dt>Collected</dt><dd>{vendor.artifacts.join(" · ")}</dd></div>
               <div><dt>Sent to</dt><dd>{vendor.destination}</dd></div>
