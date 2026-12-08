@@ -14,7 +14,7 @@ test('opt-in Auth boundary exposes loading, unconfigured, and useful passkey err
     assert.match(loading, /role="status"/)
     assert.match(loading, /Checking Convex identity/)
     assert.match(unconfigured, /role="alert"/)
-    assert.match(unconfigured, /only in development with a configured deployment URL/)
+    assert.match(unconfigured, /required deployment or opt-in configuration is unavailable/)
     assert.match(authErrorMessage({ error: 'WEBAUTHN_UNSUPPORTED' }), /does not support passkeys/)
     assert.match(authErrorMessage({ error: 'NOT_ALLOWED' }), /cancelled or timed out/)
     assert.equal(Object.hasOwn(manualPasskeyCeremonies, 'autofill'), false)

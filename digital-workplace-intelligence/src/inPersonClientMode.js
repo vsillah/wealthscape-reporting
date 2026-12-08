@@ -1,6 +1,7 @@
-// The existing prototype always starts in fixture mode. A query-string opt-in
-// may mount Auth, but it cannot activate meeting persistence or provider writes.
-export function resolveInPersonClientMode({ requested = false, url = "", development = false } = {}) {
+// Fixture mode is always the default. Auth requires both the existing route
+// opt-in and an explicitly permitted environment/build configuration.
+export function resolveInPersonClientMode({ requested = false, url = "", development = false, productionOptIn = false } = {}) {
   if (!requested) return "fixture";
-  return development && /^https:\/\/[^/]+\.convex\.cloud$/.test(url) ? "convex-auth" : "unconfigured";
+  const configured = /^https:\/\/[a-z0-9-]+\.convex\.cloud$/i.test(String(url).trim());
+  return configured && (development || productionOptIn) ? "convex-auth" : "unconfigured";
 }
