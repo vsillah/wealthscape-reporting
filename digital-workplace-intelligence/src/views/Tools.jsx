@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { TOOLS, SERVED_BAR, INTEROPERABILITY } from "../data.js";
 import { cap, byN, ratio, NONE, pct } from "../model.js";
-import { BrandMark, Label, Check, AreaChip, WsHead, Status, Icon, Info, More } from "../ui.jsx";
+import { BrandMark, MeetHubBrand, Label, Check, AreaChip, WsHead, Status, Icon, Info, More } from "../ui.jsx";
 import { FeedRow } from "./Today.jsx";
 import { VIEW_LABEL } from "../evidence.js";
 import { toolInit, feedFor } from "../journey.js";
@@ -35,6 +35,14 @@ const EVIDENCE = { finder: ["C-08", "C-17", "C-22"], rooms: ["C-03", "C-15", "C-
 
 function VendorMark({ vendor, size = 28 }) {
   return <BrandMark src={vendor.brandIcon} label={vendor.brandLabel} fallback={vendor.name.charAt(0)} tone={vendor.tone} size={size} className="interop-brand-mark" />;
+}
+
+// Keep the fixture copy as plain data while rendering its product name with the
+// same theme-aware asset used by the shell.
+function BrandedCopy({ children }) {
+  return <span>{children.split("MeetHub").flatMap((part, index) =>
+    index ? [<MeetHubBrand key={index} treatment="lockup" className="meethub-brand-inline" />, part] : [part]
+  )}</span>;
 }
 
 // Reveals items one at a time, so a check reads as work being done.
@@ -353,14 +361,14 @@ function Interop({ ctx }) {
   return (
     <div className="ws">
       <section className="callout interop-banner">
-        <div className="row"><Icon k="sourced" size={16} /><b>Interoperability proof, not live activation</b><Info label="What this means">This surface maps the data that would move between MeetHub and each vendor. It uses synthetic records only: no OAuth tokens, provider writes, meeting recordings, or customer data are connected.</Info></div>
-        <p>Calendar, meeting, and transcription systems can remain the client’s preferred tools while MeetHub carries a normalized meeting record forward.</p>
+        <div className="row"><Icon k="sourced" size={16} /><b>Interoperability proof, not live activation</b><Info label="What this means"><BrandedCopy>This surface maps the data that would move between MeetHub and each vendor. It uses synthetic records only: no OAuth tokens, provider writes, meeting recordings, or customer data are connected.</BrandedCopy></Info></div>
+        <p><BrandedCopy>Calendar, meeting, and transcription systems can remain the client’s preferred tools while MeetHub carries a normalized meeting record forward.</BrandedCopy></p>
         <div className="row"><Label>Fixture only</Label><Label kind="sample">No live accounts</Label><button className="btn small" onClick={() => ctx.seeEvidence(EVIDENCE.interop)}>Evidence boundary</button></div>
       </section>
 
       <div className="interop-grid">
         <section className="card">
-          <div className="section-head"><div><p className="cap-l">Vendor adapters</p><h2>Keep the client’s tools in place</h2></div><Info label="Adapter model">A provider adapter translates events into a stable MeetHub meeting record. The client chooses which account, scopes, retention policy, and admin approvals apply.</Info></div>
+          <div className="section-head"><div><p className="cap-l">Vendor adapters</p><h2>Keep the client’s tools in place</h2></div><Info label="Adapter model"><BrandedCopy>A provider adapter translates events into a stable MeetHub meeting record. The client chooses which account, scopes, retention policy, and admin approvals apply.</BrandedCopy></Info></div>
           <div className="interop-vendors" role="list" aria-label="Interoperability vendors">
             {INTEROPERABILITY.vendors.map((v) => (
               <button key={v.id} className={"interop-vendor" + (v.id === vendor.id ? " selected" : "")} onClick={() => setVendorId(v.id)} aria-pressed={v.id === vendor.id}>
@@ -374,11 +382,11 @@ function Interop({ ctx }) {
             <div className="row"><VendorMark vendor={vendor} size={30} /><b>{vendor.name}</b><Status kind={vendor.tone}>{vendor.status}</Status></div>
             <dl className="strip compact">
               <div><dt>Collected</dt><dd>{vendor.artifacts.join(" · ")}</dd></div>
-              <div><dt>Sent to</dt><dd>{vendor.destination}</dd></div>
+              <div><dt>Sent to</dt><dd><BrandedCopy>{vendor.destination}</BrandedCopy></dd></div>
               <div><dt>Access boundary</dt><dd>{vendor.auth}</dd></div>
             </dl>
             <More summary="Show implementation proof">
-              <p>{vendor.proof}</p>
+              <p><BrandedCopy>{vendor.proof}</BrandedCopy></p>
               {(vendor.sourceLinks || [{ label: "Open official implementation notes", url: vendor.sourceUrl }]).map((link) => <a key={link.url} href={link.url} target="_blank" rel="noreferrer">{link.label} <span aria-hidden="true">↗</span></a>)}
             </More>
           </div>
@@ -390,7 +398,7 @@ function Interop({ ctx }) {
             {INTEROPERABILITY.steps.map((s, i) => (
               <li key={s.id} className={s.id === step.id ? "selected" : ""}>
                 <button onClick={() => setStepId(s.id)} aria-pressed={s.id === step.id}>
-                  <span className="interop-step-no num">{i + 1}</span><span className="interop-step-icon"><Icon k={s.icon} size={15} /></span><b>{s.label}</b><small>{s.provider}</small>
+                  <span className="interop-step-no num">{i + 1}</span><span className="interop-step-icon"><Icon k={s.icon} size={15} /></span><b>{s.label}</b><small><BrandedCopy>{s.provider}</BrandedCopy></small>
                 </button>
               </li>
             ))}
@@ -399,7 +407,7 @@ function Interop({ ctx }) {
             <div className="row"><span className="interop-step-no num">{INTEROPERABILITY.steps.findIndex((s) => s.id === step.id) + 1}</span><b>{step.label}</b><span className="muted">{step.next}</span></div>
             <dl className="strip compact">
               <div><dt>Input</dt><dd>{step.input}</dd></div>
-              <div><dt>Provider role</dt><dd>{step.provider}</dd></div>
+              <div><dt>Provider role</dt><dd><BrandedCopy>{step.provider}</BrandedCopy></dd></div>
               <div><dt>Output</dt><dd>{step.output}</dd></div>
             </dl>
             <div className="row"><button className="btn small primary" onClick={() => ctx.go(step.view)}>{step.action} <span aria-hidden="true">→</span></button><span className="muted">Fixture route only; no live call runs.</span></div>
@@ -410,10 +418,10 @@ function Interop({ ctx }) {
       <section className="card interop-proof">
         <div className="section-head"><div><p className="cap-l">Proof checklist</p><h2>What a client review would verify</h2></div><Info label="Evidence standard">A proof is a visible contract: source event, normalized record, destination, authorization boundary, and recovery path.</Info></div>
         <div className="interop-checks">
-          {INTEROPERABILITY.checks.map((c) => <div className="interop-check" key={c.label}><span className="check-mark"><Icon k={c.icon} size={14} /></span><div><b>{c.label}</b><p>{c.body}</p></div><Status kind={c.tone}>{c.status}</Status></div>)}
+          {INTEROPERABILITY.checks.map((c) => <div className="interop-check" key={c.label}><span className="check-mark"><Icon k={c.icon} size={14} /></span><div><b>{c.label}</b><p><BrandedCopy>{c.body}</BrandedCopy></p></div><Status kind={c.tone}>{c.status}</Status></div>)}
         </div>
         <More summary="Read the client handoff boundary">
-          <p>{INTEROPERABILITY.boundary}</p>
+          <p><BrandedCopy>{INTEROPERABILITY.boundary}</BrandedCopy></p>
           <div className="row"><Label>Fixture-backed</Label><Label kind="estimate">Client authorization required</Label><button className="btn small" onClick={() => ctx.go("today")}>Return to Today <span aria-hidden="true">→</span></button></div>
         </More>
       </section>

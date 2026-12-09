@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AUTHOR, GROUPS, RELATIONSHIP_CONTEXT } from "./data.js";
 import { VIEW_LABEL } from "./evidence.js";
 import { EMPTY_DAY, dayStatus, stepForView, WHEN_TEXT } from "./journey.js";
-import { Status, Arrow, Icon, Info, Mins } from "./ui.jsx";
+import { Status, Arrow, Icon, Info, Mins, MeetHubBrand } from "./ui.jsx";
 import Today from "./views/Today.jsx";
 import Brief from "./views/Brief.jsx";
 import Workday from "./views/Workday.jsx";
@@ -112,7 +112,7 @@ export default function DigitalWorkplacePrototype() {
   return (
     <div className={"app" + (navOpen ? " nav-open" : "")}>
       <aside id="workspace-navigation" ref={navRef} className="side" aria-label="Workspace navigation" aria-hidden={!navOpen} inert={!navOpen ? true : undefined}>
-        <div className="side-brand"><div><b>MeetHub</b><span>Digital Workplace prototype</span></div></div>
+        <div className="side-brand"><MeetHubBrand treatment="lockup" /></div>
         <nav className="side-nav">
           {NAV.map((s) => (
             <div className="side-stage" key={s.stage}>
@@ -147,6 +147,8 @@ export default function DigitalWorkplacePrototype() {
           <button ref={menuRef} className="menu" aria-label={navOpen ? "Close navigation" : "Open navigation"} aria-controls="workspace-navigation" aria-expanded={navOpen} onClick={() => navOpen ? closeNav() : setNavOpen(true)}>
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d={navOpen ? "M3 3l12 12M15 3 3 15" : "M2 4.5h14M2 9h14M2 13.5h14"} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
           </button>
+          <MeetHubBrand treatment="lockup" className="top-brand-lockup" />
+          <MeetHubBrand treatment="mark" className="top-brand-mark" />
           <div className="top-right">
             <div className="top-pattern">
               <label htmlFor="ctx-group">Work pattern</label>
