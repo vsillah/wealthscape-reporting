@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { StrictMode, useCallback, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Authenticated, AuthLoading, Unauthenticated } from 'convex/react'
 import { ConvexReactClient } from 'convex/react'
@@ -8,6 +8,8 @@ import './styles.css'
 import DigitalWorkplacePrototype from './DigitalWorkplacePrototype'
 import { AuthBoundaryStatus, SignedInInPersonAuth, SignedOutInPersonAuth } from './ConvexInPersonBoundary'
 import { resolveInPersonClientMode } from './inPersonClientMode'
+import FirstLoadIntro from './FirstLoadIntro'
+import { markMeetHubIntroSeen, shouldShowMeetHubIntro } from './meetHubIntroGate'
 
 const mode = resolveInPersonClientMode({
   requested: new URLSearchParams(window.location.search).get('inPersonAuth') === 'convex',
@@ -16,6 +18,7 @@ const mode = resolveInPersonClientMode({
   productionOptIn: import.meta.env.PROD && import.meta.env.VITE_IN_PERSON_AUTH_MODE === 'production',
 })
 const convexClient = mode === 'convex-auth' ? new ConvexReactClient(import.meta.env.VITE_CONVEX_URL) : null
+const introStorage = (() => { try { return window.localStorage } catch { return null } })()
 
 function ConvexBoundary() {
   return <ConvexAuthProvider client={convexClient} api={{
@@ -29,6 +32,19 @@ function ConvexBoundary() {
   </ConvexAuthProvider>
 }
 
+function AppEntry() {
+  const [showIntro, setShowIntro] = useState(() => shouldShowMeetHubIntro({ storage: introStorage, search: window.location.search }))
+  const finishIntro = useCallback(() => {
+    markMeetHubIntroSeen(introStorage)
+    setShowIntro(false)
+  }, [])
+
+  if (showIntro) return <FirstLoadIntro onComplete={finishIntro} />
+  return mode === 'fixture' ? <DigitalWorkplacePrototype /> : mode === 'unconfigured'
+    ? <AuthBoundaryStatus state="unconfigured" />
+    : <ConvexBoundary />
+}
+
 // Vite re-evaluates this entry during HMR. Keep one React root for the page.
 const root = import.meta.hot?.data.root ?? createRoot(document.getElementById('root'))
 if (import.meta.hot) {
@@ -38,8 +54,6 @@ if (import.meta.hot) {
 
 root.render(
   <StrictMode>
-    {mode === 'fixture' ? <DigitalWorkplacePrototype /> : mode === 'unconfigured'
-      ? <AuthBoundaryStatus state="unconfigured" />
-      : <ConvexBoundary />}
+    <AppEntry />
   </StrictMode>,
 )

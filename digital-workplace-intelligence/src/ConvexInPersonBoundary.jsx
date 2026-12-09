@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useMutation, useQuery } from 'convex/react'
 import { useAuthActions } from '@convex-dev/auth/react'
 import { useSignInWithUsernamePasskey } from './manualPasskeyHooks'
 import { api } from '../convex/_generated/api'
 import DigitalWorkplacePrototype from './DigitalWorkplacePrototype'
+import MeetHubLoadingAnimation from './MeetHubLoadingAnimation'
 
 const AUTH_ERRORS = {
   WEBAUTHN_UNSUPPORTED: 'This browser does not support passkeys. Use a browser with WebAuthn support.',
@@ -33,31 +34,6 @@ export function AuthBoundaryStatus({ state }) {
       <p>Checking Convex identity…</p>
     </section>}
   </main>
-}
-
-function MeetHubLoadingAnimation() {
-  const [reducedMotion, setReducedMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-  const [videoReady, setVideoReady] = useState(false)
-  const [videoFailed, setVideoFailed] = useState(false)
-
-  useEffect(() => {
-    const preference = window.matchMedia?.('(prefers-reduced-motion: reduce)')
-    if (!preference) return
-    const update = () => setReducedMotion(preference.matches)
-    update()
-    preference.addEventListener('change', update)
-    return () => preference.removeEventListener('change', update)
-  }, [])
-
-  const showVideo = !reducedMotion && !videoFailed
-  return <div className="meethub-loading-media" aria-hidden="true">
-    <div className={`meethub-loading-fallback${showVideo && videoReady ? ' is-hidden' : ''}`}>
-      <img src="/brand/meethub/mark-dark.svg" alt="" width="72" height="72" />
-    </div>
-    {showVideo && <video className={`meethub-loading-video${videoReady ? ' is-ready' : ''}`}
-      src="/brand/meethub/loading-higgsfield-magi2-20261209.mp4" muted autoPlay loop playsInline preload="auto"
-      onCanPlay={() => setVideoReady(true)} onError={() => setVideoFailed(true)} />}
-  </div>
 }
 
 export function SignedOutInPersonAuth() {
