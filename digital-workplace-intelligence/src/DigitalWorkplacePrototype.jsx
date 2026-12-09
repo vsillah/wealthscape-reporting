@@ -46,6 +46,8 @@ export default function DigitalWorkplacePrototype() {
   const [profileName, setProfileName] = useState(RELATIONSHIP_CONTEXT.facilitator.name);
   const [localHour, setLocalHour] = useState(() => new Date().getHours());
   const menuRef = useRef(null);
+  const topMenuRef = useRef(null);
+  const didOpenNav = useRef(false);
   const navRef = useRef(null);
 
   useEffect(() => {
@@ -67,9 +69,9 @@ export default function DigitalWorkplacePrototype() {
     if (!navOpen) return undefined;
     menuRef.current?.focus();
     const onKeyDown = (event) => {
-      if (event.key === "Escape") { setNavOpen(false); menuRef.current?.focus(); return; }
+      if (event.key === "Escape") { setNavOpen(false); return; }
       if (event.key !== "Tab") return;
-      const drawerControls = [...navRef.current.querySelectorAll('button:not([disabled]), a[href], select')];
+      const drawerControls = [...navRef.current.querySelectorAll('button:not([disabled]):not(.menu), a[href], select')];
       const first = drawerControls[0];
       const last = drawerControls[drawerControls.length - 1];
       if (event.shiftKey && document.activeElement === menuRef.current) { event.preventDefault(); last.focus(); }
@@ -80,7 +82,11 @@ export default function DigitalWorkplacePrototype() {
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [navOpen]);
-  const closeNav = () => { setNavOpen(false); menuRef.current?.focus(); };
+  useEffect(() => {
+    if (navOpen) didOpenNav.current = true;
+    else if (didOpenNav.current) { topMenuRef.current?.focus(); didOpenNav.current = false; }
+  }, [navOpen]);
+  const closeNav = () => setNavOpen(false);
 
   const go = (id, opts = {}) => {
     const next = routeFromHash("#" + id);
@@ -112,7 +118,12 @@ export default function DigitalWorkplacePrototype() {
   return (
     <div className={"app" + (navOpen ? " nav-open" : "")}>
       <aside id="workspace-navigation" ref={navRef} className="side" aria-label="Workspace navigation" aria-hidden={!navOpen} inert={!navOpen ? true : undefined}>
-        <div className="side-brand"><MeetHubBrand treatment="lockup" /></div>
+        <div className="side-brand">
+          {navOpen && <button ref={menuRef} className="menu" aria-label="Close navigation" aria-controls="workspace-navigation" aria-expanded="true" onClick={closeNav}>
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3 3 15" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
+          </button>}
+          <MeetHubBrand treatment="lockup" />
+        </div>
         <nav className="side-nav">
           {NAV.map((s) => (
             <div className="side-stage" key={s.stage}>
@@ -144,9 +155,9 @@ export default function DigitalWorkplacePrototype() {
 
       <div className="main">
         <div className="top">
-          <button ref={menuRef} className="menu" aria-label={navOpen ? "Close navigation" : "Open navigation"} aria-controls="workspace-navigation" aria-expanded={navOpen} onClick={() => navOpen ? closeNav() : setNavOpen(true)}>
-            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d={navOpen ? "M3 3l12 12M15 3 3 15" : "M2 4.5h14M2 9h14M2 13.5h14"} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
-          </button>
+          {!navOpen && <button ref={topMenuRef} className="menu" aria-label="Open navigation" aria-controls="workspace-navigation" aria-expanded="false" onClick={() => setNavOpen(true)}>
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4.5h14M2 9h14M2 13.5h14" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
+          </button>}
           <MeetHubBrand treatment="lockup" className="top-brand-lockup" />
           <MeetHubBrand treatment="mark" className="top-brand-mark" />
           <div className="top-right">

@@ -21,6 +21,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQ
       page.on('pageerror', error => errors.push(String(error)));
       page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
       await page.goto(`${BASE}/#today`);
+      await page.getByRole('button', { name: 'Skip intro' }).click();
+      await page.locator('.app').waitFor();
       await page.evaluate(value => localStorage.setItem('atv-theme', value), theme);
       await page.reload();
       const menu = page.locator('.menu');
