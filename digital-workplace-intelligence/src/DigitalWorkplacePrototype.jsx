@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AUTHOR, GROUPS } from "./data.js";
+import { AUTHOR, GROUPS, RELATIONSHIP_CONTEXT } from "./data.js";
 import { VIEW_LABEL } from "./evidence.js";
 import { EMPTY_DAY, dayStatus, stepForView, WHEN_TEXT } from "./journey.js";
 import { Status, Arrow, Icon, Info, Mins, Legend, CalendarDate } from "./ui.jsx";
@@ -15,6 +15,7 @@ import Evidence from "./views/Evidence.jsx";
 import Research from "./views/Research.jsx";
 import { hashForRoute, routeFromHash } from "./navigation.js";
 import ShellProfile from "./ShellProfile.jsx";
+import { profileGreeting } from "./profileName.js";
 
 // Workflow navigation. L1 items sit under a stage; an L1 can carry L2 items.
 const NAV = [
@@ -42,6 +43,8 @@ export default function DigitalWorkplacePrototype() {
   const [back, setBack] = useState(null);                  // the workspace an evidence link came from
   const [navOpen, setNavOpen] = useState(false);
   const [theme, setTheme] = useState(readTheme);
+  const [profileName, setProfileName] = useState(RELATIONSHIP_CONTEXT.facilitator.name);
+  const [localHour, setLocalHour] = useState(() => new Date().getHours());
   const menuRef = useRef(null);
   const navRef = useRef(null);
 
@@ -56,6 +59,10 @@ export default function DigitalWorkplacePrototype() {
     if (theme === "system") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", theme);
     try { window.localStorage.setItem("atv-theme", theme); } catch (e) { /* storage can be blocked */ }
   }, [theme]);
+  useEffect(() => {
+    const timer = window.setInterval(() => setLocalHour(new Date().getHours()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   useEffect(() => {
     if (!navOpen) return undefined;
     menuRef.current?.focus();
@@ -149,7 +156,8 @@ export default function DigitalWorkplacePrototype() {
             {enabled.size > 0 && <button className="btn small" onClick={() => setEnabled(new Set())}>Reset plan</button>}
             <Legend />
           </div>
-          <ShellProfile theme={theme} setTheme={setTheme} />
+          <span className="top-greeting">{profileGreeting(profileName, localHour)}</span>
+          <ShellProfile name={profileName} setName={setProfileName} theme={theme} setTheme={setTheme} />
         </div>
         <div className="notice"><b>Outside-in prototype by {AUTHOR.name}.</b> Public sources, marked estimates and sample data only. Portraits depict synthetic personas. Not affiliated with or endorsed by BCG.</div>
 

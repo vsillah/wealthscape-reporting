@@ -1302,9 +1302,11 @@ h3 { font-size: 14px; }
 .main { min-width: 0; }
 .top { flex-wrap: nowrap; }
 .top-ctx { min-width: 0; }
+.top-greeting { max-width: 220px; color: var(--ink-2); font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .shell-profile { position: relative; flex: none; margin-left: 2px; }
-.profile-trigger { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); padding: 2px; cursor: pointer; }
+.profile-trigger { display: grid; justify-items: center; gap: 3px; width: 110px; max-width: 100%; border: 0; border-radius: 3px; background: transparent; color: var(--ink); padding: 2px; cursor: pointer; }
 .profile-trigger .person-portrait { width: 29px; height: 29px; border-radius: 50%; }
+.profile-header-name { max-width: 100%; font-size: 10.5px; font-weight: 600; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
 .profile-panel { position: absolute; top: calc(100% + 10px); right: 0; width: min(320px, calc(100vw - 32px)); z-index: 35; display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); color: var(--ink); box-shadow: 0 14px 34px rgba(5, 10, 25, .18); }
 .profile-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .profile-identity .person-portrait { border-radius: 50%; }
@@ -1312,7 +1314,15 @@ h3 { font-size: 14px; }
 .profile-photo-trigger .person-portrait { width: 36px; height: 36px; }
 .profile-photo-trigger > span:last-child { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 17px; height: 17px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 11px; line-height: 1; }
 .profile-identity > div { display: grid; min-width: 0; }
+.profile-identity b { overflow-wrap: anywhere; }
 .profile-identity small, .profile-note, .profile-settings small { color: var(--ink-3); font-size: 11.5px; line-height: 1.4; }
+.profile-name-form { display: grid; gap: 7px; }
+.profile-name-form label { font-size: 12px; font-weight: 600; }
+.profile-name-form input { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); color: var(--ink); padding: 7px 9px; font: inherit; }
+.profile-name-form input[aria-invalid="true"] { border-color: var(--bad); }
+.profile-name-form small { color: var(--ink-3); font-size: 11.5px; }
+.profile-name-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.profile-name-status { color: var(--good); font-size: 12px; font-weight: 600; }
 .profile-auth { display: grid; gap: 2px; padding: 10px; background: var(--sunken); font-size: 12px; }
 .profile-auth span { color: var(--ink-2); }
 .profile-action { width: 100%; justify-content: flex-start; }
@@ -1329,12 +1339,16 @@ h3 { font-size: 14px; }
 @media (max-width: 1180px) {
   .top { flex-wrap: wrap; }
   .top-where { flex: 1; margin-right: 0; }
-  .shell-profile { order: 2; margin-left: auto; }
-  .top-ctx { order: 3; width: 100%; }
+  .top-greeting { order: 2; }
+  .shell-profile { order: 3; margin-left: 0; }
+  .top-ctx { order: 4; width: 100%; }
 }
 @media (max-width: 640px) {
   .top { gap: 8px; }
+  .menu { align-self: flex-start; }
   .top-where > span:not(.calendar-date) { font-size: 9px; }
   .top-where b { font-size: 13px; }
+  .top-greeting { order: 4; width: 100%; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
   .top-ctx { gap: 6px; }
+  .top-ctx { order: 5; }
 }
