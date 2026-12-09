@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AUTHOR, GROUPS } from "./data.js";
 import { VIEW_LABEL } from "./evidence.js";
 import { EMPTY_DAY, dayStatus, stepForView, WHEN_TEXT } from "./journey.js";
@@ -14,6 +14,7 @@ import CasePlan from "./views/CasePlan.jsx";
 import Evidence from "./views/Evidence.jsx";
 import Research from "./views/Research.jsx";
 import { hashForRoute, routeFromHash } from "./navigation.js";
+import ShellProfile from "./ShellProfile.jsx";
 
 // Workflow navigation. L1 items sit under a stage; an L1 can carry L2 items.
 const NAV = [
@@ -41,6 +42,8 @@ export default function DigitalWorkplacePrototype() {
   const [back, setBack] = useState(null);                  // the workspace an evidence link came from
   const [navOpen, setNavOpen] = useState(false);
   const [theme, setTheme] = useState(readTheme);
+  const menuRef = useRef(null);
+  const navRef = useRef(null);
 
   useEffect(() => {
     const onHash = () => setRoute(currentRoute());
@@ -53,6 +56,24 @@ export default function DigitalWorkplacePrototype() {
     if (theme === "system") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", theme);
     try { window.localStorage.setItem("atv-theme", theme); } catch (e) { /* storage can be blocked */ }
   }, [theme]);
+  useEffect(() => {
+    if (!navOpen) return undefined;
+    menuRef.current?.focus();
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") { setNavOpen(false); menuRef.current?.focus(); return; }
+      if (event.key !== "Tab") return;
+      const drawerControls = [...navRef.current.querySelectorAll('button:not([disabled]), a[href], select')];
+      const first = drawerControls[0];
+      const last = drawerControls[drawerControls.length - 1];
+      if (event.shiftKey && document.activeElement === menuRef.current) { event.preventDefault(); last.focus(); }
+      else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); menuRef.current.focus(); }
+      else if (!event.shiftKey && document.activeElement === menuRef.current) { event.preventDefault(); first.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); menuRef.current.focus(); }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [navOpen]);
+  const closeNav = () => { setNavOpen(false); menuRef.current?.focus(); };
 
   const go = (id, opts = {}) => {
     const next = routeFromHash("#" + id);
@@ -83,8 +104,8 @@ export default function DigitalWorkplacePrototype() {
 
   return (
     <div className={"app" + (navOpen ? " nav-open" : "")}>
-      <aside className="side" aria-label="Workspace navigation">
-        <div className="side-brand"><b>MeetHub</b><span>Digital Workplace prototype</span></div>
+      <aside id="workspace-navigation" ref={navRef} className="side" aria-label="Workspace navigation" aria-hidden={!navOpen} inert={!navOpen ? true : undefined}>
+        <div className="side-brand"><div><b>MeetHub</b><span>Digital Workplace prototype</span></div></div>
         <nav className="side-nav">
           {NAV.map((s) => (
             <div className="side-stage" key={s.stage}>
@@ -112,12 +133,12 @@ export default function DigitalWorkplacePrototype() {
           <p>Sample session. Not affiliated with or endorsed by BCG.</p>
         </div>
       </aside>
-      <button className="scrim" aria-label="Close navigation" onClick={() => setNavOpen(false)} />
+      <button className="scrim" aria-label="Close navigation" tabIndex={-1} onClick={closeNav} />
 
       <div className="main">
         <div className="top">
-          <button className="menu" aria-label="Open navigation" aria-expanded={navOpen} onClick={() => setNavOpen(true)}>
-            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4.5h14M2 9h14M2 13.5h14" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
+          <button ref={menuRef} className="menu" aria-label={navOpen ? "Close navigation" : "Open navigation"} aria-controls="workspace-navigation" aria-expanded={navOpen} onClick={() => navOpen ? closeNav() : setNavOpen(true)}>
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d={navOpen ? "M3 3l12 12M15 3 3 15" : "M2 4.5h14M2 9h14M2 13.5h14"} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
           </button>
           <div className="top-where"><span>Digital Workplace{p ? " / " + p : ""}</span>{view === "today" ? <CalendarDate /> : <b>{VIEW_LABEL[view]}</b>}</div>
           <div className="top-ctx">
@@ -128,6 +149,7 @@ export default function DigitalWorkplacePrototype() {
             {enabled.size > 0 && <button className="btn small" onClick={() => setEnabled(new Set())}>Reset plan</button>}
             <Legend />
           </div>
+          <ShellProfile theme={theme} setTheme={setTheme} />
         </div>
         <div className="notice"><b>Outside-in prototype by {AUTHOR.name}.</b> Public sources, marked estimates and sample data only. Portraits depict synthetic personas. Not affiliated with or endorsed by BCG.</div>
 

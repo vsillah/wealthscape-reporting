@@ -1286,3 +1286,55 @@ h3 { font-size: 14px; }
 @media (max-width: 1180px) { .interop-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 900px) { .interop-chain { grid-template-columns: repeat(3, minmax(0, 1fr)); } .strip.compact { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .interop-chain, .interop-checks { grid-template-columns: minmax(0, 1fr); } .interop-vendor { grid-template-columns: 30px minmax(0, 1fr); } .interop-vendor > .st-chip { grid-column: 2; justify-self: start; } .interop-inspector .muted { margin-left: 0; } }
+
+/* MeetHub drawer and local sample profile. The shell spans the full viewport. */
+.app { display: block; }
+.side { position: fixed; inset: 0 auto 0 0; width: min(280px, calc(100vw - 48px)); transform: translateX(-100%); transition: transform .2s ease; box-shadow: 8px 0 32px rgba(5, 10, 25, .18); z-index: 40; }
+.nav-open .side { transform: none; }
+.nav-open .side-brand { padding-left: 68px; }
+.side-brand { display: flex; align-items: flex-start; gap: 8px; }
+.side-brand > div { display: grid; gap: 3px; }
+.nav-open .scrim { display: block; position: fixed; inset: 0; background: rgba(5, 10, 25, .55); border: 0; z-index: 38; cursor: pointer; }
+.menu { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; flex: none; }
+.nav-open .top { z-index: 41; pointer-events: none; background: transparent; border-color: transparent; }
+.nav-open .top > :not(.menu) { visibility: hidden; }
+.nav-open .menu { position: fixed; top: calc(18px + env(safe-area-inset-top, 0px)); left: calc(18px + env(safe-area-inset-left, 0px)); z-index: 42; pointer-events: auto; border-color: var(--side-line); background: var(--side-hover); color: var(--side-strong); }
+.main { min-width: 0; }
+.top { flex-wrap: nowrap; }
+.top-ctx { min-width: 0; }
+.shell-profile { position: relative; flex: none; margin-left: 2px; }
+.profile-trigger { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); padding: 2px; cursor: pointer; }
+.profile-trigger .person-portrait { width: 29px; height: 29px; border-radius: 50%; }
+.profile-panel { position: absolute; top: calc(100% + 10px); right: 0; width: min(320px, calc(100vw - 32px)); z-index: 35; display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); color: var(--ink); box-shadow: 0 14px 34px rgba(5, 10, 25, .18); }
+.profile-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.profile-identity .person-portrait { border-radius: 50%; }
+.profile-photo-trigger { position: relative; display: inline-grid; place-items: center; width: 42px; height: 42px; padding: 2px; flex: none; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); cursor: pointer; }
+.profile-photo-trigger .person-portrait { width: 36px; height: 36px; }
+.profile-photo-trigger > span:last-child { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 17px; height: 17px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 11px; line-height: 1; }
+.profile-identity > div { display: grid; min-width: 0; }
+.profile-identity small, .profile-note, .profile-settings small { color: var(--ink-3); font-size: 11.5px; line-height: 1.4; }
+.profile-auth { display: grid; gap: 2px; padding: 10px; background: var(--sunken); font-size: 12px; }
+.profile-auth span { color: var(--ink-2); }
+.profile-action { width: 100%; justify-content: flex-start; }
+.profile-settings { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); }
+.profile-settings > b { font-size: 12px; }
+.profile-settings dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; font-size: 11.5px; }
+.profile-settings dt { color: var(--ink-3); }
+.profile-settings dd { margin: 0; text-align: right; }
+.profile-settings .seg { background: var(--sunken); }
+.profile-settings .seg button { color: var(--ink-2); }
+.profile-settings .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.profile-error { color: var(--bad); font-size: 12px; font-weight: 600; }
+.sr-only-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+@media (max-width: 1180px) {
+  .top { flex-wrap: wrap; }
+  .top-where { flex: 1; margin-right: 0; }
+  .shell-profile { order: 2; margin-left: auto; }
+  .top-ctx { order: 3; width: 100%; }
+}
+@media (max-width: 640px) {
+  .top { gap: 8px; }
+  .top-where > span:not(.calendar-date) { font-size: 9px; }
+  .top-where b { font-size: 13px; }
+  .top-ctx { gap: 6px; }
+}
