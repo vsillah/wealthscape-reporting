@@ -99,7 +99,7 @@ export const ProviderMark = ({ mark, tone, label, brandIcon, size = 30 }) => (
 
 const MEETHUB_BRAND_ASSETS = {
   mark: { light: "/brand/meethub/mark-light.svg", dark: "/brand/meethub/mark-dark.svg" },
-  wordmark: { light: "/brand/meethub/wordmark-light.svg", dark: "/brand/meethub/wordmark-dark.svg" },
+  wordmark: { light: "/brand/meethub/wordmark-higgsfield-light.png", dark: "/brand/meethub/wordmark-higgsfield-dark.png" },
 };
 
 // Keep both theme assets in the DOM so CSS can follow an explicit theme or the
