@@ -14,3 +14,11 @@ ffmpeg -i public/brand/meethub/wordmark-higgsfield-light.png -vf 'format=rgba,lu
 ```
 
 The earlier title-case SVG wordmarks and SVG lockups remain for legacy reference; `MeetHubBrand` no longer uses them.
+
+## Approved loading animation
+
+- Source: Higgsfield MAGI-2 job `82f72159-55b8-403d-bb6b-6fb825c5d588`, generated December 9, 2026 from the approved MeetHub mark and exact Higgsfield MEETHUB wordmark references.
+- Original URL: https://d8j0ntlcm91z4.cloudfront.net/user_3FDsKr8ZxY0MWuabQ0iaQJcDEb5/hf_20261209_122256_82f72159-55b8-403d-bb6b-6fb825c5d588.mp4
+- Local asset: `public/brand/meethub/loading-higgsfield-magi2-20261209.mp4`; copied without re-encoding. SHA-256: `6fc3c5e941726ecb731c6a6c937cac2b3be560e14599f8a01837f516f6e1211b`.
+- Source format: H.264, 1440 × 1440, 25 fps, 4.24 seconds, silent. Generation cost: 10 Higgsfield credits.
+- Used only in the Convex Auth loading status. The approved static `mark-dark.svg` is shown while the video loads, if it fails, or when reduced motion is requested.
