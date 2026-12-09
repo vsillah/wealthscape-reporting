@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import MeetHubLoadingAnimation, { useReducedMotion } from './MeetHubLoadingAnimation'
 
-export default function FirstLoadIntro({ onComplete }) {
+export default function FirstLoadIntro({ onComplete, exiting = false }) {
   const reducedMotion = useReducedMotion()
   const [videoFailed, setVideoFailed] = useState(false)
 
@@ -18,7 +18,7 @@ export default function FirstLoadIntro({ onComplete }) {
     return () => window.clearTimeout(timeout)
   }, [onComplete, reducedMotion, videoFailed])
 
-  return <main className="meethub-intro-page">
+  return <main className={`meethub-intro-page${exiting ? ' is-exiting' : ''}`}>
     <section className="card meethub-intro-card" aria-label="MeetHub introduction">
       <MeetHubLoadingAnimation loop={false} onEnded={onComplete} onError={() => setVideoFailed(true)} />
       <p role="status">Opening MeetHub…</p>

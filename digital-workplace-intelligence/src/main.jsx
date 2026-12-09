@@ -1,4 +1,4 @@
-import { StrictMode, useCallback, useState } from 'react'
+import { StrictMode, useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Authenticated, AuthLoading, Unauthenticated } from 'convex/react'
 import { ConvexReactClient } from 'convex/react'
@@ -10,6 +10,7 @@ import { AuthBoundaryStatus, SignedInInPersonAuth, SignedOutInPersonAuth } from 
 import { resolveInPersonClientMode } from './inPersonClientMode'
 import FirstLoadIntro from './FirstLoadIntro'
 import { markMeetHubIntroSeen, shouldShowMeetHubIntro } from './meetHubIntroGate'
+import { useReducedMotion } from './MeetHubLoadingAnimation'
 
 const mode = resolveInPersonClientMode({
   requested: new URLSearchParams(window.location.search).get('inPersonAuth') === 'convex',
@@ -34,15 +35,27 @@ function ConvexBoundary() {
 
 function AppEntry() {
   const [showIntro, setShowIntro] = useState(() => shouldShowMeetHubIntro({ storage: introStorage, search: window.location.search }))
-  const finishIntro = useCallback(() => {
-    markMeetHubIntroSeen(introStorage)
-    setShowIntro(false)
-  }, [])
+  const didShowIntro = useRef(showIntro)
+  const [exiting, setExiting] = useState(false)
+  const reducedMotion = useReducedMotion()
+  const exitStarted = useRef(false)
+  const exitTimer = useRef(null)
 
-  if (showIntro) return <FirstLoadIntro onComplete={finishIntro} />
-  return mode === 'fixture' ? <DigitalWorkplacePrototype /> : mode === 'unconfigured'
+  useEffect(() => () => window.clearTimeout(exitTimer.current), [])
+
+  const finishIntro = useCallback(() => {
+    if (exitStarted.current) return
+    exitStarted.current = true
+    markMeetHubIntroSeen(introStorage)
+    setExiting(true)
+    exitTimer.current = window.setTimeout(() => setShowIntro(false), reducedMotion ? 0 : 160)
+  }, [reducedMotion])
+
+  if (showIntro) return <FirstLoadIntro onComplete={finishIntro} exiting={exiting} />
+  const content = mode === 'fixture' ? <DigitalWorkplacePrototype /> : mode === 'unconfigured'
     ? <AuthBoundaryStatus state="unconfigured" />
     : <ConvexBoundary />
+  return didShowIntro.current ? <div className="meethub-app-enter">{content}</div> : content
 }
 
 // Vite re-evaluates this entry during HMR. Keep one React root for the page.

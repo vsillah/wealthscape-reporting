@@ -28,6 +28,8 @@ test('first-load intro includes a dismiss control and static fallback', async ()
     assert.match(markup, /loading-higgsfield-magi2-20261209\.mp4/)
     assert.match(markup, /mark-dark\.svg/)
     assert.doesNotMatch(markup, / loop=/)
+    const exiting = renderToStaticMarkup(React.createElement(FirstLoadIntro, { onComplete: () => {}, exiting: true }))
+    assert.match(exiting, /meethub-intro-page is-exiting/)
   } finally {
     await vite.close()
   }
