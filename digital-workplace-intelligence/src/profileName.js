@@ -13,5 +13,5 @@ export function profileNameError(value) {
 
 export function profileGreeting(name, hour) {
   const salutation = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  return `${salutation}, ${normalizeProfileName(name).split(" ")[0]}`;
+  return `${salutation}, ${normalizeProfileName(name)}`;
 }

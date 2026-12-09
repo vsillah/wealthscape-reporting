@@ -9,8 +9,8 @@ test("profile name requires a nonempty bounded value", () => {
   assert.equal(normalizeProfileName("  Amara   Nwosu  "), "Amara Nwosu");
 });
 
-test("greeting follows local hour and edited first name", () => {
-  assert.equal(profileGreeting("Amara Nwosu", 9), "Good morning, Amara");
-  assert.equal(profileGreeting("  Kofi   Mensah ", 12), "Good afternoon, Kofi");
-  assert.equal(profileGreeting("Kofi Mensah", 17), "Good evening, Kofi");
+test("greeting follows local hour and edited full name", () => {
+  assert.equal(profileGreeting("Amara Nwosu", 9), "Good morning, Amara Nwosu");
+  assert.equal(profileGreeting("  Kofi   Mensah ", 12), "Good afternoon, Kofi Mensah");
+  assert.equal(profileGreeting("Kofi Mensah", 17), "Good evening, Kofi Mensah");
 });

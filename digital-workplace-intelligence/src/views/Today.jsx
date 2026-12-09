@@ -3,7 +3,7 @@ import { SERVED_BAR, INTEGRATIONS, RELATIONSHIP_CONTEXT, TEAM_LEAD_SIGNALS } fro
 import { CLAIMS, QUESTIONS, VIEW_LABEL } from "../evidence.js";
 import { FEEDS, WHEN_TEXT } from "../journey.js";
 import { byN, cap, needsMet, waveOrder, sequenceFor, NONE, pct } from "../model.js";
-import { WsHead, Status, Label, Arrow, Id, Meter, Icon, Info, Sig, Mins, More, Conf, ProviderMark, PersonPortrait } from "../ui.jsx";
+import { WsHead, Status, Label, Arrow, Id, Meter, Icon, Info, Sig, Mins, More, Conf, ProviderMark, PersonPortrait, CalendarDate } from "../ui.jsx";
 
 const STATE = { done: "Done", next: "Next", open: "Open", off: "Not on path", waiting: "Waiting" };
 const verb = (s) => (s.view === "today" ? "Close out" : s.done ? "Reopen" : "Open");
@@ -108,7 +108,7 @@ export default function Today({ ctx }) {
 
   return (
     <div className="ws hub">
-      <WsHead crumb="Today" title={<>{g.name}: today <Info label={g.name}>{g.who}</Info></>}>
+      <WsHead crumb={<span className="today-date-crumb"><CalendarDate /><span>Today</span></span>} title={<>{g.name}: today <Info label={g.name}>{g.who}</Info></>}>
         <Label>Sample day</Label>
         <button className="btn small" disabled={!started && !closed} onClick={resetDay}>Reset day</button>
       </WsHead>

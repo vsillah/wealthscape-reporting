@@ -33,12 +33,12 @@ const LABELS = { today: 'Today', finder: 'Tool finder', claims: 'Claim ledger', 
       for (const route of ROUTES) {
         await page.goto(`${BASE}/#${route}`);
         const currentLabel = (await page.locator(`.side-nav [aria-current="page"]`).last().textContent()).trim();
-        check(route === 'today' ? await page.locator('.calendar-date[aria-label^="Today,"]').isVisible() && currentLabel === 'Today' : await page.locator('.top-where b').textContent() === currentLabel, `${width} primary route ${route}`);
+        check(route === 'today' ? await page.locator('.hub .ws-head .calendar-date[aria-label^="Today,"]').isVisible() && currentLabel === 'Today' : (await page.locator('.ws-head h1').first().textContent()).trim() === currentLabel, `${width} primary route ${route}`);
         check((await overflow()) <= 1, `${width} overflow on ${route}`);
       }
       for (const [alias, expected] of Object.entries(ALIASES)) {
         await page.goto(`${BASE}/#${alias}`);
-        check((expected === 'today' ? await page.locator('.calendar-date[aria-label^="Today,"]').isVisible() : await page.locator('.top-where b').textContent() === LABELS[expected]) &&
+        check((expected === 'today' ? await page.locator('.hub .ws-head .calendar-date[aria-label^="Today,"]').isVisible() : (await page.locator('.ws-head h1').first().textContent()).trim() === LABELS[expected]) &&
           (await page.locator('.side-nav button[aria-current="page"]').last().textContent()).trim() === LABELS[expected], `${width} alias ${alias} renders ${expected}`);
       }
       await page.goto(`${BASE}/#research`);

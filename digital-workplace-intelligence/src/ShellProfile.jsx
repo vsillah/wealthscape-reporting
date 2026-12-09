@@ -7,7 +7,7 @@ import { normalizeProfileName, profileNameError } from "./profileName.js";
 const SAMPLE_USER = RELATIONSHIP_CONTEXT.facilitator;
 const THEMES = [["system", "System"], ["light", "Light"], ["dark", "Dark"]];
 
-export default function ShellProfile({ name, setName, theme, setTheme }) {
+export default function ShellProfile({ name, headerLabel, setName, theme, setTheme }) {
   const [open, setOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [preview, setPreview] = useState(null);
@@ -62,7 +62,8 @@ export default function ShellProfile({ name, setName, theme, setTheme }) {
   return <div className="shell-profile" ref={rootRef}>
     <button ref={triggerRef} type="button" className="profile-trigger" aria-label={`Open profile for ${name}`} aria-controls="shell-profile-panel" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
       <PersonPortrait name={name} src={preview || SAMPLE_USER.portrait} decorative />
-      <span className="profile-header-name">{name}</span>
+      <span className="profile-header-label profile-label-wide">{headerLabel}</span>
+      <span className="profile-header-label profile-label-narrow">{name}</span>
     </button>
     {open && <section id="shell-profile-panel" className="profile-panel" aria-label="Profile">
       <div className="profile-identity"><button type="button" className="profile-photo-trigger" aria-label="Change profile photo" title="Change profile photo" onClick={() => photoRef.current?.click()}><PersonPortrait name={name} src={preview || SAMPLE_USER.portrait} size="md" decorative /><span aria-hidden="true">✎</span></button><div><b>{name}</b><small>Synthetic sample profile · Change photo</small></div></div>

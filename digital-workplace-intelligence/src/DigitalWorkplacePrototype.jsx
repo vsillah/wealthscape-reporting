@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AUTHOR, GROUPS, RELATIONSHIP_CONTEXT } from "./data.js";
 import { VIEW_LABEL } from "./evidence.js";
 import { EMPTY_DAY, dayStatus, stepForView, WHEN_TEXT } from "./journey.js";
-import { Status, Arrow, Icon, Info, Mins, Legend, CalendarDate } from "./ui.jsx";
+import { Status, Arrow, Icon, Info, Mins } from "./ui.jsx";
 import Today from "./views/Today.jsx";
 import Brief from "./views/Brief.jsx";
 import Workday from "./views/Workday.jsx";
@@ -147,20 +147,18 @@ export default function DigitalWorkplacePrototype() {
           <button ref={menuRef} className="menu" aria-label={navOpen ? "Close navigation" : "Open navigation"} aria-controls="workspace-navigation" aria-expanded={navOpen} onClick={() => navOpen ? closeNav() : setNavOpen(true)}>
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d={navOpen ? "M3 3l12 12M15 3 3 15" : "M2 4.5h14M2 9h14M2 13.5h14"} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
           </button>
-          <div className="top-where"><span>Digital Workplace{p ? " / " + p : ""}</span>{view === "today" ? <CalendarDate /> : <b>{VIEW_LABEL[view]}</b>}</div>
-          <div className="top-ctx">
-            <label htmlFor="ctx-group">Work pattern</label>
-            <select id="ctx-group" value={group} onChange={(e) => setGroup(e.target.value)}>
-              {GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-            </select>
-            {enabled.size > 0 && <button className="btn small" onClick={() => setEnabled(new Set())}>Reset plan</button>}
-            <Legend />
+          <div className="top-right">
+            <div className="top-pattern">
+              <label htmlFor="ctx-group">Work pattern</label>
+              {/* Fixture context only; authenticated admin editing is a later role gate. */}
+              <select id="ctx-group" value={group} onChange={(e) => setGroup(e.target.value)}>
+                {GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+              </select>
+            </div>
+            {enabled.size > 0 && <button className="btn small top-reset-plan" onClick={() => setEnabled(new Set())}>Reset plan</button>}
+            <ShellProfile name={profileName} headerLabel={profileGreeting(profileName, localHour)} setName={setProfileName} theme={theme} setTheme={setTheme} />
           </div>
-          <span className="top-greeting">{profileGreeting(profileName, localHour)}</span>
-          <ShellProfile name={profileName} setName={setProfileName} theme={theme} setTheme={setTheme} />
         </div>
-        <div className="notice"><b>Outside-in prototype by {AUTHOR.name}.</b> Public sources, marked estimates and sample data only. Portraits depict synthetic personas. Not affiliated with or endorsed by BCG.</div>
-
         <main className="content">
           {view !== "today" && (
             <div className="daybar" role="region" aria-label="Day context">
@@ -199,7 +197,7 @@ export default function DigitalWorkplacePrototype() {
           {view === "caseplan" && <CasePlan ctx={ctx} />}
           {p === "Evidence" && <Evidence ctx={ctx} tab={view} />}
         </main>
-        <footer className="foot">{AUTHOR.disclaimer} Prepared by {AUTHOR.name}, {AUTHOR.date}.</footer>
+        <footer className="foot">{AUTHOR.disclaimer} Portraits depict synthetic personas. Prepared by {AUTHOR.name}, {AUTHOR.date}.</footer>
       </div>
     </div>
   );

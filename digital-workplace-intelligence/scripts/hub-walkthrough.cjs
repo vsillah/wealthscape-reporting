@@ -17,7 +17,6 @@ require('fs').mkdirSync(OUT, { recursive: true });
     const ovf = async (n) => { const r = await p.evaluate(() => { const d = document.documentElement; const bad = [...document.querySelectorAll('.main *')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > d.clientWidth + 1 && !e.closest('.scroll') && !e.closest('details:not([open])'); }).map(e => e.className || e.tagName).slice(0,3); return { page: d.scrollWidth - d.clientWidth, bad }; }); ok(r.page <= 0 && !r.bad.length, `${tag} no overflow: ${n} ${r.page > 0 || r.bad.length ? JSON.stringify(r) : ''}`); };
     const nba = () => p.textContent('.ck-next .ck-lead');
     const bar = () => p.textContent('.daybar');
-    const chips = () => p.textContent('.top-ctx');
     const spine = () => p.$$eval('.sp', e => e.map(x => x.querySelector('b').textContent + ':' + x.querySelector('.st-chip').textContent).join(' | '));
 
     await p.goto(BASE + '/'); await p.waitForTimeout(400);
@@ -42,7 +41,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
     ok((await p.textContent('.ws-head h1')) === 'Decision brief' && /Today/.test(await bar()), tag + ' integration destination opens with a return path');
     await p.click('.daybar >> text=Today'); await p.waitForTimeout(120);
     ok((await p.textContent('.ws-head h1')).trim() === 'Conveners: today', `${tag} hub is the first screen`);
-    ok(/Not affiliated/.test(await p.textContent('.notice')), `${tag} no-affiliation notice`);
+    ok(/not affiliated with or endorsed/.test(await p.textContent('.foot')) && /Portraits depict synthetic personas/.test(await p.textContent('.foot')), `${tag} footer preserves provenance`);
     ok(!(await p.$('button:has-text("Reset plan")')), `${tag} empty plan has no reset control`);
     const nba0 = await nba(); out.push(`${tag} conveners next: ${nba0}`); out.push(`${tag} conveners spine: ${await spine()}`);
     ok(/Waiting/.test(await p.textContent('#closeout')) && /Next:/.test(await p.textContent('#closeout .blocked')), `${tag} close-out is blocked with a stated next step while steps are open`);
@@ -166,9 +165,10 @@ require('fs').mkdirSync(OUT, { recursive: true });
       ok(box, `${tag} tooltip opens on tap, stays open and fits the viewport`);
       await p.tap(tipSel); await p.waitForTimeout(100); ok(!(await p.$('[role=tooltip]')), `${tag} second tap closes the tooltip`);
     }
-    await p.click('.legend summary'); await p.waitForTimeout(80); ok((await p.$$eval('.legend-b li', e => e.length)) === 13 && (await p.$$eval('.legend-b .conf', e => e.length)) === 4, `${tag} icon key lists every status`); await ovf('legend'); if (w === 1280 && scheme === 'light') await shot('10-legend'); await p.click('.legend summary');
+    ok((await p.$$('.legend')).length === 0 && a11y.tips > 10, `${tag} contextual tooltips remain without a global Key`);
     out.push(`${tag} hub words on first screen: ${await p.evaluate(() => document.querySelector('main').innerText.trim().split(/\s+/).length)}`);
     if (w === 1280) {
+      await p.focus('.menu');
       let reached = false; for (let i = 0; i < 60 && !reached; i++) { await p.keyboard.press('Tab'); reached = await p.evaluate(() => document.activeElement.matches('.ck-next .btn.primary')); }
       const outline = await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle + ' ' + getComputedStyle(document.activeElement).outlineWidth);
       ok(reached && /solid 2px/.test(outline), `${tag} keyboard reaches the next-action button with a visible focus ring (${outline})`);
