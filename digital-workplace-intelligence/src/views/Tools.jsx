@@ -40,9 +40,9 @@ function VendorMark({ vendor, size = 28 }) {
 // Keep the fixture copy as plain data while rendering its product name with the
 // same theme-aware asset used by the shell.
 function BrandedCopy({ children }) {
-  return children.split("MeetHub").flatMap((part, index) =>
-    index ? [<MeetHubBrand key={index} treatment="wordmark" className="meethub-brand-inline" />, part] : [part]
-  );
+  return <span>{children.split("MeetHub").flatMap((part, index) =>
+    index ? [<MeetHubBrand key={index} treatment="lockup" className="meethub-brand-inline" />, part] : [part]
+  )}</span>;
 }
 
 // Reveals items one at a time, so a check reads as work being done.
@@ -362,7 +362,7 @@ function Interop({ ctx }) {
     <div className="ws">
       <section className="callout interop-banner">
         <div className="row"><Icon k="sourced" size={16} /><b>Interoperability proof, not live activation</b><Info label="What this means"><BrandedCopy>This surface maps the data that would move between MeetHub and each vendor. It uses synthetic records only: no OAuth tokens, provider writes, meeting recordings, or customer data are connected.</BrandedCopy></Info></div>
-        <p>Calendar, meeting, and transcription systems can remain the client’s preferred tools while <MeetHubBrand treatment="wordmark" className="meethub-brand-inline" /> carries a normalized meeting record forward.</p>
+        <p><BrandedCopy>Calendar, meeting, and transcription systems can remain the client’s preferred tools while MeetHub carries a normalized meeting record forward.</BrandedCopy></p>
         <div className="row"><Label>Fixture only</Label><Label kind="sample">No live accounts</Label><button className="btn small" onClick={() => ctx.seeEvidence(EVIDENCE.interop)}>Evidence boundary</button></div>
       </section>
 
