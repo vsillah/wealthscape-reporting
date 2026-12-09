@@ -14,7 +14,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
     const p = await b.newPage({ viewport: { width: w, height: 900 }, colorScheme: scheme, hasTouch: w < 900 });
     p.on('pageerror', e => errs.push(tag + ' ' + String(e))); p.on('console', m => { if (m.type()==='error' && !/Failed to load resource|fonts/.test(m.text())) errs.push(tag + ' ' + m.text()); });
     const shot = async (n) => { await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(80); return p.screenshot({ path: `${OUT}/${tag}-${n}.png`, fullPage: true }); };
-    const ovf = async (n) => { const r = await p.evaluate(() => { const d = document.documentElement; const bad = [...document.querySelectorAll('.main *')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > d.clientWidth + 1 && !e.closest('.scroll'); }).map(e => e.className || e.tagName).slice(0,3); return { page: d.scrollWidth - d.clientWidth, bad }; }); ok(r.page <= 0 && !r.bad.length, `${tag} no overflow: ${n} ${r.page > 0 || r.bad.length ? JSON.stringify(r) : ''}`); };
+    const ovf = async (n) => { const r = await p.evaluate(() => { const d = document.documentElement; const bad = [...document.querySelectorAll('.main *')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > d.clientWidth + 1 && !e.closest('.scroll') && !e.closest('details:not([open])'); }).map(e => e.className || e.tagName).slice(0,3); return { page: d.scrollWidth - d.clientWidth, bad }; }); ok(r.page <= 0 && !r.bad.length, `${tag} no overflow: ${n} ${r.page > 0 || r.bad.length ? JSON.stringify(r) : ''}`); };
     const nba = () => p.textContent('.ck-next .ck-lead');
     const bar = () => p.textContent('.daybar');
     const chips = () => p.textContent('.top-ctx');
@@ -43,26 +43,28 @@ require('fs').mkdirSync(OUT, { recursive: true });
     await p.click('.daybar >> text=Today'); await p.waitForTimeout(120);
     ok((await p.textContent('.ws-head h1')).trim() === 'Conveners: today', `${tag} hub is the first screen`);
     ok(/Not affiliated/.test(await p.textContent('.notice')), `${tag} no-affiliation notice`);
+    ok(!(await p.$('button:has-text("Reset plan")')), `${tag} empty plan has no reset control`);
     const nba0 = await nba(); out.push(`${tag} conveners next: ${nba0}`); out.push(`${tag} conveners spine: ${await spine()}`);
     ok(/Waiting/.test(await p.textContent('#closeout')) && /Next:/.test(await p.textContent('#closeout .blocked')), `${tag} close-out is blocked with a stated next step while steps are open`);
     ok(await p.$eval('#closeout .btn.primary', e => e.disabled), `${tag} close-out button disabled until the path is done`);
     await ovf('hub'); await shot('1-hub-start');
 
-    // Group switch changes priorities and next action, and keeps each group's day.
+    // The header selector changes priorities and next action, and keeps each group's day.
     const seen = {};
+    const groupValues = { Deliverers: 'caseteams', Enablers: 'enablers', Builders: 'builders', Stewards: 'leaders' };
     for (const g of ['Deliverers', 'Enablers', 'Builders', 'Stewards']) {
-      await p.click(`.gswitch button:has(b:text-is("${g}"))`); await p.waitForTimeout(100);
+      await p.selectOption('#ctx-group', groupValues[g]); await p.waitForTimeout(100);
       seen[g] = { obj: await p.textContent('.ck .ck-lead'), sp: await spine(), fr: await p.$$eval('.fseq li .fs-step', e => e.map(x => x.textContent).join('>')), wave: await p.textContent('.wavebox') };
       out.push(`${tag} ${g}: path ${seen[g].fr} | wave ${seen[g].wave}`);
     }
     const uniq = (k) => new Set(Object.values(seen).map(v => v[k])).size;
     ok(uniq('obj') === 4 && uniq('sp') === 4 && uniq('fr') === 4, `${tag} each group has its own objective, spine states and friction sequence`);
     await p.selectOption('#ctx-group', 'teamleads'); await p.waitForTimeout(120);
-    ok((await p.textContent('.ws-head h1')).trim() === 'Team leads: today' && !!(await p.$('.lead-planning')), `${tag} Team leads is a discoverable persona with a distinct planning surface`);
-    ok(/Client delivery/.test(await p.textContent('.lead-planning')) && /conversion/.test(await p.textContent('.lead-planning')) && /on-time handoffs/.test(await p.textContent('.lead-planning')), `${tag} Team leads shows capacity mix, case flow and team-level success signals`);
-    ok(/sample/i.test(await p.textContent('.lead-planning')) && /not a sales forecast/i.test(await p.textContent('.lead-planning')), `${tag} Team leads labels synthetic planning boundaries`);
+    ok((await p.textContent('.ws-head h1')).trim() === 'Orchestrators: today' && !!(await p.$('.lead-planning')), `${tag} Orchestrators is a discoverable persona with a distinct planning surface`);
+    ok(/Client delivery/.test(await p.textContent('.lead-planning')) && /conversion/.test(await p.textContent('.lead-planning')) && /on-time handoffs/.test(await p.textContent('.lead-planning')), `${tag} Orchestrators shows capacity mix, case flow and team-level success signals`);
+    ok(/sample/i.test(await p.textContent('.lead-planning')) && /not a sales forecast/i.test(await p.textContent('.lead-planning')), `${tag} Orchestrators labels synthetic planning boundaries`);
     await p.click('.lead-intro .btn'); await p.waitForTimeout(120);
-    ok((await p.textContent('.ws-head h1')) === 'Case plan' && !!(await p.$('.case-calendar')) && !!(await p.$('.case-roadmap')), `${tag} Team leads opens the case plan with calendar and roadmap surfaces`);
+    ok((await p.textContent('.ws-head h1')) === 'Case plan' && !!(await p.$('.case-calendar')) && !!(await p.$('.case-roadmap')), `${tag} Orchestrators opens the case plan with calendar and roadmap surfaces`);
     ok(/Jordan Lee/.test(await p.textContent('.case-member-detail')) && /3 meetings in view/.test(await p.textContent('.case-calendar')), `${tag} case plan starts with a focused associate load and calendar`);
     await p.click('.case-member:has-text("Sam Okafor")'); await p.waitForTimeout(80);
     ok(/Sam Okafor/.test(await p.textContent('.case-member-detail')) && /1 meetings in view/.test(await p.textContent('.case-calendar')), `${tag} case calendar follows the selected associate`);
@@ -71,9 +73,9 @@ require('fs').mkdirSync(OUT, { recursive: true });
     await p.click('.case-milestone:has-text("Make the client decision") .case-meeting-detail .link'); await p.waitForTimeout(100);
     ok((await p.$$('.case-meeting.selected')).length === 1 && /Client options review/.test(await p.textContent('.case-selected-note')), `${tag} milestone meeting can be located on the calendar`);
     await p.click('.daybar >> text=Today'); await p.waitForTimeout(120);
-    ok((await p.textContent('.ws-head h1')).trim() === 'Team leads: today', `${tag} case plan returns to the Team leads hub`);
+    ok((await p.textContent('.ws-head h1')).trim() === 'Orchestrators: today', `${tag} case plan returns to the Orchestrators hub`);
     await p.click('.lead-action:first-of-type .link'); await p.waitForTimeout(120);
-    ok((await p.textContent('.ws-head h1')) === 'Wave planner' && /Today/.test(await bar()), `${tag} Team leads load-balancing action opens the existing wave planner`);
+    ok((await p.textContent('.ws-head h1')) === 'Wave planner' && /Today/.test(await bar()), `${tag} Orchestrators load-balancing action opens the existing wave planner`);
     await p.click('.daybar >> text=Today'); await p.waitForTimeout(120);
     await p.selectOption('#ctx-group', 'leaders'); await p.waitForTimeout(120);
     await p.click('.spine .sp.next .btn'); await p.waitForTimeout(200);
@@ -88,7 +90,9 @@ require('fs').mkdirSync(OUT, { recursive: true });
     ok((await p.textContent('.ws-head h1')) === 'Workday friction' && /Step 1 of 8/.test(await bar()), `${tag} Plan opens Workday with the step in the context bar`);
     await ovf('workday+bar'); if (w === 1280) await shot('3-workday-context');
     await p.click('text=Confirm and return'); await p.waitForTimeout(200);
-    ok(/Set up/.test(await nba()) && /Day 1\//.test(await chips()), `${tag} returned to hub, Plan done, next is Set up (${(await chips()).replace(/\s+/g,' ').slice(-40)})`);
+    const daySpineProgress = await p.textContent('[aria-label="Day spine"] .sec-head');
+    const planCapabilityProgress = `${await p.textContent('.wavebox')} ${await p.textContent('.capline')}`;
+    ok(/Set up/.test(await nba()) && /1\/6 done/.test(daySpineProgress) && /To the bar/.test(planCapabilityProgress), `${tag} returned to hub with day-spine progress (${daySpineProgress.trim()}) and plan/capability progress (${planCapabilityProgress.replace(/\s+/g, ' ').trim()})`);
     // 3 Set up -> Room readiness
     await p.click('.ck-next .btn'); await p.waitForTimeout(200);
     ok((await p.$eval('.room-card[aria-pressed="true"]', e => e.textContent)).startsWith('Boston 12A'), `${tag} room preset carried into the tool`);
@@ -134,8 +138,9 @@ require('fs').mkdirSync(OUT, { recursive: true });
     await shot('7-hub-progress');
     await p.click('#closeout >> text=Close out the day'); await p.waitForTimeout(150);
     ok(/Day closed/.test(await p.textContent('#closeout')), `${tag} day closed: ${(await p.textContent('#closeout .status')).trim()}`);
-    const plan0 = await p.textContent('.planchip:not(.day)'); await p.click('#closeout >> text=/Add today/'); await p.waitForTimeout(150);
-    ok((await p.textContent('.planchip:not(.day)')) !== plan0, `${tag} close-out carries investments into the plan: ${plan0} -> ${await p.textContent('.planchip:not(.day)')}`);
+    const plan0 = `${await p.textContent('.wavebox')} ${await p.textContent('.capline')}`; await p.click('#closeout >> text=/Add today/'); await p.waitForTimeout(150);
+    const plan1 = `${await p.textContent('.wavebox')} ${await p.textContent('.capline')}`;
+    ok(plan1 !== plan0 && /In plan/.test(plan1) && !!(await p.$('button:has-text("Reset plan")')), `${tag} close-out carries investments into the plan surface: ${plan0.replace(/\s+/g, ' ').trim()} -> ${plan1.replace(/\s+/g, ' ').trim()}`);
     await ovf('hub-closed'); await shot('8-hub-closed');
     // data health rows all have status and next step
     const feeds = await p.$$eval('.feeds .feed', r => r.map(x => !!x.querySelector('summary .st-chip') && !!x.querySelector('summary .conf') && x.querySelector('.fd-next').textContent.trim().length > 0 && x.querySelectorAll('.feed-b p').length === 4));
