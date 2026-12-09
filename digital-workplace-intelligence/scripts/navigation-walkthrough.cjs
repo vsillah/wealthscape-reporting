@@ -10,7 +10,7 @@ const SECTIONS = [
 ];
 const ROUTES = [
   'today', 'brief', 'research', 'workday', 'outcomes', 'finder', 'rooms',
-  'handoff', 'support', 'caseplan', 'waves', 'scorecard', 'claims',
+  'handoff', 'support', 'interop', 'caseplan', 'waves', 'scorecard', 'claims',
   'sources', 'questions', 'gates',
 ];
 const ALIASES = { hub: 'today', tools: 'finder', evidence: 'claims', plan: 'gates' };
@@ -32,12 +32,13 @@ const LABELS = { today: 'Today', finder: 'Tool finder', claims: 'Claim ledger', 
 
       for (const route of ROUTES) {
         await page.goto(`${BASE}/#${route}`);
-        check(await page.locator('.top-where b').textContent() === await page.locator(`.side-nav [aria-current="page"]`).last().textContent(), `${width} primary route ${route}`);
+        const currentLabel = (await page.locator(`.side-nav [aria-current="page"]`).last().textContent()).trim();
+        check(route === 'today' ? await page.locator('.hub .ws-head .calendar-date[aria-label^="Today,"]').isVisible() && currentLabel === 'Today' : (await page.locator('.ws-head h1').first().textContent()).trim() === currentLabel, `${width} primary route ${route}`);
         check((await overflow()) <= 1, `${width} overflow on ${route}`);
       }
       for (const [alias, expected] of Object.entries(ALIASES)) {
         await page.goto(`${BASE}/#${alias}`);
-        check(await page.locator('.top-where b').textContent() === LABELS[expected] &&
+        check((expected === 'today' ? await page.locator('.hub .ws-head .calendar-date[aria-label^="Today,"]').isVisible() : (await page.locator('.ws-head h1').first().textContent()).trim() === LABELS[expected]) &&
           (await page.locator('.side-nav button[aria-current="page"]').last().textContent()).trim() === LABELS[expected], `${width} alias ${alias} renders ${expected}`);
       }
       await page.goto(`${BASE}/#research`);

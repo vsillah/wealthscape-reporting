@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from "react";
-import { AUTHOR, GROUPS } from "./data.js";
+import React, { useEffect, useRef, useState } from "react";
+import { AUTHOR, GROUPS, RELATIONSHIP_CONTEXT } from "./data.js";
 import { VIEW_LABEL } from "./evidence.js";
 import { EMPTY_DAY, dayStatus, stepForView, WHEN_TEXT } from "./journey.js";
-import { Status, Arrow, Icon, Info, Mins, Legend, CalendarDate } from "./ui.jsx";
+import { Status, Arrow, Icon, Info, Mins } from "./ui.jsx";
 import Today from "./views/Today.jsx";
 import Brief from "./views/Brief.jsx";
 import Workday from "./views/Workday.jsx";
@@ -14,6 +14,8 @@ import CasePlan from "./views/CasePlan.jsx";
 import Evidence from "./views/Evidence.jsx";
 import Research from "./views/Research.jsx";
 import { hashForRoute, routeFromHash } from "./navigation.js";
+import ShellProfile from "./ShellProfile.jsx";
+import { profileGreeting } from "./profileName.js";
 
 // Workflow navigation. L1 items sit under a stage; an L1 can carry L2 items.
 const NAV = [
@@ -41,6 +43,10 @@ export default function DigitalWorkplacePrototype() {
   const [back, setBack] = useState(null);                  // the workspace an evidence link came from
   const [navOpen, setNavOpen] = useState(false);
   const [theme, setTheme] = useState(readTheme);
+  const [profileName, setProfileName] = useState(RELATIONSHIP_CONTEXT.facilitator.name);
+  const [localHour, setLocalHour] = useState(() => new Date().getHours());
+  const menuRef = useRef(null);
+  const navRef = useRef(null);
 
   useEffect(() => {
     const onHash = () => setRoute(currentRoute());
@@ -53,6 +59,28 @@ export default function DigitalWorkplacePrototype() {
     if (theme === "system") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", theme);
     try { window.localStorage.setItem("atv-theme", theme); } catch (e) { /* storage can be blocked */ }
   }, [theme]);
+  useEffect(() => {
+    const timer = window.setInterval(() => setLocalHour(new Date().getHours()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    if (!navOpen) return undefined;
+    menuRef.current?.focus();
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") { setNavOpen(false); menuRef.current?.focus(); return; }
+      if (event.key !== "Tab") return;
+      const drawerControls = [...navRef.current.querySelectorAll('button:not([disabled]), a[href], select')];
+      const first = drawerControls[0];
+      const last = drawerControls[drawerControls.length - 1];
+      if (event.shiftKey && document.activeElement === menuRef.current) { event.preventDefault(); last.focus(); }
+      else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); menuRef.current.focus(); }
+      else if (!event.shiftKey && document.activeElement === menuRef.current) { event.preventDefault(); first.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); menuRef.current.focus(); }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [navOpen]);
+  const closeNav = () => { setNavOpen(false); menuRef.current?.focus(); };
 
   const go = (id, opts = {}) => {
     const next = routeFromHash("#" + id);
@@ -83,8 +111,8 @@ export default function DigitalWorkplacePrototype() {
 
   return (
     <div className={"app" + (navOpen ? " nav-open" : "")}>
-      <aside className="side" aria-label="Workspace navigation">
-        <div className="side-brand"><b>MeetHub</b><span>Digital Workplace prototype</span></div>
+      <aside id="workspace-navigation" ref={navRef} className="side" aria-label="Workspace navigation" aria-hidden={!navOpen} inert={!navOpen ? true : undefined}>
+        <div className="side-brand"><div><b>MeetHub</b><span>Digital Workplace prototype</span></div></div>
         <nav className="side-nav">
           {NAV.map((s) => (
             <div className="side-stage" key={s.stage}>
@@ -112,25 +140,25 @@ export default function DigitalWorkplacePrototype() {
           <p>Sample session. Not affiliated with or endorsed by BCG.</p>
         </div>
       </aside>
-      <button className="scrim" aria-label="Close navigation" onClick={() => setNavOpen(false)} />
+      <button className="scrim" aria-label="Close navigation" tabIndex={-1} onClick={closeNav} />
 
       <div className="main">
         <div className="top">
-          <button className="menu" aria-label="Open navigation" aria-expanded={navOpen} onClick={() => setNavOpen(true)}>
-            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4.5h14M2 9h14M2 13.5h14" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
+          <button ref={menuRef} className="menu" aria-label={navOpen ? "Close navigation" : "Open navigation"} aria-controls="workspace-navigation" aria-expanded={navOpen} onClick={() => navOpen ? closeNav() : setNavOpen(true)}>
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d={navOpen ? "M3 3l12 12M15 3 3 15" : "M2 4.5h14M2 9h14M2 13.5h14"} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
           </button>
-          <div className="top-where"><span>Digital Workplace{p ? " / " + p : ""}</span>{view === "today" ? <CalendarDate /> : <b>{VIEW_LABEL[view]}</b>}</div>
-          <div className="top-ctx">
-            <label htmlFor="ctx-group">Work pattern</label>
-            <select id="ctx-group" value={group} onChange={(e) => setGroup(e.target.value)}>
-              {GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-            </select>
-            {enabled.size > 0 && <button className="btn small" onClick={() => setEnabled(new Set())}>Reset plan</button>}
-            <Legend />
+          <div className="top-right">
+            <div className="top-pattern">
+              <label htmlFor="ctx-group">Work pattern</label>
+              {/* Fixture context only; authenticated admin editing is a later role gate. */}
+              <select id="ctx-group" value={group} onChange={(e) => setGroup(e.target.value)}>
+                {GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+              </select>
+            </div>
+            {enabled.size > 0 && <button className="btn small top-reset-plan" onClick={() => setEnabled(new Set())}>Reset plan</button>}
+            <ShellProfile name={profileName} headerLabel={profileGreeting(profileName, localHour)} setName={setProfileName} theme={theme} setTheme={setTheme} />
           </div>
         </div>
-        <div className="notice"><b>Outside-in prototype by {AUTHOR.name}.</b> Public sources, marked estimates and sample data only. Portraits depict synthetic personas. Not affiliated with or endorsed by BCG.</div>
-
         <main className="content">
           {view !== "today" && (
             <div className="daybar" role="region" aria-label="Day context">
@@ -169,7 +197,7 @@ export default function DigitalWorkplacePrototype() {
           {view === "caseplan" && <CasePlan ctx={ctx} />}
           {p === "Evidence" && <Evidence ctx={ctx} tab={view} />}
         </main>
-        <footer className="foot">{AUTHOR.disclaimer} Prepared by {AUTHOR.name}, {AUTHOR.date}.</footer>
+        <footer className="foot">{AUTHOR.disclaimer} Portraits depict synthetic personas. Prepared by {AUTHOR.name}, {AUTHOR.date}.</footer>
       </div>
     </div>
   );
