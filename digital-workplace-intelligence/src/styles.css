@@ -1299,14 +1299,11 @@ h3 { font-size: 14px; }
 .app { display: block; }
 .side { position: fixed; inset: 0 auto 0 0; width: min(280px, calc(100vw - 48px)); transform: translateX(-100%); transition: transform .2s ease; box-shadow: 8px 0 32px rgba(5, 10, 25, .18); z-index: 40; }
 .nav-open .side { transform: none; }
-.nav-open .side-brand { padding-left: 68px; }
 .side-brand { display: flex; align-items: flex-start; gap: 8px; }
 .side-brand > div { display: grid; gap: 3px; }
 .nav-open .scrim { display: block; position: fixed; inset: 0; background: rgba(5, 10, 25, .55); border: 0; z-index: 38; cursor: pointer; }
 .menu { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; flex: none; }
-.nav-open .top { z-index: 41; pointer-events: none; background: transparent; border-color: transparent; }
-.nav-open .top > :not(.menu) { visibility: hidden; }
-.nav-open .menu { position: fixed; top: calc(18px + env(safe-area-inset-top, 0px)); left: calc(18px + env(safe-area-inset-left, 0px)); z-index: 42; pointer-events: auto; border-color: var(--side-line); background: var(--side-hover); color: var(--side-strong); }
+.side-brand .menu { border-color: var(--side-line); background: var(--side-hover); color: var(--side-strong); }
 .main { min-width: 0; }
 .top { flex-wrap: nowrap; }
 .top-right { display: flex; align-items: center; gap: 12px; min-width: 0; margin-left: auto; }
