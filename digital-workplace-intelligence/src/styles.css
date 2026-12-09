@@ -1388,6 +1388,10 @@ h3 { font-size: 14px; }
 :root[data-theme="dark"] .meethub-lockup-light { display: none; }
 :root[data-theme="dark"] .meethub-lockup-dark { display: flex; }
 
+/* The sidebar stays dark in either app theme. */
+.side-brand .meethub-lockup-light { display: none; }
+.side-brand .meethub-lockup-dark { display: flex; }
+
 /* Tooltips invert their surface colors, so the inline lockup follows the tooltip. */
 .tip-pop .meethub-lockup-light { display: none; }
 .tip-pop .meethub-lockup-dark { display: flex; }
