@@ -147,7 +147,7 @@ export default function DigitalWorkplacePrototype() {
           <button ref={menuRef} className="menu" aria-label={navOpen ? "Close navigation" : "Open navigation"} aria-controls="workspace-navigation" aria-expanded={navOpen} onClick={() => navOpen ? closeNav() : setNavOpen(true)}>
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d={navOpen ? "M3 3l12 12M15 3 3 15" : "M2 4.5h14M2 9h14M2 13.5h14"} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
           </button>
-          <MeetHubBrand treatment="wordmark" className="top-brand-wordmark" />
+          <MeetHubBrand treatment="lockup" className="top-brand-lockup" />
           <MeetHubBrand treatment="mark" className="top-brand-mark" />
           <div className="top-right">
             <div className="top-pattern">

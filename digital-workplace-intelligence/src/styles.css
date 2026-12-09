@@ -1366,7 +1366,7 @@ h3 { font-size: 14px; }
 .meethub-brand-inline .meethub-lockup-layer > img:first-child { width: 1.15em; height: 1.15em; }
 .meethub-brand-inline .meethub-lockup-layer > img:last-child { height: 1em; }
 .side-brand { align-items: center; }
-.top-brand-wordmark { display: inline-flex; }
+.top-brand-lockup { display: inline-flex; }
 .top-brand-mark { display: none; }
 
 @media (prefers-color-scheme: dark) {
@@ -1391,6 +1391,6 @@ h3 { font-size: 14px; }
 :root[data-theme="dark"] .tip-pop .meethub-lockup-dark { display: none; }
 
 @media (max-width: 760px) {
-  .top-brand-wordmark { display: none; }
+  .top-brand-lockup { display: none; }
   .top-brand-mark { display: inline-flex; }
 }
