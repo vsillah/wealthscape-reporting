@@ -3,6 +3,7 @@ import test from 'node:test'
 import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { execFileSync } from 'node:child_process'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
@@ -19,8 +20,14 @@ test('Joonta brand assets keep the inherited mark and expose the current name', 
     assert.match(lockup, /JOONTA/)
     assert.doesNotMatch(`${mark}${wordmark}${lockup}`, /MeetHub/)
   }
-  assert.match(readFileSync(join(appRoot, 'public/favicon.svg'), 'utf8'), /Joonta/)
+  const favicon = readFileSync(join(appRoot, 'public/favicon.svg'), 'utf8')
+  assert.match(favicon, /aria-label="Joonta"/)
+  assert.match(favicon, /<defs>[\s\S]*<linearGradient[\s\S]*<\/defs>/)
   assert.equal(existsSync(join(appRoot, 'public/brand/meethub/loading-higgsfield-magi2-20261209.mp4')), false)
+  const loadingVideo = join(appRoot, 'public/brand/meethub/loading-joonta-symbol-20261210.mp4')
+  const metadata = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=nb_frames,duration', '-of', 'json', loadingVideo], { encoding: 'utf8' }))
+  assert.equal(metadata.streams[0].nb_frames, '106')
+  assert.equal(metadata.streams[0].duration, '4.240000')
 
   const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false }, appType: 'custom' })
   try {

@@ -4,4 +4,11 @@ The inherited symbol remains the Joonta mark. Its light and dark SVG path geomet
 
 The current `public/brand/meethub/wordmark-{light,dark}.svg` uses the same uppercase, heavy sans-serif treatment for JOONTA. The paired lockups keep the inherited mark and spacing. The `/brand/meethub/` path, `meethubIntro` replay query, and `meethub:first-load-intro:v1` browser key remain compatibility identifiers.
 
-The former Higgsfield MAGI-2 loading video (job `82f72159-55b8-403d-bb6b-6fb825c5d588`, December 9, 2026; SHA-256 `6fc3c5e941726ecb731c6a6c937cac2b3be560e14599f8a01837f516f6e1211b`) visibly spelled MEETHUB, so it was removed from public assets. The Joonta intro now animates the unchanged symbol and current wordmark with reduced-motion support. The original video remains retrievable from Git history. Original source: https://d8j0ntlcm91z4.cloudfront.net/user_3FDsKr8ZxY0MWuabQ0iaQJcDEb5/hf_20261209_122256_82f72159-55b8-403d-bb6b-6fb825c5d588.mp4
+The original Higgsfield MAGI-2 loading video (job `82f72159-55b8-403d-bb6b-6fb825c5d588`, December 9, 2026; SHA-256 `6fc3c5e941726ecb731c6a6c937cac2b3be560e14599f8a01837f516f6e1211b`) visibly spelled MEETHUB, so it was removed from public assets. `loading-joonta-symbol-20261210.mp4` derives only its first 24 frames (0–0.92 seconds), before any old letters appear, then holds the final symbol frame through 4.24 seconds. The Joonta wordmark is overlaid in the app; reduced motion and video failure use the static lockup. This preserves the original video lifecycle and duration. The original video remains retrievable from Git history. Original source: https://d8j0ntlcm91z4.cloudfront.net/user_3FDsKr8ZxY0MWuabQ0iaQJcDEb5/hf_20261209_122256_82f72159-55b8-403d-bb6b-6fb825c5d588.mp4
+
+Rebuild the served clip from the original video in Git history from the repository root:
+
+```sh
+git show origin/main:digital-workplace-intelligence/public/brand/meethub/loading-higgsfield-magi2-20261209.mp4 > /tmp/meethub-original-intro.mp4
+ffmpeg -y -i /tmp/meethub-original-intro.mp4 -vf 'trim=end_frame=24,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=3.28,trim=end_frame=106' -an -c:v libx264 -pix_fmt yuv420p -r 25 -crf 18 -movflags +faststart digital-workplace-intelligence/public/brand/meethub/loading-joonta-symbol-20261210.mp4
+```
