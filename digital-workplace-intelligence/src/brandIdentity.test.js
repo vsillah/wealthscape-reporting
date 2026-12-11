@@ -17,6 +17,11 @@ test('Joonta brand assets keep the inherited mark and expose the current name', 
     const lockup = readFileSync(join(appRoot, `public/brand/meethub/lockup-${theme}.svg`), 'utf8')
     assert.match(mark, /Joonta mark/)
     assert.match(wordmark, /JOONTA/)
+    assert.match(wordmark, /viewBox="0 0 720 160"/)
+    assert.match(wordmark, /font-weight="650" letter-spacing="-4"/)
+    assert.match(wordmark, /font-family="Avenir Next, Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"/)
+    const approvedSource = readFileSync(join(appRoot, `assets/brand-source/joonta-wordmark-source/joonta-wordmark-${theme}.svg`), 'utf8')
+    assert.equal(wordmark, approvedSource.replace('JOONTA wordmark using the established MeetHub typography', 'JOONTA wordmark using the established typography'))
     assert.match(lockup, /JOONTA/)
     assert.doesNotMatch(`${mark}${wordmark}${lockup}`, /MeetHub/)
   }
