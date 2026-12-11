@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 import { MEETHUB_INTRO_KEY, markMeetHubIntroSeen, shouldShowMeetHubIntro } from './meetHubIntroGate.js'
 
-test('MeetHub intro runs once per browser profile and replays only with the QA query', () => {
+test('Joonta intro runs once per browser profile and replays only with the QA query', () => {
   const values = new Map()
   const storage = { getItem: (key) => values.get(key), setItem: (key, value) => values.set(key, value) }
   assert.match(MEETHUB_INTRO_KEY, /:v1$/)
@@ -23,9 +23,10 @@ test('first-load intro includes a dismiss control and static fallback', async ()
   try {
     const { default: FirstLoadIntro } = await vite.ssrLoadModule('/src/FirstLoadIntro.jsx')
     const markup = renderToStaticMarkup(React.createElement(FirstLoadIntro, { onComplete: () => {} }))
-    assert.match(markup, /Opening MeetHub/)
+    assert.match(markup, /Opening Joonta/)
     assert.match(markup, /Skip intro/)
-    assert.match(markup, /loading-higgsfield-magi2-20261209\.mp4/)
+    assert.match(markup, /loading-joonta-symbol-20261210\.mp4/)
+    assert.match(markup, /wordmark-dark\.svg/)
     assert.match(markup, /mark-dark\.svg/)
     assert.doesNotMatch(markup, / loop=/)
     const exiting = renderToStaticMarkup(React.createElement(FirstLoadIntro, { onComplete: () => {}, exiting: true }))

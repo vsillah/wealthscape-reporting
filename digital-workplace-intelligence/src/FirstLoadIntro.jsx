@@ -19,9 +19,9 @@ export default function FirstLoadIntro({ onComplete, exiting = false }) {
   }, [onComplete, reducedMotion, videoFailed])
 
   return <main className={`meethub-intro-page${exiting ? ' is-exiting' : ''}`}>
-    <section className="card meethub-intro-card" aria-label="MeetHub introduction">
+    <section className="card meethub-intro-card" aria-label="Joonta introduction">
       <MeetHubLoadingAnimation loop={false} onEnded={onComplete} onError={() => setVideoFailed(true)} />
-      <p role="status">Opening MeetHub…</p>
+      <p role="status">Opening Joonta…</p>
       <button className="btn small" type="button" onClick={onComplete}>Skip intro</button>
     </section>
   </main>

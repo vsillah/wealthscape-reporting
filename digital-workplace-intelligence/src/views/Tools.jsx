@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { TOOLS, SERVED_BAR, INTEROPERABILITY } from "../data.js";
 import { cap, byN, ratio, NONE, pct } from "../model.js";
-import { BrandMark, MeetHubBrand, Label, Check, AreaChip, WsHead, Status, Icon, Info, More } from "../ui.jsx";
+import { BrandMark, JoontaBrand, Label, Check, AreaChip, WsHead, Status, Icon, Info, More } from "../ui.jsx";
 import { FeedRow } from "./Today.jsx";
 import { VIEW_LABEL } from "../evidence.js";
 import { toolInit, feedFor } from "../journey.js";
@@ -40,8 +40,8 @@ function VendorMark({ vendor, size = 28 }) {
 // Keep the fixture copy as plain data while rendering its product name with the
 // same theme-aware asset used by the shell.
 function BrandedCopy({ children }) {
-  return <span>{children.split("MeetHub").flatMap((part, index) =>
-    index ? [<MeetHubBrand key={index} treatment="lockup" className="meethub-brand-inline" />, part] : [part]
+  return <span>{children.split("Joonta").flatMap((part, index) =>
+    index ? [<JoontaBrand key={index} treatment="lockup" className="meethub-brand-inline" />, part] : [part]
   )}</span>;
 }
 
@@ -361,14 +361,14 @@ function Interop({ ctx }) {
   return (
     <div className="ws">
       <section className="callout interop-banner">
-        <div className="row"><Icon k="sourced" size={16} /><b>Interoperability proof, not live activation</b><Info label="What this means"><BrandedCopy>This surface maps the data that would move between MeetHub and each vendor. It uses synthetic records only: no OAuth tokens, provider writes, meeting recordings, or customer data are connected.</BrandedCopy></Info></div>
-        <p><BrandedCopy>Calendar, meeting, and transcription systems can remain the client’s preferred tools while MeetHub carries a normalized meeting record forward.</BrandedCopy></p>
+        <div className="row"><Icon k="sourced" size={16} /><b>Interoperability proof, not live activation</b><Info label="What this means"><BrandedCopy>This surface maps the data that would move between Joonta and each vendor. It uses synthetic records only: no OAuth tokens, provider writes, meeting recordings, or customer data are connected.</BrandedCopy></Info></div>
+        <p><BrandedCopy>Calendar, meeting, and transcription systems can remain the client’s preferred tools while Joonta carries a normalized meeting record forward.</BrandedCopy></p>
         <div className="row"><Label>Fixture only</Label><Label kind="sample">No live accounts</Label><button className="btn small" onClick={() => ctx.seeEvidence(EVIDENCE.interop)}>Evidence boundary</button></div>
       </section>
 
       <div className="interop-grid">
         <section className="card">
-          <div className="section-head"><div><p className="cap-l">Vendor adapters</p><h2>Keep the client’s tools in place</h2></div><Info label="Adapter model"><BrandedCopy>A provider adapter translates events into a stable MeetHub meeting record. The client chooses which account, scopes, retention policy, and admin approvals apply.</BrandedCopy></Info></div>
+          <div className="section-head"><div><p className="cap-l">Vendor adapters</p><h2>Keep the client’s tools in place</h2></div><Info label="Adapter model"><BrandedCopy>A provider adapter translates events into a stable Joonta meeting record. The client chooses which account, scopes, retention policy, and admin approvals apply.</BrandedCopy></Info></div>
           <div className="interop-vendors" role="list" aria-label="Interoperability vendors">
             {INTEROPERABILITY.vendors.map((v) => (
               <button key={v.id} className={"interop-vendor" + (v.id === vendor.id ? " selected" : "")} onClick={() => setVendorId(v.id)} aria-pressed={v.id === vendor.id}>

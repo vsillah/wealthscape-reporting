@@ -1238,10 +1238,12 @@ h3 { font-size: 14px; }
 .meethub-loading-media { position: relative; width: min(240px, 100%); aspect-ratio: 1; overflow: hidden; background: #172820; }
 .meethub-loading-video { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
 .meethub-loading-video.is-ready { opacity: 1; }
-.meethub-loading-fallback { position: absolute; inset: 0; display: grid; place-items: center; }
+.meethub-loading-fallback { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; }
 .meethub-loading-fallback.is-hidden { display: none; }
-.meethub-loading-fallback img { display: block; width: 72px; height: 72px; object-fit: contain; }
-@media (prefers-reduced-motion: reduce) { .meethub-loading-video { display: none; } }
+.meethub-loading-fallback img { display: block; object-fit: contain; }
+.joonta-loading-wordmark { position: absolute; width: 38%; height: auto; top: 59%; left: 50%; transform: translateX(-50%); animation: joonta-wordmark-reveal 4.24s ease-out infinite; }
+@keyframes joonta-wordmark-reveal { 0%, 22% { opacity: 0; } 35%, 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .meethub-loading-video, .joonta-loading-wordmark { display: none; } }
 .convex-auth-card { width: min(100%, 440px); display: grid; gap: 14px; }
 .convex-auth-card h1 { font-size: 24px; line-height: 1.2; }
 .convex-auth-card p { overflow-wrap: anywhere; }
@@ -1295,7 +1297,7 @@ h3 { font-size: 14px; }
 @media (max-width: 900px) { .interop-chain { grid-template-columns: repeat(3, minmax(0, 1fr)); } .strip.compact { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .interop-chain, .interop-checks { grid-template-columns: minmax(0, 1fr); } .interop-vendor { grid-template-columns: 30px minmax(0, 1fr); } .interop-vendor > .st-chip { grid-column: 2; justify-self: start; } .interop-inspector .muted { margin-left: 0; } }
 
-/* MeetHub drawer and local sample profile. The shell spans the full viewport. */
+/* Joonta drawer and local sample profile. The shell spans the full viewport. */
 .app { display: block; }
 .side { position: fixed; inset: 0 auto 0 0; width: min(280px, calc(100vw - 48px)); transform: translateX(-100%); transition: transform .2s ease; box-shadow: 8px 0 32px rgba(5, 10, 25, .18); z-index: 40; }
 .nav-open .side { transform: none; }
@@ -1363,7 +1365,7 @@ h3 { font-size: 14px; }
   .top-pattern select { min-width: 0; width: min(130px, 35vw); }
 }
 
-/* MeetHub identity: one source mark, six theme-safe treatments. */
+/* Joonta identity: one source mark, six theme-safe treatments. */
 .meethub-brand { display: inline-flex; flex: none; width: auto; height: 28px; line-height: 0; }
 .meethub-brand > img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .meethub-brand-wordmark { width: 108px; height: 24px; }
