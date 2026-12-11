@@ -10,12 +10,17 @@ import { createServer } from 'vite'
 
 const appRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 
-test('Joonta brand assets keep the inherited mark and expose the current name', async () => {
+test('Joonta brand assets use the approved J geometry and expose the current name', async () => {
+  const jSource = readFileSync(join(appRoot, 'assets/brand-source/higgsfield-joonta-j-20261211.svg'), 'utf8')
+  const sourcePaths = [...jSource.matchAll(/<path[^>]* d="([^"]+)"/g)].map((match) => match[1]).slice(1)
+  assert.equal(sourcePaths.length, 7)
   for (const theme of ['light', 'dark']) {
     const mark = readFileSync(join(appRoot, `public/brand/meethub/mark-${theme}.svg`), 'utf8')
     const wordmark = readFileSync(join(appRoot, `public/brand/meethub/wordmark-${theme}.svg`), 'utf8')
     const lockup = readFileSync(join(appRoot, `public/brand/meethub/lockup-${theme}.svg`), 'utf8')
-    assert.match(mark, /Joonta mark/)
+    assert.match(mark, /Joonta J mark/)
+    assert.deepEqual([...mark.matchAll(/<path[^>]* d="([^"]+)"/g)].map((match) => match[1]), sourcePaths)
+    assert.doesNotMatch(mark, /fill="#FFFFFF"|fill="rgb\(255,255,255\)"/)
     assert.match(wordmark, /JOONTA/)
     assert.match(wordmark, /viewBox="0 0 720 160"/)
     assert.match(wordmark, /font-weight="650" letter-spacing="-4"/)
