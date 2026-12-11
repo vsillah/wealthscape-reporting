@@ -1235,15 +1235,13 @@ h3 { font-size: 14px; }
 @keyframes meethub-app-enter { from { opacity: 0; filter: blur(5px); } to { opacity: 1; filter: blur(0); } }
 @media (prefers-reduced-motion: reduce) { .meethub-intro-page.is-exiting { filter: none; transition: none; } .meethub-app-enter { animation: none; } }
 .convex-auth-loading { width: min(100%, 320px); display: grid; justify-items: center; gap: 16px; text-align: center; }
-.meethub-loading-media { position: relative; width: min(240px, 100%); aspect-ratio: 1; overflow: hidden; background: #172820; }
-.meethub-loading-video { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.meethub-loading-media { position: relative; width: min(240px, 100%); aspect-ratio: 16 / 9; overflow: hidden; background: #172820; }
+.meethub-loading-video { display: block; width: 100%; height: 100%; object-fit: contain; opacity: 0; }
 .meethub-loading-video.is-ready { opacity: 1; }
 .meethub-loading-fallback { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; }
 .meethub-loading-fallback.is-hidden { display: none; }
 .meethub-loading-fallback img { display: block; object-fit: contain; }
-.joonta-loading-wordmark { position: absolute; width: 38%; height: auto; top: 59%; left: 50%; transform: translateX(-50%); animation: joonta-wordmark-reveal 4.24s ease-out infinite; }
-@keyframes joonta-wordmark-reveal { 0%, 22% { opacity: 0; } 35%, 100% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .meethub-loading-video, .joonta-loading-wordmark { display: none; } }
+@media (prefers-reduced-motion: reduce) { .meethub-loading-video { display: none; } }
 .convex-auth-card { width: min(100%, 440px); display: grid; gap: 14px; }
 .convex-auth-card h1 { font-size: 24px; line-height: 1.2; }
 .convex-auth-card p { overflow-wrap: anywhere; }
