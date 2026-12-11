@@ -41,7 +41,7 @@ Nothing reads a BCG system. Tool behavior is scripted sample data and is labeled
 
 ## Joonta first-load intro
 
-The inherited animated symbol and Joonta wordmark play once per browser profile before the fixture or opt-in Convex Auth view appears. It ends after one 4.24-second animation cycle, after a 5.5-second maximum, or when **Skip intro** is pressed. A short blur/fade handoff leads into the site. Reduced-motion visitors see the static lockup briefly and a direct handoff; a video failure also falls back to the lockup. After the intro, the existing Convex Auth loading animation remains available for genuine auth startup waits.
+The accepted Higgsfield Joonta reveal plays once per browser profile before the fixture or opt-in Convex Auth view appears. It ends after one 4.24-second animation cycle, after a 5.5-second maximum, or when **Skip intro** is pressed. A short blur/fade handoff leads into the site. Reduced-motion visitors see the static lockup briefly and a direct handoff; a video failure also falls back to the lockup. After the intro, the existing Convex Auth loading animation remains available for genuine auth startup waits.
 
 For visual QA, append `?meethubIntro=replay` to the URL to replay the intro without clearing browser storage. The normal route uses the versioned `meethub:first-load-intro:v1` localStorage key and skips the intro on later visits.
 
