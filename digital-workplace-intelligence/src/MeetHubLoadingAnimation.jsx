@@ -15,18 +15,19 @@ export function useReducedMotion() {
   return reducedMotion
 }
 
-export default function MeetHubLoadingAnimation({ loop = true, onEnded, onError }) {
+export default function MeetHubLoadingAnimation({ loop = true, onEnded }) {
   const reducedMotion = useReducedMotion()
-  const [videoReady, setVideoReady] = useState(false)
-  const [videoFailed, setVideoFailed] = useState(false)
-  const showVideo = !reducedMotion && !videoFailed
+
+  useEffect(() => {
+    if (loop || reducedMotion || !onEnded) return
+    const timeout = window.setTimeout(onEnded, 4240)
+    return () => window.clearTimeout(timeout)
+  }, [loop, onEnded, reducedMotion])
 
   return <div className="meethub-loading-media" aria-hidden="true">
-    <div className={`meethub-loading-fallback${showVideo && videoReady ? ' is-hidden' : ''}`}>
+    <div className="joonta-loading-identity">
       <img src="/brand/meethub/mark-dark.svg" alt="" width="72" height="72" />
+      <img src="/brand/meethub/wordmark-dark.svg" alt="" width="128" height="28" />
     </div>
-    {showVideo && <video className={`meethub-loading-video${videoReady ? ' is-ready' : ''}`}
-      src="/brand/meethub/loading-higgsfield-magi2-20261209.mp4" muted autoPlay loop={loop} playsInline preload="auto"
-      onCanPlay={() => setVideoReady(true)} onEnded={onEnded} onError={() => { setVideoFailed(true); onError?.() }} />}
   </div>
 }

@@ -99,15 +99,15 @@ export const ProviderMark = ({ mark, tone, label, brandIcon, size = 30 }) => (
 
 const MEETHUB_BRAND_ASSETS = {
   mark: { light: "/brand/meethub/mark-light.svg", dark: "/brand/meethub/mark-dark.svg" },
-  wordmark: { light: "/brand/meethub/wordmark-higgsfield-light.png", dark: "/brand/meethub/wordmark-higgsfield-dark.png" },
+  wordmark: { light: "/brand/meethub/wordmark-light.svg", dark: "/brand/meethub/wordmark-dark.svg" },
 };
 
 // Keep both theme assets in the DOM so CSS can follow an explicit theme or the
 // user's system preference without re-rendering the shell.
-export function MeetHubBrand({ treatment = "wordmark", className = "" }) {
+export function JoontaBrand({ treatment = "wordmark", className = "" }) {
   if (treatment === "lockup") {
     return (
-      <span className={`meethub-brand meethub-brand-lockup${className ? ` ${className}` : ""}`} role="img" aria-label="MeetHub">
+      <span className={`meethub-brand meethub-brand-lockup${className ? ` ${className}` : ""}`} role="img" aria-label="Joonta">
         {["light", "dark"].map((theme) => (
           <span key={theme} className={`meethub-lockup-layer meethub-lockup-${theme}`}>
             <img src={MEETHUB_BRAND_ASSETS.mark[theme]} alt="" aria-hidden="true" />
@@ -119,7 +119,7 @@ export function MeetHubBrand({ treatment = "wordmark", className = "" }) {
   }
   const assets = MEETHUB_BRAND_ASSETS[treatment] || MEETHUB_BRAND_ASSETS.wordmark;
   return (
-    <span className={`meethub-brand meethub-brand-${treatment}${className ? ` ${className}` : ""}`} role="img" aria-label="MeetHub">
+    <span className={`meethub-brand meethub-brand-${treatment}${className ? ` ${className}` : ""}`} role="img" aria-label="Joonta">
       <img className="meethub-brand-light" src={assets.light} alt="" aria-hidden="true" />
       <img className="meethub-brand-dark" src={assets.dark} alt="" aria-hidden="true" />
     </span>

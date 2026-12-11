@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="620 600 820 850" role="img" aria-labelledby="title desc">
-  <title id="title">MeetHub mark</title>
-  <desc id="desc">MeetHub Concept 1 mark for light surfaces.</desc>
+  <title id="title">Joonta mark</title>
+  <desc id="desc">Inherited symbol for Joonta on light surfaces.</desc>
   <defs>
     <linearGradient id="mh-light-depth" gradientUnits="userSpaceOnUse" x1="748" y1="688" x2="902" y2="1393">
       <stop offset="0" stop-color="#17241E"/>
