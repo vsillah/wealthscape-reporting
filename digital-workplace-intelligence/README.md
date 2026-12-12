@@ -45,6 +45,12 @@ The accepted Higgsfield Joonta reveal plays once per browser profile before the 
 
 For visual QA, append `?meethubIntro=replay` to the URL to replay the intro without clearing browser storage. The normal route uses the versioned `meethub:first-load-intro:v1` localStorage key and skips the intro on later visits.
 
+## First-run welcome and walkthrough preview
+
+After the existing intro, a first-time fixture visitor on Today sees a short welcome inside the Joonta shell. It explains the meeting-to-next-meeting thread, lets the visitor choose one of the existing synthetic work patterns, and enters the sample day. **Explore the workflow** reveals five linked stages. **Skip welcome** and **Start with a sample day** both save only the versioned `joonta:welcome:v1` completion flag in localStorage. Deep links open directly; returning visitors can reopen welcome from the navigation drawer or with `?welcome=1`.
+
+**Request a walkthrough** is reachable from welcome and the navigation drawer. The form borrows the review-only behavior of Trumpet Trainer's pilot-recruitment prototype: field validation, explicit future-contact consent, and an on-page summary. Its draft lives only in React component memory. There is no form action, endpoint, fetch, mail, database call, analytics event, or lead persistence. The review screen says nothing was sent. Closing, discarding, or refreshing clears the draft. A future lead integration needs a separately reviewed server endpoint, consent record, retention policy, abuse controls, and confirmation UX before enabling submission.
+
 ## Product roadmap (Research & frameworks)
 
 Section 10 of the research packet, between Resolution strategy and Governance. The

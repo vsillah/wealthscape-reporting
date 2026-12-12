@@ -16,6 +16,8 @@ import Research from "./views/Research.jsx";
 import { hashForRoute, routeFromHash } from "./navigation.js";
 import ShellProfile from "./ShellProfile.jsx";
 import { profileGreeting } from "./profileName.js";
+import WelcomeWorkspace from "./WelcomeWorkspace.jsx";
+import { markWelcomeSeen, shouldShowWelcome } from "./welcomeGate.js";
 
 // Workflow navigation. L1 items sit under a stage; an L1 can carry L2 items.
 const NAV = [
@@ -30,6 +32,7 @@ const parent = (v) => (["finder", "rooms", "handoff", "support", "interop"].incl
 const currentRoute = () => ({ ...routeFromHash(typeof window !== "undefined" ? window.location.hash : ""), governanceOrigin: typeof window !== "undefined" ? window.history.state?.governanceOrigin : null });
 const THEMES = [["system", "System"], ["light", "Light"], ["dark", "Dark"]];
 const readTheme = () => { try { return window.localStorage.getItem("atv-theme") || "system"; } catch (e) { return "system"; } };
+const welcomeStorage = () => { try { return window.localStorage; } catch { return null; } };
 
 export default function DigitalWorkplacePrototype() {
   const [route, setRoute] = useState(currentRoute);
@@ -45,6 +48,8 @@ export default function DigitalWorkplacePrototype() {
   const [theme, setTheme] = useState(readTheme);
   const [profileName, setProfileName] = useState(RELATIONSHIP_CONTEXT.facilitator.name);
   const [localHour, setLocalHour] = useState(() => new Date().getHours());
+  const [welcomeOpen, setWelcomeOpen] = useState(() => shouldShowWelcome({ storage: welcomeStorage(), search: window.location.search, hash: window.location.hash }));
+  const [welcomePanel, setWelcomePanel] = useState("welcome");
   const menuRef = useRef(null);
   const topMenuRef = useRef(null);
   const didOpenNav = useRef(false);
@@ -87,6 +92,8 @@ export default function DigitalWorkplacePrototype() {
     else if (didOpenNav.current) { topMenuRef.current?.focus(); didOpenNav.current = false; }
   }, [navOpen]);
   const closeNav = () => setNavOpen(false);
+  const openWelcome = (panel = "welcome") => { didOpenNav.current = false; setWelcomePanel(panel); setWelcomeOpen(true); closeNav(); window.scrollTo(0, 0); };
+  const closeWelcome = () => { markWelcomeSeen(welcomeStorage()); setWelcomeOpen(false); };
 
   const go = (id, opts = {}) => {
     const next = routeFromHash("#" + id);
@@ -145,6 +152,8 @@ export default function DigitalWorkplacePrototype() {
           ))}
         </nav>
         <div className="side-foot">
+          <button className="side-support-link" onClick={() => openWelcome()}>Welcome & workflow</button>
+          <button className="side-support-link" onClick={() => openWelcome("request")}>Request a walkthrough</button>
           <div className="seg" role="group" aria-label="Theme">
             {THEMES.map(([v, t]) => <button key={v} aria-pressed={theme === v} onClick={() => setTheme(v)}>{t}</button>)}
           </div>
@@ -173,7 +182,8 @@ export default function DigitalWorkplacePrototype() {
           </div>
         </div>
         <main className="content">
-          {view !== "today" && (
+          {welcomeOpen && <WelcomeWorkspace group={group} setGroup={setGroup} initialPanel={welcomePanel} onSkip={closeWelcome} onEnter={() => { closeWelcome(); go("today"); }} onNavigate={(id) => { closeWelcome(); go(id); }} />}
+          {!welcomeOpen && view !== "today" && (
             <div className="daybar" role="region" aria-label="Day context">
               <div className="db-nav">
                 <button className="btn small" onClick={() => go("today")}><span aria-hidden="true">←</span> Today</button>
@@ -199,16 +209,16 @@ export default function DigitalWorkplacePrototype() {
               </div>
             </div>
           )}
-          {view === "today" && <Today ctx={ctx} />}
-          {view === "brief" && <Brief ctx={ctx} />}
-          {view === "workday" && <Workday ctx={ctx} />}
-          {view === "research" && <Research ctx={ctx} routeSection={section} routeGovernanceOrigin={governanceOrigin} onSectionNavigate={goResearchSection} />}
-          {p === "Tools" && <Tools ctx={ctx} tool={view} />}
-          {view === "outcomes" && <Outcomes ctx={ctx} />}
-          {view === "waves" && <Waves ctx={ctx} />}
-          {view === "scorecard" && <Scorecard ctx={ctx} />}
-          {view === "caseplan" && <CasePlan ctx={ctx} />}
-          {p === "Evidence" && <Evidence ctx={ctx} tab={view} />}
+          {!welcomeOpen && view === "today" && <Today ctx={ctx} />}
+          {!welcomeOpen && view === "brief" && <Brief ctx={ctx} />}
+          {!welcomeOpen && view === "workday" && <Workday ctx={ctx} />}
+          {!welcomeOpen && view === "research" && <Research ctx={ctx} routeSection={section} routeGovernanceOrigin={governanceOrigin} onSectionNavigate={goResearchSection} />}
+          {!welcomeOpen && p === "Tools" && <Tools ctx={ctx} tool={view} />}
+          {!welcomeOpen && view === "outcomes" && <Outcomes ctx={ctx} />}
+          {!welcomeOpen && view === "waves" && <Waves ctx={ctx} />}
+          {!welcomeOpen && view === "scorecard" && <Scorecard ctx={ctx} />}
+          {!welcomeOpen && view === "caseplan" && <CasePlan ctx={ctx} />}
+          {!welcomeOpen && p === "Evidence" && <Evidence ctx={ctx} tab={view} />}
         </main>
         <footer className="foot">{AUTHOR.disclaimer} Portraits depict synthetic personas. Prepared by {AUTHOR.name}, {AUTHOR.date}.</footer>
       </div>

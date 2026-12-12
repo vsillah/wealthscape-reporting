@@ -1355,6 +1355,72 @@ h3 { font-size: 14px; }
   .profile-label-wide { display: none; }
   .profile-label-narrow { display: block; }
 }
+
+/* First-run welcome lives inside the existing workspace shell. */
+.side-support-link { width: 100%; padding: 6px 8px; border: 0; border-radius: 4px; background: transparent; color: var(--side-strong); text-align: left; font-size: 12px; font-weight: 600; cursor: pointer; }
+.side-support-link:hover, .side-support-link:focus-visible { background: var(--side-hover); }
+.welcome-workspace { max-width: 1180px; gap: 0; }
+.welcome-workspace .crumb { color: var(--accent); }
+.welcome-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.welcome-identity { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.welcome-identity > span:last-child { padding-left: 16px; border-left: 1px solid var(--line); color: var(--ink-3); font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.welcome-intro { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(260px, .8fr); gap: clamp(24px, 5vw, 72px); align-items: center; padding: clamp(30px, 6vw, 76px) 0 38px; }
+.welcome-intro h1, .welcome-request h1, .welcome-review h1 { max-width: 17ch; margin: 10px 0 18px; font-size: clamp(28px, 3.5vw, 48px); line-height: 1.08; letter-spacing: -.035em; }
+.welcome-intro p:not(.crumb), .welcome-request-context > p:not(.crumb), .welcome-review > p:not(.crumb) { max-width: 62ch; color: var(--ink-2); font-size: 15px; line-height: 1.6; }
+.welcome-actions, .welcome-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 24px; }
+.welcome-actions + .muted { margin-top: 15px; font-size: 12px !important; }
+.welcome-current { min-width: 0; padding: 24px; border: 1px solid var(--line); border-top: 3px solid var(--accent); background: var(--surface); }
+.welcome-current-top { display: flex; align-items: center; gap: 12px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.welcome-current-top > span:last-child { display: grid; gap: 3px; }
+.welcome-current-top b { font-size: 18px; }
+.welcome-current-top small { color: var(--ink-3); }
+.welcome-current-track { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin: 22px 0 18px; }
+.welcome-current-track span { position: relative; padding-top: 14px; color: var(--ink-2); font-size: 11px; font-weight: 650; white-space: nowrap; }
+.welcome-current-track span::before { content: ''; position: absolute; top: 0; left: 0; right: 3px; height: 4px; background: var(--accent-soft); }
+.welcome-current-track span:first-child::before { background: var(--accent); }
+.welcome-current p { color: var(--ink-2); font-size: 13px; }
+.welcome-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--line); }
+.welcome-steps > div { min-width: 0; padding: 22px 22px 24px 0; }
+.welcome-steps > div + div { padding-left: 22px; border-left: 1px solid var(--line); }
+.welcome-step-n { color: var(--accent); font-size: 12px; font-weight: 750; }
+.welcome-steps h2 { margin: 10px 0 6px; font-size: 15px; }
+.welcome-steps p { max-width: 32ch; color: var(--ink-2); font-size: 13px; }
+.welcome-steps label { display: block; margin: 14px 0 5px; color: var(--ink-3); font-size: 11px; font-weight: 650; text-transform: uppercase; }
+.welcome-steps select { width: 100%; }
+.welcome-lifecycle { padding: 28px 0 14px; }
+.welcome-lifecycle ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin: 0; padding: 0; list-style: none; }
+.welcome-lifecycle li { min-width: 0; }
+.welcome-lifecycle li + li { border-left: 1px solid var(--line); }
+.welcome-lifecycle button { width: 100%; height: 100%; display: grid; align-content: start; justify-items: start; gap: 5px; padding: 14px; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.welcome-lifecycle button:hover { background: var(--hover-fill); }
+.welcome-lifecycle button > small { color: var(--ink-3); }
+.welcome-lifecycle button > b { font-size: 13px; }
+.welcome-lifecycle button > span:not(.welcome-path-icon) { color: var(--ink-2); font-size: 12px; }
+.welcome-lifecycle button > svg { margin-top: 6px; color: var(--accent); }
+.welcome-path-icon { display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 5px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.welcome-interest { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 26px; padding: 18px 0; border-top: 1px solid var(--line); }
+.welcome-interest p { margin-top: 4px; color: var(--ink-3); font-size: 12px; }
+.welcome-request { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 70px); padding-top: clamp(28px, 5vw, 65px); }
+.welcome-mini-path { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 30px; color: var(--accent); font-size: 12px; font-weight: 700; }
+.welcome-form { min-width: 0; display: grid; gap: 7px; padding: 24px; border: 1px solid var(--line); background: var(--surface); }
+.welcome-form-note { margin-bottom: 8px; padding: 10px 12px; background: var(--accent-soft); color: var(--ink-2); font-size: 12px; }
+.welcome-form label:not(.welcome-consent) { margin-top: 8px; font-size: 12px; font-weight: 700; }
+.welcome-form input:not([type=checkbox]), .welcome-form select, .welcome-form textarea { width: 100%; min-width: 0; padding: 9px 11px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--ink); font: inherit; }
+.welcome-form textarea { resize: vertical; }
+.welcome-form [aria-invalid=true] { border-color: var(--bad) !important; }
+.welcome-consent { display: flex; align-items: flex-start; gap: 9px; margin-top: 14px; color: var(--ink-2); font-size: 12px; }
+.welcome-consent input { flex: none; margin-top: 3px; }
+.welcome-error { color: var(--bad); font-size: 12px; font-weight: 700; }
+.welcome-form-actions { margin-top: 12px; }
+.welcome-review { max-width: 760px; padding: clamp(28px, 5vw, 64px) 0; }
+.welcome-review h1 { max-width: 22ch; }
+.welcome-review dl { display: grid; grid-template-columns: minmax(120px, .35fr) minmax(0, 1fr); gap: 0 18px; margin: 24px 0; border-top: 1px solid var(--line); }
+.welcome-review dt, .welcome-review dd { margin: 0; padding: 11px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.welcome-review dt { color: var(--ink-3); font-size: 12px; }
+.welcome-review dd { font-weight: 650; }
+.welcome-review-next { margin-top: 24px !important; padding: 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); font-size: 12px !important; }
+@media (max-width: 900px) { .welcome-intro, .welcome-request { grid-template-columns: minmax(0, 1fr); gap: 24px; } .welcome-current { max-width: 520px; } }
+@media (max-width: 640px) { .welcome-head { align-items: flex-start; } .welcome-identity { display: grid; gap: 4px; } .welcome-identity > span:last-child { padding: 0; border: 0; } .welcome-intro { padding-top: 30px; } .welcome-steps { grid-template-columns: minmax(0, 1fr); } .welcome-steps > div, .welcome-steps > div + div { padding: 16px 0; border-left: 0; border-bottom: 1px solid var(--line); } .welcome-lifecycle ol { grid-template-columns: minmax(0, 1fr); } .welcome-lifecycle li + li { border-left: 0; border-top: 1px solid var(--line); } .welcome-lifecycle button { grid-template-columns: 34px 24px minmax(0, 1fr) 14px; align-items: center; gap: 8px; } .welcome-lifecycle button > span:not(.welcome-path-icon) { grid-column: 3; } .welcome-lifecycle button > svg { grid-column: 4; grid-row: 1 / span 2; margin: 0; } .welcome-path-icon { grid-row: 1 / span 2; margin: 0; } .welcome-interest { align-items: flex-start; flex-direction: column; } .welcome-form { padding: 16px; } .welcome-review dl { grid-template-columns: minmax(0, 1fr); } .welcome-review dt { border: 0; padding-bottom: 0; } .welcome-review dd { padding-top: 2px; } }
 @media (max-width: 640px) {
   .top { gap: 8px; }
   .menu { align-self: flex-start; }

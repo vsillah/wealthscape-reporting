@@ -1,0 +1,105 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const { chromium } = require('playwright');
+
+const BASE = process.env.JOONTA_QA_URL || 'http://127.0.0.1:4178/';
+const OUT = process.env.JOONTA_QA_OUT || path.join(os.tmpdir(), 'joonta-welcome-qa');
+fs.mkdirSync(OUT, { recursive: true });
+
+async function run() {
+  const browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: { dir: OUT, size: { width: 1280, height: 720 } } });
+  await context.addInitScript(() => localStorage.setItem('atv-theme', 'light'));
+  const page = await context.newPage();
+  const writeRequests = [];
+  page.on('request', (request) => {
+    if (request.method() !== 'GET') writeRequests.push(`${request.method()} ${request.url()}`);
+  });
+  const shot = async (name) => page.screenshot({ path: path.join(OUT, name), fullPage: true });
+  const noOverflow = async () => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'horizontal overflow');
+
+  await page.goto(`${BASE}#today`);
+  await page.getByRole('button', { name: 'Skip intro' }).click();
+  await page.getByRole('heading', { name: 'Keep the work around a meeting together.' }).waitFor();
+  await page.waitForTimeout(1200);
+  await noOverflow();
+  await shot('desktop-welcome.png');
+  await page.keyboard.press('Tab');
+  assert.match(await page.evaluate(() => document.activeElement.textContent), /Start with a sample day/);
+  await page.getByRole('button', { name: 'Explore the workflow' }).click();
+  await page.getByRole('region', { name: 'Meeting lifecycle' }).scrollIntoViewIfNeeded();
+  await shot('desktop-lifecycle.png');
+  await page.waitForTimeout(1600);
+  await page.locator('#welcome-group').selectOption('caseteams');
+  await page.getByRole('button', { name: 'Start with a sample day' }).click();
+  await page.getByRole('heading', { name: /Deliverers: today/ }).waitFor();
+  await shot('desktop-sample-day.png');
+  await page.waitForTimeout(1200);
+
+  await page.reload();
+  assert.equal(await page.getByRole('heading', { name: 'Keep the work around a meeting together.' }).count(), 0, 'returning visitor should enter Today');
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await page.getByRole('button', { name: 'Request a walkthrough' }).click();
+  await page.getByRole('heading', { name: 'Bring your workday into view.' }).waitFor();
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'request-title', 'focus moves to the request heading');
+  await shot('desktop-request.png');
+  await page.waitForTimeout(1600);
+  await page.getByRole('button', { name: 'Preview request — nothing sent' }).click();
+  await page.getByRole('alert').getByText('Enter a valid work email to preview the request.').waitFor();
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'walk-email');
+  await shot('desktop-validation.png');
+  await page.waitForTimeout(1200);
+  await page.getByRole('textbox', { name: 'Work email' }).fill('joonta.qa@example.test');
+  await page.getByRole('combobox', { name: 'Work context' }).selectOption('conveners');
+  await page.getByRole('textbox', { name: 'Primary use case' }).fill('Carry a sample case decision into the next meeting plan.');
+  await page.getByRole('combobox', { name: 'Interest and readiness' }).selectOption('exploring');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Preview request — nothing sent' }).click();
+  await page.getByRole('heading', { name: 'Preview request — nothing sent' }).waitFor();
+  await shot('desktop-review-only.png');
+  await page.waitForTimeout(2200);
+  assert.equal(writeRequests.length, 0, `Unexpected write request: ${writeRequests.join(', ')}`);
+  await page.getByRole('button', { name: 'Explore the sample day' }).click();
+  await page.getByRole('heading', { name: /: today/ }).waitFor();
+
+  await page.goto(`${BASE}?welcome=1#today`);
+  await page.getByRole('heading', { name: 'Keep the work around a meeting together.' }).waitFor();
+  await page.getByRole('button', { name: 'Skip welcome' }).click();
+  await page.goto(`${BASE}?return=1#today`);
+  assert.equal(await page.getByRole('heading', { name: 'Keep the work around a meeting together.' }).count(), 0, 'skip should persist');
+
+  await page.setViewportSize({ width: 768, height: 900 });
+  await page.goto(`${BASE}?welcome=1#today`);
+  await noOverflow();
+  await shot('tablet-welcome.png');
+  await page.waitForTimeout(1000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await noOverflow();
+  await shot('mobile-welcome.png');
+  await page.waitForTimeout(1200);
+  await page.getByRole('button', { name: 'Explore the workflow' }).click();
+  await noOverflow();
+  await shot('mobile-lifecycle.png');
+  await page.waitForTimeout(1200);
+  await page.getByRole('button', { name: 'Request a walkthrough' }).click();
+  await noOverflow();
+  await shot('mobile-request.png');
+  await page.waitForTimeout(1600);
+
+  const video = page.video();
+  await context.close();
+  const webm = await video.path();
+  const mp4 = path.join(OUT, 'joonta-welcome-review.mp4');
+  execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', webm, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4]);
+  const probe = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration:stream=codec_name,width,height', '-of', 'json', mp4], { encoding: 'utf8' }));
+  assert.equal(probe.streams[0].codec_name, 'h264');
+  assert.ok(Number(probe.format.duration) > 5);
+  fs.renameSync(webm, path.join(OUT, 'joonta-welcome-review.webm'));
+  await browser.close();
+  console.log(JSON.stringify({ screenshots: 10, video: mp4, duration: probe.format.duration, writeRequests: writeRequests.length, overflow: false }));
+}
+
+run().catch((error) => { console.error(error); process.exitCode = 1; });
