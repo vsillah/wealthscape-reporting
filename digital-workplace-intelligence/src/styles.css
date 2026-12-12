@@ -410,6 +410,13 @@ svg.matrix { width: 100%; height: auto; display: block; }
 .ck .ck-lead { font-size: 15.5px; } .ck-next .ck-lead { font-size: 17px; }
 .ck .ck-big { font-size: 26px; }
 .ck-out { margin-top: 2px; }
+.today-case .sec-head h2 { display: flex; align-items: center; gap: 7px; }
+.today-case .sec-head h2 .ico { color: var(--accent); }
+.today-case-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: center; gap: 10px 16px; }
+.today-case-body > div { display: grid; gap: 3px; min-width: 0; }
+.today-case-body b { font-size: 13px; }
+.today-case-body small { color: var(--ink-3); font-size: 11.5px; }
+.today-case-body .btn { justify-self: end; }
 .lead-planning { display: grid; gap: 12px; }
 .lead-planning > .sec-head h2 { display: flex; align-items: center; gap: 7px; }
 .lead-planning > .sec-head h2 > .ico { color: var(--accent); }
@@ -826,6 +833,8 @@ svg.matrix { width: 100%; height: auto; display: block; }
   .needs .nbar { display: none; }
   .lenses, .groups { grid-template-columns: minmax(0, 1fr); }
   .cockpit { grid-template-columns: minmax(0, 1fr); }
+  .today-case-body { grid-template-columns: minmax(0, 1fr); }
+  .today-case-body .btn { justify-self: start; }
   .integration-grid { grid-template-columns: minmax(0, 1fr); }
   .provider-grid, .room-grid { grid-template-columns: minmax(0, 1fr); }
   .relationship-profile { align-items: flex-start; flex-direction: column; }
