@@ -8,12 +8,12 @@ const { chromium } = require('playwright');
 const BASE = process.env.JOONTA_QA_URL || 'http://127.0.0.1:4178/';
 const OUT = process.env.JOONTA_QA_OUT || path.join(os.tmpdir(), 'joonta-welcome-qa');
 const WORK_PATTERNS = [
-  ['conveners', 'Conveners — prepare and close meetings'],
-  ['caseteams', 'Deliverers — turn evidence into outputs'],
-  ['enablers', 'Enablers — clear workday blockers'],
-  ['builders', 'Builders — create and reuse capabilities'],
-  ['leaders', 'Stewards — balance value and risk'],
-  ['teamleads', 'Orchestrators — balance team capacity'],
+  ['conveners', 'Conveners'],
+  ['caseteams', 'Deliverers'],
+  ['enablers', 'Enablers'],
+  ['builders', 'Builders'],
+  ['leaders', 'Stewards'],
+  ['teamleads', 'Orchestrators'],
 ];
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -43,6 +43,15 @@ async function run() {
   assert.equal(await page.locator('.welcome-brand-subtitle').textContent(), 'Your workday. Connected.');
   assert.equal(await page.locator('.top-brand-identity .joonta-tagline').textContent(), 'Your workday. Connected.');
   await checkPatterns('#welcome-group');
+  assert.equal(await page.locator('#welcome-group-description').textContent(), 'prepare and close meetings');
+  const compare = page.locator('.welcome-steps').getByRole('button', { name: 'Compare work patterns' });
+  await compare.focus();
+  await page.getByRole('tooltip').waitFor();
+  assert.equal(await page.getByRole('tooltip').locator('li').count(), 6, 'all six meanings available on keyboard focus');
+  await compare.press('Escape');
+  await page.getByRole('tooltip').waitFor({ state: 'hidden' });
+  assert.equal(await page.getByRole('tooltip').count(), 0, 'Escape closes comparison');
+  await page.locator('#welcome-title').focus();
   assert.deepEqual(await page.locator('.welcome-step-n').allTextContents(), ['01', '02', '03']);
   assert.equal(await page.locator('.welcome-step-icon svg[aria-hidden="true"]').count(), 3, 'decorative step icons');
   assert.equal(await page.getByText('This is a synthetic workspace. No organization data is connected.').count(), 0, 'inline hero note removed');
@@ -63,10 +72,12 @@ async function run() {
   await page.getByRole('button', { name: 'Welcome & workflow' }).click();
   await page.getByRole('heading', { name: 'Keep the work around a meeting together.' }).waitFor();
   await page.locator('#welcome-group').selectOption('caseteams');
+  assert.equal(await page.locator('#welcome-group-description').textContent(), 'turn evidence into outputs');
   await page.getByRole('button', { name: 'Start with a sample day' }).click();
   await page.getByRole('heading', { name: /Deliverers: today/ }).waitFor();
   await checkPatterns('#ctx-group');
   assert.equal(await page.locator('#ctx-group').inputValue(), 'caseteams', 'welcome choice carries into shell');
+  assert.equal(await page.locator('#ctx-group-description').textContent(), 'turn evidence into outputs');
   await page.waitForTimeout(400);
   await shot('desktop-sample-day.png');
   await page.waitForTimeout(1200);
@@ -87,6 +98,7 @@ async function run() {
   await page.waitForTimeout(1200);
   await page.getByRole('textbox', { name: 'Work email' }).fill('joonta.qa@example.test');
   await page.getByRole('combobox', { name: 'Work context' }).selectOption('conveners');
+  assert.equal(await page.locator('#walk-context-description').textContent(), 'prepare and close meetings');
   await page.getByRole('textbox', { name: 'Primary use case' }).fill('Carry a sample case decision into the next meeting plan.');
   await page.getByRole('combobox', { name: 'Interest and readiness' }).selectOption('exploring');
   await page.getByRole('checkbox').check();

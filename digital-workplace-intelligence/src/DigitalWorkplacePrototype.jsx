@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AUTHOR, GROUPS, RELATIONSHIP_CONTEXT, groupOptionLabel } from "./data.js";
+import { AUTHOR, GROUPS, RELATIONSHIP_CONTEXT } from "./data.js";
 import { VIEW_LABEL } from "./evidence.js";
 import { EMPTY_DAY, dayStatus, stepForView, WHEN_TEXT } from "./journey.js";
 import { Status, Arrow, Icon, Info, Mins, JoontaBrand, JOONTA_TAGLINE } from "./ui.jsx";
@@ -20,6 +20,7 @@ import WelcomeWorkspace from "./WelcomeWorkspace.jsx";
 import { markWelcomeSeen, shouldShowWelcome } from "./welcomeGate.js";
 import GuidedDemo from "./GuidedDemo.jsx";
 import { DEMO_STAGES, demoRequested } from "./guidedDemo.js";
+import WorkPatternHelp from "./WorkPatternHelp.jsx";
 
 // Workflow navigation. L1 items sit under a stage; an L1 can carry L2 items.
 const NAV = [
@@ -193,13 +194,15 @@ export default function DigitalWorkplacePrototype() {
             <div className="top-pattern">
               <label htmlFor="ctx-group">Work pattern</label>
               {/* Fixture context only; authenticated admin editing is a later role gate. */}
-              <select id="ctx-group" value={group} onChange={(e) => setGroup(e.target.value)}>
-                {GROUPS.map((g) => <option key={g.id} value={g.id}>{groupOptionLabel(g)}</option>)}
+              <select id="ctx-group" value={group} aria-describedby="ctx-group-description" onChange={(e) => setGroup(e.target.value)}>
+                {GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
               </select>
+              <WorkPatternHelp />
             </div>
             {enabled.size > 0 && <button className="btn small top-reset-plan" onClick={() => setEnabled(new Set())}>Reset plan</button>}
             <ShellProfile name={profileName} headerLabel={profileGreeting(profileName, localHour)} setName={setProfileName} theme={theme} setTheme={setTheme} />
           </div>
+          <span id="ctx-group-description" className="top-pattern-description">{status.group.optionDescription}</span>
         </div>
         <main className="content">
           {welcomeOpen && <WelcomeWorkspace group={group} setGroup={setGroup} initialPanel={welcomePanel} onSkip={closeWelcome} onEnter={() => { closeWelcome(); go("today"); }} onNavigate={(id) => { closeWelcome(); go(id); }} onDemo={openDemo} />}
