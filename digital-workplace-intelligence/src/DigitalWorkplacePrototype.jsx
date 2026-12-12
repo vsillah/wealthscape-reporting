@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AUTHOR, GROUPS, RELATIONSHIP_CONTEXT } from "./data.js";
+import { AUTHOR, GROUPS, RELATIONSHIP_CONTEXT, groupOptionLabel } from "./data.js";
 import { VIEW_LABEL } from "./evidence.js";
 import { EMPTY_DAY, dayStatus, stepForView, WHEN_TEXT } from "./journey.js";
-import { Status, Arrow, Icon, Info, Mins, JoontaBrand } from "./ui.jsx";
+import { Status, Arrow, Icon, Info, Mins, JoontaBrand, JOONTA_TAGLINE } from "./ui.jsx";
 import Today from "./views/Today.jsx";
 import Brief from "./views/Brief.jsx";
 import Workday from "./views/Workday.jsx";
@@ -16,6 +16,10 @@ import Research from "./views/Research.jsx";
 import { hashForRoute, routeFromHash } from "./navigation.js";
 import ShellProfile from "./ShellProfile.jsx";
 import { profileGreeting } from "./profileName.js";
+import WelcomeWorkspace from "./WelcomeWorkspace.jsx";
+import { markWelcomeSeen, shouldShowWelcome } from "./welcomeGate.js";
+import GuidedDemo from "./GuidedDemo.jsx";
+import { DEMO_STAGES, demoRequested } from "./guidedDemo.js";
 
 // Workflow navigation. L1 items sit under a stage; an L1 can carry L2 items.
 const NAV = [
@@ -30,6 +34,7 @@ const parent = (v) => (["finder", "rooms", "handoff", "support", "interop"].incl
 const currentRoute = () => ({ ...routeFromHash(typeof window !== "undefined" ? window.location.hash : ""), governanceOrigin: typeof window !== "undefined" ? window.history.state?.governanceOrigin : null });
 const THEMES = [["system", "System"], ["light", "Light"], ["dark", "Dark"]];
 const readTheme = () => { try { return window.localStorage.getItem("atv-theme") || "system"; } catch (e) { return "system"; } };
+const welcomeStorage = () => { try { return window.localStorage; } catch { return null; } };
 
 export default function DigitalWorkplacePrototype() {
   const [route, setRoute] = useState(currentRoute);
@@ -45,6 +50,11 @@ export default function DigitalWorkplacePrototype() {
   const [theme, setTheme] = useState(readTheme);
   const [profileName, setProfileName] = useState(RELATIONSHIP_CONTEXT.facilitator.name);
   const [localHour, setLocalHour] = useState(() => new Date().getHours());
+  const [welcomeOpen, setWelcomeOpen] = useState(() => !demoRequested(window.location.search) && shouldShowWelcome({ storage: welcomeStorage(), search: window.location.search, hash: window.location.hash }));
+  const [welcomePanel, setWelcomePanel] = useState("welcome");
+  const [demoMode, setDemoMode] = useState(() => demoRequested(window.location.search) ? "demo" : null);
+  const [demoIndex, setDemoIndex] = useState(0);
+  const [demoSkipped, setDemoSkipped] = useState(false);
   const menuRef = useRef(null);
   const topMenuRef = useRef(null);
   const didOpenNav = useRef(false);
@@ -87,6 +97,8 @@ export default function DigitalWorkplacePrototype() {
     else if (didOpenNav.current) { topMenuRef.current?.focus(); didOpenNav.current = false; }
   }, [navOpen]);
   const closeNav = () => setNavOpen(false);
+  const openWelcome = (panel = "welcome") => { didOpenNav.current = false; setDemoMode(null); setWelcomePanel(panel); setWelcomeOpen(true); closeNav(); window.scrollTo(0, 0); };
+  const closeWelcome = () => { markWelcomeSeen(welcomeStorage()); setWelcomeOpen(false); };
 
   const go = (id, opts = {}) => {
     const next = routeFromHash("#" + id);
@@ -95,6 +107,17 @@ export default function DigitalWorkplacePrototype() {
     try { if (window.location.hash !== hash) window.history.pushState(null, "", hash); } catch (e) { /* preview frames */ }
     window.scrollTo(0, 0);
   };
+  const openDemo = () => { didOpenNav.current = false; closeWelcome(); setDemoIndex(0); setDemoSkipped(false); setDemoMode("demo"); closeNav(); window.scrollTo(0, 0); };
+  const exitDemo = () => { setDemoMode(null); go("today"); };
+  const openDemoWorkspace = () => { setDemoMode("workspace"); go(DEMO_STAGES[demoIndex].view); };
+  useEffect(() => {
+    if (demoMode !== "workspace") return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      const target = document.querySelector(DEMO_STAGES[demoIndex].target);
+      if (target) { target.tabIndex = -1; target.style.scrollMarginTop = window.innerWidth > 640 && window.innerWidth <= 850 ? "210px" : "140px"; target.scrollIntoView({ block: "start" }); target.focus({ preventScroll: true }); }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [demoMode, demoIndex, view]);
   const goResearchSection = (id, opts = {}) => {
     const origin = id === "governance" ? (opts.origin === "next" ? "next" : "risks") : null;
     const next = { view: "research", section: id, governanceOrigin: origin };
@@ -122,7 +145,7 @@ export default function DigitalWorkplacePrototype() {
           {navOpen && <button ref={menuRef} className="menu" aria-label="Close navigation" aria-controls="workspace-navigation" aria-expanded="true" onClick={closeNav}>
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3 3 15" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
           </button>}
-          <JoontaBrand treatment="lockup" />
+          <div className="side-brand-identity"><JoontaBrand treatment="lockup" /><span className="joonta-tagline">{JOONTA_TAGLINE}</span></div>
         </div>
         <nav className="side-nav">
           {NAV.map((s) => (
@@ -145,6 +168,9 @@ export default function DigitalWorkplacePrototype() {
           ))}
         </nav>
         <div className="side-foot">
+          <button className="side-support-link" onClick={() => openWelcome()}>Welcome & workflow</button>
+          <button className="side-support-link" onClick={openDemo}>Take a guided demo</button>
+          <button className="side-support-link" onClick={() => openWelcome("request")}>Request a walkthrough</button>
           <div className="seg" role="group" aria-label="Theme">
             {THEMES.map(([v, t]) => <button key={v} aria-pressed={theme === v} onClick={() => setTheme(v)}>{t}</button>)}
           </div>
@@ -158,14 +184,17 @@ export default function DigitalWorkplacePrototype() {
           {!navOpen && <button ref={topMenuRef} className="menu" aria-label="Open navigation" aria-controls="workspace-navigation" aria-expanded="false" onClick={() => setNavOpen(true)}>
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4.5h14M2 9h14M2 13.5h14" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
           </button>}
-          <JoontaBrand treatment="lockup" className="top-brand-lockup" />
-          <JoontaBrand treatment="mark" className="top-brand-mark" />
+          <div className="top-brand-identity">
+            <JoontaBrand treatment="lockup" className="top-brand-lockup" />
+            <JoontaBrand treatment="mark" className="top-brand-mark" />
+            <span className="joonta-tagline">{JOONTA_TAGLINE}</span>
+          </div>
           <div className="top-right">
             <div className="top-pattern">
               <label htmlFor="ctx-group">Work pattern</label>
               {/* Fixture context only; authenticated admin editing is a later role gate. */}
               <select id="ctx-group" value={group} onChange={(e) => setGroup(e.target.value)}>
-                {GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                {GROUPS.map((g) => <option key={g.id} value={g.id}>{groupOptionLabel(g)}</option>)}
               </select>
             </div>
             {enabled.size > 0 && <button className="btn small top-reset-plan" onClick={() => setEnabled(new Set())}>Reset plan</button>}
@@ -173,7 +202,10 @@ export default function DigitalWorkplacePrototype() {
           </div>
         </div>
         <main className="content">
-          {view !== "today" && (
+          {welcomeOpen && <WelcomeWorkspace group={group} setGroup={setGroup} initialPanel={welcomePanel} onSkip={closeWelcome} onEnter={() => { closeWelcome(); go("today"); }} onNavigate={(id) => { closeWelcome(); go(id); }} onDemo={openDemo} />}
+          {!welcomeOpen && demoMode === "demo" && <GuidedDemo index={demoIndex} skipped={demoSkipped} onBack={() => setDemoIndex((index) => Math.max(0, index - 1))} onNext={() => setDemoIndex((index) => Math.min(DEMO_STAGES.length, index + 1))} onSkip={() => { setDemoSkipped(true); setDemoIndex(DEMO_STAGES.length); }} onExit={exitDemo} onOpenWorkspace={openDemoWorkspace} onEnter={exitDemo} onReplay={() => { setDemoSkipped(false); setDemoIndex(0); }} />}
+          {!welcomeOpen && demoMode === "workspace" && <div className="demo-return" role="region" aria-label="Guided demo return"><span><Icon k={DEMO_STAGES[demoIndex].icon} size={16} /><b>Guided demo · {DEMO_STAGES[demoIndex].label}</b><small>{DEMO_STAGES[demoIndex].destination}</small></span><div><button className="btn small primary" onClick={() => { setDemoMode("demo"); window.scrollTo(0, 0); }}>Return to guided demo <Arrow /></button><button className="btn small" onClick={exitDemo}>Exit demo</button></div></div>}
+          {!welcomeOpen && demoMode !== "demo" && view !== "today" && (
             <div className="daybar" role="region" aria-label="Day context">
               <div className="db-nav">
                 <button className="btn small" onClick={() => go("today")}><span aria-hidden="true">←</span> Today</button>
@@ -199,16 +231,16 @@ export default function DigitalWorkplacePrototype() {
               </div>
             </div>
           )}
-          {view === "today" && <Today ctx={ctx} />}
-          {view === "brief" && <Brief ctx={ctx} />}
-          {view === "workday" && <Workday ctx={ctx} />}
-          {view === "research" && <Research ctx={ctx} routeSection={section} routeGovernanceOrigin={governanceOrigin} onSectionNavigate={goResearchSection} />}
-          {p === "Tools" && <Tools ctx={ctx} tool={view} />}
-          {view === "outcomes" && <Outcomes ctx={ctx} />}
-          {view === "waves" && <Waves ctx={ctx} />}
-          {view === "scorecard" && <Scorecard ctx={ctx} />}
-          {view === "caseplan" && <CasePlan ctx={ctx} />}
-          {p === "Evidence" && <Evidence ctx={ctx} tab={view} />}
+          {!welcomeOpen && demoMode !== "demo" && view === "today" && <Today ctx={ctx} />}
+          {!welcomeOpen && demoMode !== "demo" && view === "brief" && <Brief ctx={ctx} />}
+          {!welcomeOpen && demoMode !== "demo" && view === "workday" && <Workday ctx={ctx} />}
+          {!welcomeOpen && demoMode !== "demo" && view === "research" && <Research ctx={ctx} routeSection={section} routeGovernanceOrigin={governanceOrigin} onSectionNavigate={goResearchSection} />}
+          {!welcomeOpen && demoMode !== "demo" && p === "Tools" && <Tools ctx={ctx} tool={view} />}
+          {!welcomeOpen && demoMode !== "demo" && view === "outcomes" && <Outcomes ctx={ctx} />}
+          {!welcomeOpen && demoMode !== "demo" && view === "waves" && <Waves ctx={ctx} />}
+          {!welcomeOpen && demoMode !== "demo" && view === "scorecard" && <Scorecard ctx={ctx} />}
+          {!welcomeOpen && demoMode !== "demo" && view === "caseplan" && <CasePlan ctx={ctx} />}
+          {!welcomeOpen && demoMode !== "demo" && p === "Evidence" && <Evidence ctx={ctx} tab={view} />}
         </main>
         <footer className="foot">{AUTHOR.disclaimer} Portraits depict synthetic personas. Prepared by {AUTHOR.name}, {AUTHOR.date}.</footer>
       </div>

@@ -146,13 +146,15 @@ export const OUTCOMES = [
 
 // Sample needs-based groups. Real groups come from the survey, by shared needs.
 export const GROUPS = [
-  { id: "conveners", name: "Conveners",      who: "Prepare and close collaborative moments.", outcomes: [9, 10, 12, 14, 8, 13] },
-  { id: "caseteams", name: "Deliverers",      who: "Synthesize evidence into case and client outputs.", outcomes: [3, 4, 5, 13, 11] },
-  { id: "enablers",  name: "Enablers",       who: "Remove blockers and restore flow.", outcomes: [11, 6, 7, 17] },
-  { id: "builders",  name: "Builders",       who: "Create, reuse and govern capabilities.", outcomes: [1, 2, 16, 15] },
-  { id: "leaders",   name: "Stewards",       who: "Allocate attention, value, risk and investment.", outcomes: [19, 20, 15, 18, 17] },
-  { id: "teamleads", name: "Orchestrators",  who: "Balance capacity, staffing, milestones and commitments.", outcomes: [3, 5, 13, 15, 19] },
+  { id: "conveners", name: "Conveners",      optionDescription: "prepare and close meetings", who: "Prepare and close collaborative moments.", outcomes: [9, 10, 12, 14, 8, 13] },
+  { id: "caseteams", name: "Deliverers",      optionDescription: "turn evidence into outputs", who: "Synthesize evidence into case and client outputs.", outcomes: [3, 4, 5, 13, 11] },
+  { id: "enablers",  name: "Enablers",       optionDescription: "clear workday blockers", who: "Remove blockers and restore flow.", outcomes: [11, 6, 7, 17] },
+  { id: "builders",  name: "Builders",       optionDescription: "create and reuse capabilities", who: "Create, reuse and govern capabilities.", outcomes: [1, 2, 16, 15] },
+  { id: "leaders",   name: "Stewards",       optionDescription: "balance value and risk", who: "Allocate attention, value, risk and investment.", outcomes: [19, 20, 15, 18, 17] },
+  { id: "teamleads", name: "Orchestrators",  optionDescription: "balance team capacity", who: "Balance capacity, staffing, milestones and commitments.", outcomes: [3, 5, 13, 15, 19] },
 ];
+
+export const groupOptionLabel = (group) => `${group.name} — ${group.optionDescription}`;
 
 // Synthetic team-planning signals derived from the sample associate journey above.
 // They illustrate the questions a team lead would bring into one planning view;

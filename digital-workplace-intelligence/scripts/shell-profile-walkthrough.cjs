@@ -14,7 +14,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQ
   let checks = 0;
   const check = (value, label) => { checks++; if (!value) failures.push(label); };
   try {
-    for (const width of [1434, 1024, 390]) for (const theme of ['light', 'dark']) {
+    for (const width of [1280, 768, 390]) for (const theme of ['light', 'dark']) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: width === 390 });
       const page = await context.newPage();
       const errors = [];
@@ -23,12 +23,26 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQ
       await page.goto(`${BASE}/#today`);
       await page.getByRole('button', { name: 'Skip intro' }).click();
       await page.locator('.app').waitFor();
+      await page.getByRole('button', { name: 'Skip welcome' }).click();
       await page.evaluate(value => localStorage.setItem('atv-theme', value), theme);
       await page.reload();
+      await page.waitForTimeout(320);
       const menu = page.locator('.menu');
       const profile = page.getByRole('button', { name: /^Open profile for / });
       await page.screenshot({ path: path.join(OUT, `${width}-${theme}-default.png`), fullPage: false });
       check(await menu.isVisible() && await menu.getAttribute('aria-label') === 'Open navigation' && await profile.isVisible(), `${width} ${theme} header controls`);
+      const alignment = await page.evaluate(() => {
+        const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
+        const center = (box) => (box.top + box.bottom) / 2;
+        const menu = rect('.menu');
+        const brand = rect('.top-brand-identity');
+        const pattern = rect('.top-pattern');
+        const profile = rect('.profile-trigger');
+        const portrait = rect('.profile-trigger .person-portrait');
+        const label = rect(innerWidth <= 760 ? '.profile-label-narrow' : '.profile-label-wide');
+        return { height: rect('.top').height, centers: [menu, brand, pattern, profile, portrait, label].map(center), clear: menu.right < brand.left && brand.right < pattern.left && pattern.right < profile.left };
+      });
+      check(alignment.height <= 70 && alignment.clear && Math.max(...alignment.centers) - Math.min(...alignment.centers) <= 3, `${width} ${theme} header shares one aligned row ${JSON.stringify(alignment)}`);
       check(!(await page.locator('.main > .top').textContent()).includes('Digital Workplace') && await page.locator('.main > .top .calendar-date, .main > .top .legend, .top-greeting, .notice').count() === 0, `${width} ${theme} uncluttered header and no duplicate notice`);
       const salutation = await page.evaluate(() => { const hour = new Date().getHours(); return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'; });
       const visibleProfileLabel = page.locator('.profile-header-label:visible');

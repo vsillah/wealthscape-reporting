@@ -102,6 +102,8 @@ const MEETHUB_BRAND_ASSETS = {
   wordmark: { light: "/brand/meethub/wordmark-light.svg", dark: "/brand/meethub/wordmark-dark.svg" },
 };
 
+export const JOONTA_TAGLINE = "Your workday. Connected.";
+
 // Keep both theme assets in the DOM so CSS can follow an explicit theme or the
 // user's system preference without re-rendering the shell.
 export function JoontaBrand({ treatment = "wordmark", className = "" }) {

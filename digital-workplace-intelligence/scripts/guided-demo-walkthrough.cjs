@@ -1,0 +1,178 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const { chromium } = require('playwright');
+
+const BASE = process.env.JOONTA_DEMO_URL || 'http://127.0.0.1:4182/';
+const OUT = process.env.JOONTA_DEMO_QA_OUT || path.join(os.tmpdir(), 'joonta-demo-qa');
+const STAGES = ['Prepare', 'Meet', 'Report', 'Next'];
+fs.mkdirSync(OUT, { recursive: true });
+
+async function main() {
+  const browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await context.addInitScript(() => localStorage.setItem('atv-theme', 'light'));
+  let page = await context.newPage();
+  const errors = [];
+  const writes = [];
+  const observe = (tab) => {
+    tab.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+    tab.on('pageerror', (error) => errors.push(error.message));
+    tab.on('request', (request) => { if (request.method() !== 'GET') writes.push(`${request.method()} ${request.url()}`); });
+  };
+  observe(page);
+  const shot = (name) => page.screenshot({ path: path.join(OUT, name), fullPage: true });
+  const noOverflow = async () => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `horizontal overflow at ${await page.evaluate(() => innerWidth)}px`);
+  const stage = async (index) => {
+    await page.locator('.demo-controls > span').waitFor({ timeout: 5000 }).catch(async (error) => {
+      console.error('Stage unavailable', { url: page.url(), heading: await page.locator('.guided-demo h1').allTextContents(), controls: await page.locator('.demo-controls').count(), completion: await page.locator('.demo-complete').count(), intro: await page.evaluate(() => localStorage.getItem('meethub:first-load-intro:v1')) });
+      throw error;
+    });
+    assert.match(await page.locator('.demo-controls > span').textContent(), new RegExp(`Step ${index + 1} of 4`));
+    assert.equal(await page.locator('.demo-progress [aria-current="step"]').textContent().then((value) => value.includes(STAGES[index])), true);
+    assert.equal(await page.locator('.demo-title-row h1').evaluate((node) => node === document.activeElement), true, 'stage heading focus');
+    await noOverflow();
+  };
+  const workspace = async (selector, name) => {
+    await page.locator(selector).waitFor();
+    await page.waitForFunction((target) => document.querySelector(target) === document.activeElement, selector);
+    assert.equal(await page.getByRole('region', { name: 'Guided demo return' }).isVisible(), true);
+    assert.equal(await page.getByRole('button', { name: 'Return to guided demo' }).evaluate((node) => { const box = node.getBoundingClientRect(); return box.top >= 0 && box.bottom <= innerHeight; }), true, 'return control remains in viewport');
+    await page.screenshot({ path: path.join(OUT, name) });
+  };
+
+  await page.goto(`${BASE}#today`);
+  await page.getByRole('button', { name: 'Skip intro' }).click();
+  await page.getByRole('button', { name: 'Take a guided demo' }).waitFor();
+  await shot('desktop-welcome-entry.png');
+  await page.getByRole('button', { name: 'Take a guided demo' }).click();
+  await stage(0);
+  await shot('desktop-prepare.png');
+  await page.getByRole('button', { name: 'Open in workspace' }).click();
+  assert.equal(new URL(page.url()).hash, '#rooms');
+  await workspace('.room-grid', 'desktop-prepare-workspace.png');
+  await page.getByRole('region', { name: 'Guided demo return' }).getByRole('button', { name: 'Return to guided demo' }).click();
+  await stage(0);
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await stage(1);
+  await page.locator('.demo-cues button').last().click();
+  assert.equal(await page.locator('.demo-cues button').last().getAttribute('aria-pressed'), 'true');
+  await shot('desktop-meet.png');
+  await page.getByRole('button', { name: 'Open in workspace' }).click();
+  assert.equal(new URL(page.url()).hash, '#caseplan');
+  await workspace('.case-artifact', 'desktop-meet-workspace.png');
+  await page.getByRole('region', { name: 'Guided demo return' }).getByRole('button', { name: 'Return to guided demo' }).click();
+  await stage(1);
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await stage(2);
+  await shot('desktop-report.png');
+  await page.getByRole('button', { name: 'Open in workspace' }).click();
+  assert.equal(new URL(page.url()).hash, '#caseplan');
+  await workspace('.case-artifact-actions', 'desktop-report-workspace.png');
+  await page.getByRole('region', { name: 'Guided demo return' }).getByRole('button', { name: 'Return to guided demo' }).click();
+  await stage(2);
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await stage(3);
+  await shot('desktop-next.png');
+  await page.getByRole('button', { name: 'Open in workspace' }).click();
+  assert.equal(new URL(page.url()).hash, '#caseplan');
+  await workspace('.case-roadmap', 'desktop-next-workspace.png');
+  await page.getByRole('region', { name: 'Guided demo return' }).getByRole('button', { name: 'Return to guided demo' }).click();
+  await stage(3);
+  await page.getByRole('button', { name: 'Back' }).click();
+  await stage(2);
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('button', { name: 'Finish demo' }).click();
+  await page.getByRole('heading', { name: 'One case thread, carried forward.' }).waitFor();
+  await shot('desktop-complete.png');
+  await page.getByRole('button', { name: 'Explore the workspace' }).click();
+  assert.equal(new URL(page.url()).hash, '#today');
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await page.getByRole('button', { name: 'Take a guided demo' }).click();
+  await stage(0);
+  await page.getByRole('button', { name: 'Skip demo' }).click();
+  await page.getByRole('heading', { name: 'Your sample day is ready.' }).waitFor();
+  assert.equal(await page.locator('.app').evaluate((node) => node.classList.contains('nav-open')), false, 'drawer closes on demo entry');
+  await page.waitForTimeout(250);
+  await shot('desktop-skipped.png');
+  await page.getByRole('button', { name: 'Replay demo' }).click();
+  await stage(0);
+  await page.keyboard.press('Escape');
+  assert.equal(new URL(page.url()).hash, '#today');
+  await page.reload();
+  assert.equal(await page.getByRole('button', { name: 'Take a guided demo' }).count(), 0, 'return visitor sees Today');
+
+  for (const [width, height, label] of [[768, 900, 'tablet'], [390, 844, 'mobile']]) {
+    await page.close();
+    page = await context.newPage();
+    observe(page);
+    await page.setViewportSize({ width, height });
+    await page.goto(`${BASE}?demo=1#today`);
+    await stage(0);
+    await shot(`${label}-prepare.png`);
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await stage(1);
+    await shot(`${label}-meet.png`);
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await stage(2);
+    await shot(`${label}-report.png`);
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await stage(3);
+    await shot(`${label}-next.png`);
+    await page.getByRole('button', { name: 'Finish demo' }).click();
+    await noOverflow();
+    await shot(`${label}-complete.png`);
+  }
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await page.getByRole('button', { name: 'Dark', exact: true }).click();
+  await page.getByRole('complementary', { name: 'Workspace navigation' }).getByRole('button', { name: 'Close navigation' }).click();
+  assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'dark');
+  await page.getByRole('button', { name: 'Replay demo' }).click();
+  await stage(0);
+  await page.waitForTimeout(250);
+  await shot('mobile-dark-prepare.png');
+  assert.deepEqual(errors, [], `console errors: ${errors.join(', ')}`);
+  assert.deepEqual(writes, [], `write requests: ${writes.join(', ')}`);
+  await context.close();
+
+  const videoContext = await browser.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: { dir: OUT, size: { width: 1280, height: 720 } } });
+  await videoContext.addInitScript(() => localStorage.setItem('atv-theme', 'light'));
+  const filmed = await videoContext.newPage();
+  filmed.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  filmed.on('pageerror', (error) => errors.push(error.message));
+  filmed.on('request', (request) => { if (request.method() !== 'GET') writes.push(`${request.method()} ${request.url()}`); });
+  await filmed.goto(`${BASE}?welcome=1#today`);
+  await filmed.getByRole('button', { name: 'Skip intro' }).click();
+  await filmed.getByRole('button', { name: 'Take a guided demo' }).waitFor();
+  await filmed.waitForTimeout(1600);
+  await filmed.getByRole('button', { name: 'Take a guided demo' }).click();
+  for (let index = 0; index < 4; index++) {
+    await filmed.waitForTimeout(2600);
+    await filmed.getByRole('button', { name: 'Open in workspace' }).click();
+    await filmed.getByRole('region', { name: 'Guided demo return' }).waitFor();
+    await filmed.waitForTimeout(1900);
+    await filmed.getByRole('button', { name: 'Return to guided demo' }).click();
+    if (index < 3) await filmed.getByRole('button', { name: 'Next', exact: true }).click();
+  }
+  await filmed.getByRole('button', { name: 'Finish demo' }).click();
+  await filmed.waitForTimeout(2200);
+  await filmed.getByRole('button', { name: 'Explore the workspace' }).click();
+  await filmed.waitForTimeout(1600);
+  assert.deepEqual(errors, [], `console errors: ${errors.join(', ')}`);
+  assert.deepEqual(writes, [], `write requests: ${writes.join(', ')}`);
+  const webmFile = filmed.video();
+  await videoContext.close();
+  const webm = await webmFile.path();
+  const mp4 = path.join(OUT, 'joonta-guided-demo-review.mp4');
+  execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', webm, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4]);
+  const probe = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration:stream=codec_name,width,height', '-of', 'json', mp4], { encoding: 'utf8' }));
+  assert.equal(probe.streams[0].codec_name, 'h264');
+  assert.ok(Number(probe.format.duration) > 20);
+  fs.renameSync(webm, path.join(OUT, 'joonta-guided-demo-review.webm'));
+  await browser.close();
+  console.log(JSON.stringify({ screenshots: 22, video: mp4, duration: probe.format.duration, writes: writes.length, consoleErrors: errors.length, overflow: false }));
+}
+
+main().catch((error) => { console.error(error); process.exitCode = 1; });
