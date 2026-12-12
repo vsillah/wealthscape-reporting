@@ -14,7 +14,9 @@ export default function FirstLoadIntro({ onComplete, exiting = false }) {
   }, [])
 
   useEffect(() => {
-    const timeout = window.setTimeout(onComplete, reducedMotion ? 900 : videoFailed ? 1200 : 5500)
+    // A slow download must not end a still-playing introduction.
+    if (!reducedMotion && !videoFailed) return undefined
+    const timeout = window.setTimeout(onComplete, reducedMotion ? 900 : 1200)
     return () => window.clearTimeout(timeout)
   }, [onComplete, reducedMotion, videoFailed])
 

@@ -1226,11 +1226,11 @@ h3 { font-size: 14px; }
 }
 /* Explicit Convex development boundary. The default fixture route never renders it. */
 .convex-auth-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
-.meethub-intro-page { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+.meethub-intro-page { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 16px; }
 .meethub-intro-page.is-exiting { opacity: 0; filter: blur(4px); pointer-events: none; transition: opacity 160ms ease-out, filter 160ms ease-out; }
-.meethub-intro-card { width: min(100%, clamp(320px, 45vw, 640px)); display: grid; justify-items: center; gap: 14px; text-align: center; border-radius: 8px; }
+.meethub-intro-card { width: min(100%, 1120px); display: grid; justify-items: center; gap: 14px; text-align: center; border-radius: 8px; }
 .meethub-intro-card .btn { justify-content: center; }
-.meethub-intro-card .meethub-loading-media { width: min(100%, clamp(240px, 35vw, 500px)); border-radius: 8px; }
+.meethub-intro-card .meethub-loading-media { width: min(100%, 1080px, calc(177.78dvh - 302px)); border-radius: 8px; }
 .meethub-app-enter { animation: meethub-app-enter 280ms ease-out both; }
 @keyframes meethub-app-enter { from { opacity: 0; filter: blur(5px); } to { opacity: 1; filter: blur(0); } }
 @media (prefers-reduced-motion: reduce) { .meethub-intro-page.is-exiting { filter: none; transition: none; } .meethub-app-enter { animation: none; } }
