@@ -1384,7 +1384,9 @@ h3 { font-size: 14px; }
 .welcome-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--line); }
 .welcome-steps > div { min-width: 0; padding: 22px 22px 24px 0; }
 .welcome-steps > div + div { padding-left: 22px; border-left: 1px solid var(--line); }
+.welcome-step-heading { display: flex; align-items: center; gap: 8px; }
 .welcome-step-n { color: var(--accent); font-size: 12px; font-weight: 750; }
+.welcome-step-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
 .welcome-steps h2 { margin: 10px 0 6px; font-size: 15px; }
 .welcome-steps p { max-width: 32ch; color: var(--ink-2); font-size: 13px; }
 .welcome-steps label { display: block; margin: 14px 0 5px; color: var(--ink-3); font-size: 11px; font-weight: 650; text-transform: uppercase; }

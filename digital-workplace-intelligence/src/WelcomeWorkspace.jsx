@@ -50,7 +50,6 @@ export default function WelcomeWorkspace({ group, setGroup, onEnter, onSkip, onN
             <button className="btn primary" onClick={onEnter}>Start with a sample day <Arrow /></button>
             <button className="btn" aria-expanded={expanded} aria-controls="welcome-lifecycle" onClick={() => setExpanded((value) => !value)}>Explore the workflow</button>
           </div>
-          <p className="muted">This is a synthetic workspace. No organization data is connected.</p>
         </div>
         <div className="welcome-current" aria-label="Sample day preview">
           <div className="welcome-current-top"><CalendarDate /><span><b>Today</b><small>One thread, carried forward</small></span></div>
@@ -60,9 +59,9 @@ export default function WelcomeWorkspace({ group, setGroup, onEnter, onSkip, onN
       </section>
 
       <section className="welcome-steps" aria-label="Get started in three steps">
-        <div><span className="welcome-step-n">01</span><h2>See the connected workday</h2><p>Today points to the work before, during, and after a meeting.</p></div>
-        <div><span className="welcome-step-n">02</span><h2>Choose your work pattern</h2><p>Pick the sample view closest to your role. You can switch it later.</p><label htmlFor="welcome-group">Work pattern</label><select id="welcome-group" value={group} onChange={(event) => setGroup(event.target.value)}>{GROUPS.map((item) => <option key={item.id} value={item.id}>{groupOptionLabel(item)}</option>)}</select></div>
-        <div><span className="welcome-step-n">03</span><h2>Enter a sample day</h2><p>Open a scripted day and follow its next action through the workspace.</p></div>
+        <div><div className="welcome-step-heading"><span className="welcome-step-n">01</span><span className="welcome-step-icon"><Icon k="date" size={16} /></span></div><h2>See the connected workday</h2><p>Today points to the work before, during, and after a meeting.</p></div>
+        <div><div className="welcome-step-heading"><span className="welcome-step-n">02</span><span className="welcome-step-icon"><Icon k="seats" size={16} /></span></div><h2>Choose your work pattern</h2><p>Pick the sample view closest to your role. You can switch it later.</p><label htmlFor="welcome-group">Work pattern</label><select id="welcome-group" value={group} onChange={(event) => setGroup(event.target.value)}>{GROUPS.map((item) => <option key={item.id} value={item.id}>{groupOptionLabel(item)}</option>)}</select></div>
+        <div><div className="welcome-step-heading"><span className="welcome-step-n">03</span><span className="welcome-step-icon"><Icon k="do" size={16} /></span></div><h2>Enter a sample day</h2><p>Open a scripted day and follow its next action through the workspace.</p></div>
       </section>
 
       {expanded && <section id="welcome-lifecycle" className="welcome-lifecycle" aria-label="Meeting lifecycle">
