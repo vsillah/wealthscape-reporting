@@ -1314,11 +1314,13 @@ h3 { font-size: 14px; }
 .menu { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; flex: none; }
 .side-brand .menu { border-color: var(--side-line); background: var(--side-hover); color: var(--side-strong); }
 .main { min-width: 0; }
-.top { flex-wrap: nowrap; }
+.main > .top { flex-wrap: wrap; row-gap: 0; }
 .top-right { display: flex; align-items: center; gap: 12px; min-width: 0; margin-left: auto; }
 .top-pattern { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .top-pattern label { font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); white-space: nowrap; }
-.top-pattern select { min-width: 120px; }
+.top-pattern select { width: 160px; min-width: 0; }
+.top-pattern .tip { flex: none; }
+.top-pattern-description { flex-basis: 100%; min-width: 0; margin-top: 2px; padding-right: 209px; color: var(--ink-3); font-size: 11px; line-height: 1.2; text-align: right; }
 .top-reset-plan { white-space: nowrap; }
 .shell-profile { position: relative; flex: none; margin-left: 2px; }
 .profile-trigger { display: flex; align-items: center; justify-content: flex-end; gap: 8px; width: 195px; max-width: 100%; border: 0; border-radius: 3px; background: transparent; color: var(--ink); padding: 2px; cursor: pointer; }
@@ -1357,6 +1359,7 @@ h3 { font-size: 14px; }
 @media (min-width: 641px) and (max-width: 900px) {
   .top-right, .top-pattern { flex: 1; }
   .top-pattern select { flex: 1; min-width: 0; width: 0; }
+  .top-pattern-description { padding-right: 188px; }
   .profile-trigger { width: 174px; }
 }
 @media (max-width: 760px) {
@@ -1403,7 +1406,14 @@ h3 { font-size: 14px; }
 .welcome-steps h2 { margin: 10px 0 6px; font-size: 15px; }
 .welcome-steps p { max-width: 32ch; color: var(--ink-2); font-size: 13px; }
 .welcome-steps label { display: block; margin: 14px 0 5px; color: var(--ink-3); font-size: 11px; font-weight: 650; text-transform: uppercase; }
-.welcome-steps select { width: 100%; }
+.work-pattern-field { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.work-pattern-field select { flex: 1; min-width: 0; }
+.work-pattern-field .tip { flex: none; }
+.work-pattern-description { display: block; margin-top: 5px; color: var(--ink-2); font-size: 12px; line-height: 1.35; }
+.work-pattern-help-list { display: grid; gap: 7px; margin: 3px 0 0; padding: 0; list-style: none; }
+.work-pattern-help-list li { display: flex; justify-content: space-between; gap: 10px; }
+.work-pattern-help-list li b { flex: none; }
+.work-pattern-help-list li span { text-align: right; }
 .welcome-lifecycle { padding: 28px 0 14px; }
 .welcome-lifecycle ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin: 0; padding: 0; list-style: none; }
 .welcome-lifecycle li { min-width: 0; }
@@ -1439,10 +1449,11 @@ h3 { font-size: 14px; }
 @media (max-width: 900px) { .welcome-intro, .welcome-request { grid-template-columns: minmax(0, 1fr); gap: 24px; } .welcome-current { max-width: 520px; } }
 @media (max-width: 640px) { .welcome-head { align-items: flex-start; } .welcome-identity { display: grid; gap: 4px; } .welcome-identity > span:last-child { padding: 0; border: 0; } .welcome-intro { padding-top: 30px; } .welcome-steps { grid-template-columns: minmax(0, 1fr); } .welcome-steps > div, .welcome-steps > div + div { padding: 16px 0; border-left: 0; border-bottom: 1px solid var(--line); } .welcome-lifecycle ol { grid-template-columns: minmax(0, 1fr); } .welcome-lifecycle li + li { border-left: 0; border-top: 1px solid var(--line); } .welcome-lifecycle button { grid-template-columns: 34px 24px minmax(0, 1fr) 14px; align-items: center; gap: 8px; } .welcome-lifecycle button > span:not(.welcome-path-icon) { grid-column: 3; } .welcome-lifecycle button > svg { grid-column: 4; grid-row: 1 / span 2; margin: 0; } .welcome-path-icon { grid-row: 1 / span 2; margin: 0; } .welcome-interest { align-items: flex-start; flex-direction: column; } .welcome-form { padding: 16px; } .welcome-review dl { grid-template-columns: minmax(0, 1fr); } .welcome-review dt { border: 0; padding-bottom: 0; } .welcome-review dd { padding-top: 2px; } }
 @media (max-width: 640px) {
-  .top { gap: 8px; }
+  .main > .top { column-gap: 8px; }
   .top-pattern { gap: 6px; }
   .top-pattern label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .top-pattern select { min-width: 0; width: min(130px, 35vw); }
+  .top-pattern select { min-width: 0; width: 112px; padding-inline: 6px; font-size: 12px; }
+  .top-pattern-description { margin-top: 8px; padding-right: 0; padding-left: 88px; text-align: left; }
   .profile-label-narrow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 

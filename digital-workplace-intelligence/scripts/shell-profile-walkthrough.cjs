@@ -42,7 +42,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQ
         const label = rect(innerWidth <= 760 ? '.profile-label-narrow' : '.profile-label-wide');
         return { height: rect('.top').height, centers: [menu, brand, pattern, profile, portrait, label].map(center), clear: menu.right < brand.left && brand.right < pattern.left && pattern.right < profile.left };
       });
-      check(alignment.height <= 70 && alignment.clear && Math.max(...alignment.centers) - Math.min(...alignment.centers) <= 3, `${width} ${theme} header shares one aligned row ${JSON.stringify(alignment)}`);
+      check(alignment.height <= (width === 390 ? 90 : 75) && alignment.clear && Math.max(...alignment.centers) - Math.min(...alignment.centers) <= 3, `${width} ${theme} header shares one aligned row ${JSON.stringify(alignment)}`);
       check(!(await page.locator('.main > .top').textContent()).includes('Digital Workplace') && await page.locator('.main > .top .calendar-date, .main > .top .legend, .top-greeting, .notice').count() === 0, `${width} ${theme} uncluttered header and no duplicate notice`);
       const salutation = await page.evaluate(() => { const hour = new Date().getHours(); return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'; });
       const visibleProfileLabel = page.locator('.profile-header-label:visible');
@@ -55,7 +55,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQ
       check(await page.locator('.hub .ws-head .tip').count() > 0, `${width} ${theme} contextual tooltip remains`);
       const pattern = page.getByRole('combobox', { name: 'Work pattern' });
       await pattern.selectOption('caseteams');
-      check(await pattern.inputValue() === 'caseteams' && (await page.locator('.hub .ws-head h1').textContent()).includes('Deliverers: today'), `${width} ${theme} fixture work pattern switches`);
+      check(await pattern.inputValue() === 'caseteams' && (await page.locator('.hub .ws-head h1').textContent()).includes('Deliverers: today') && await page.locator('#ctx-group-description').textContent() === 'turn evidence into outputs', `${width} ${theme} fixture work pattern and definition switch`);
       await pattern.selectOption('conveners');
       await page.keyboard.press('Tab');
       check(await menu.evaluate(el => el === document.activeElement && getComputedStyle(el).outlineStyle !== 'none'), `${width} ${theme} keyboard focus visible`);
@@ -127,6 +127,13 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQ
       check(await profile.evaluate(el => el === document.activeElement) && await page.getByRole('region', { name: 'Profile' }).count() === 0, `${width} ${theme} profile Escape`);
       const geometry = await page.evaluate(() => { const rect = selector => { const { left, right, top, bottom } = document.querySelector(selector).getBoundingClientRect(); return { left, right, top, bottom }; }; return { overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, header: rect('.top'), content: rect('.content'), menu: rect('.menu'), cluster: rect('.top-right'), pattern: rect('.top-pattern'), profile: rect('.profile-trigger') }; });
       check(geometry.overflow <= 1 && geometry.content.top >= geometry.header.bottom - 1 && geometry.profile.right <= width && geometry.menu.right <= geometry.cluster.left + 1 && geometry.pattern.right <= geometry.profile.left + 1, `${width} ${theme} responsive header fit ${JSON.stringify(geometry)}`);
+      const compare = page.getByRole('button', { name: 'Compare work patterns' });
+      await compare.focus();
+      await page.getByRole('tooltip').waitFor();
+      check(await page.getByRole('tooltip').locator('li').count() === 6, `${width} ${theme} six work-pattern meanings on keyboard focus`);
+      await compare.press('Escape');
+      await page.getByRole('tooltip').waitFor({ state: 'hidden' });
+      check(await page.getByRole('tooltip').count() === 0, `${width} ${theme} Escape closes comparison`);
       await page.reload();
       check(await visibleProfileLabel.textContent() === expectedLabel('Amara Nwosu'), `${width} ${theme} name resets on reload`);
       check(errors.length === 0, `${width} ${theme} console errors ${errors.join(' | ')}`);
