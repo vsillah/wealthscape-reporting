@@ -13,7 +13,7 @@ const PATH = [
 const READINESS = { exploring: 'Exploring the workflow', pilot: 'Interested in a pilot', planning: 'Planning a team rollout' }
 const emptyDraft = () => ({ email: '', context: '', useCase: '', readiness: '', consent: false })
 
-export default function WelcomeWorkspace({ group, setGroup, onEnter, onSkip, onNavigate, initialPanel = 'welcome' }) {
+export default function WelcomeWorkspace({ group, setGroup, onEnter, onSkip, onNavigate, onDemo, initialPanel = 'welcome' }) {
   const [panel, setPanel] = useState(initialPanel)
   const [expanded, setExpanded] = useState(false)
   const [draft, setDraft] = useState(emptyDraft)
@@ -48,6 +48,7 @@ export default function WelcomeWorkspace({ group, setGroup, onEnter, onSkip, onN
           <p>Joonta carries one case thread from preparation and room readiness through the meeting, transcript, decisions, report, follow-up, and the next conversation.</p>
           <div className="welcome-actions">
             <button className="btn primary" onClick={onEnter}>Start with a sample day <Arrow /></button>
+            <button className="btn" onClick={onDemo}>Take a guided demo <Arrow /></button>
             <button className="btn" aria-expanded={expanded} aria-controls="welcome-lifecycle" onClick={() => setExpanded((value) => !value)}>Explore the workflow</button>
           </div>
         </div>
