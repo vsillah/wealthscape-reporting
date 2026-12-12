@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AUTHOR, GROUPS, RELATIONSHIP_CONTEXT, groupOptionLabel } from "./data.js";
 import { VIEW_LABEL } from "./evidence.js";
 import { EMPTY_DAY, dayStatus, stepForView, WHEN_TEXT } from "./journey.js";
-import { Status, Arrow, Icon, Info, Mins, JoontaBrand } from "./ui.jsx";
+import { Status, Arrow, Icon, Info, Mins, JoontaBrand, JOONTA_TAGLINE } from "./ui.jsx";
 import Today from "./views/Today.jsx";
 import Brief from "./views/Brief.jsx";
 import Workday from "./views/Workday.jsx";
@@ -145,7 +145,7 @@ export default function DigitalWorkplacePrototype() {
           {navOpen && <button ref={menuRef} className="menu" aria-label="Close navigation" aria-controls="workspace-navigation" aria-expanded="true" onClick={closeNav}>
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3 3 15" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
           </button>}
-          <JoontaBrand treatment="lockup" />
+          <div className="side-brand-identity"><JoontaBrand treatment="lockup" /><span className="joonta-tagline">{JOONTA_TAGLINE}</span></div>
         </div>
         <nav className="side-nav">
           {NAV.map((s) => (
@@ -184,8 +184,11 @@ export default function DigitalWorkplacePrototype() {
           {!navOpen && <button ref={topMenuRef} className="menu" aria-label="Open navigation" aria-controls="workspace-navigation" aria-expanded="false" onClick={() => setNavOpen(true)}>
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4.5h14M2 9h14M2 13.5h14" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
           </button>}
-          <JoontaBrand treatment="lockup" className="top-brand-lockup" />
-          <JoontaBrand treatment="mark" className="top-brand-mark" />
+          <div className="top-brand-identity">
+            <JoontaBrand treatment="lockup" className="top-brand-lockup" />
+            <JoontaBrand treatment="mark" className="top-brand-mark" />
+            <span className="joonta-tagline">{JOONTA_TAGLINE}</span>
+          </div>
           <div className="top-right">
             <div className="top-pattern">
               <label htmlFor="ctx-group">Work pattern</label>

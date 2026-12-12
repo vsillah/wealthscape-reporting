@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { TOOLS, SERVED_BAR, INTEROPERABILITY } from "../data.js";
 import { cap, byN, ratio, NONE, pct } from "../model.js";
 import { BrandMark, JoontaBrand, Label, Check, AreaChip, WsHead, Status, Icon, Info, More } from "../ui.jsx";
-import { FeedRow } from "./Today.jsx";
+import { FeedRow } from "./FeedRow.jsx";
 import { VIEW_LABEL } from "../evidence.js";
 import { toolInit, feedFor } from "../journey.js";
 

@@ -410,6 +410,13 @@ svg.matrix { width: 100%; height: auto; display: block; }
 .ck .ck-lead { font-size: 15.5px; } .ck-next .ck-lead { font-size: 17px; }
 .ck .ck-big { font-size: 26px; }
 .ck-out { margin-top: 2px; }
+.today-case .sec-head h2 { display: flex; align-items: center; gap: 7px; }
+.today-case .sec-head h2 .ico { color: var(--accent); }
+.today-case-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: center; gap: 10px 16px; }
+.today-case-body > div { display: grid; gap: 3px; min-width: 0; }
+.today-case-body b { font-size: 13px; }
+.today-case-body small { color: var(--ink-3); font-size: 11.5px; }
+.today-case-body .btn { justify-self: end; }
 .lead-planning { display: grid; gap: 12px; }
 .lead-planning > .sec-head h2 { display: flex; align-items: center; gap: 7px; }
 .lead-planning > .sec-head h2 > .ico { color: var(--accent); }
@@ -826,6 +833,8 @@ svg.matrix { width: 100%; height: auto; display: block; }
   .needs .nbar { display: none; }
   .lenses, .groups { grid-template-columns: minmax(0, 1fr); }
   .cockpit { grid-template-columns: minmax(0, 1fr); }
+  .today-case-body { grid-template-columns: minmax(0, 1fr); }
+  .today-case-body .btn { justify-self: start; }
   .integration-grid { grid-template-columns: minmax(0, 1fr); }
   .provider-grid, .room-grid { grid-template-columns: minmax(0, 1fr); }
   .relationship-profile { align-items: flex-start; flex-direction: column; }
@@ -1312,9 +1321,9 @@ h3 { font-size: 14px; }
 .top-pattern select { min-width: 120px; }
 .top-reset-plan { white-space: nowrap; }
 .shell-profile { position: relative; flex: none; margin-left: 2px; }
-.profile-trigger { display: grid; justify-items: center; gap: 3px; width: 195px; max-width: 100%; border: 0; border-radius: 3px; background: transparent; color: var(--ink); padding: 2px; cursor: pointer; }
+.profile-trigger { display: flex; align-items: center; justify-content: flex-end; gap: 8px; width: 195px; max-width: 100%; border: 0; border-radius: 3px; background: transparent; color: var(--ink); padding: 2px; cursor: pointer; }
 .profile-trigger .person-portrait { width: 29px; height: 29px; border-radius: 50%; }
-.profile-header-label { max-width: 100%; font-size: 10.5px; font-weight: 600; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.profile-header-label { min-width: 0; max-width: 100%; font-size: 10.5px; font-weight: 600; line-height: 1.15; text-align: left; overflow-wrap: anywhere; }
 .profile-label-narrow { display: none; }
 .profile-panel { position: absolute; top: calc(100% + 10px); right: 0; width: min(320px, calc(100vw - 32px)); z-index: 35; display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); color: var(--ink); box-shadow: 0 14px 34px rgba(5, 10, 25, .18); }
 .profile-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -1345,8 +1354,12 @@ h3 { font-size: 14px; }
 .profile-settings .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 .profile-error { color: var(--bad); font-size: 12px; font-weight: 600; }
 .sr-only-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+@media (min-width: 641px) and (max-width: 900px) {
+  .top-right, .top-pattern { flex: 1; }
+  .top-pattern select { flex: 1; min-width: 0; width: 0; }
+  .profile-trigger { width: 174px; }
+}
 @media (max-width: 760px) {
-  .top { align-items: flex-start; }
   .top-right { flex: 1; justify-content: flex-end; flex-wrap: wrap; gap: 6px 8px; margin-left: auto; }
   .top-pattern { order: 1; max-width: 100%; }
   .shell-profile { order: 2; margin-left: 0; }
@@ -1427,10 +1440,10 @@ h3 { font-size: 14px; }
 @media (max-width: 640px) { .welcome-head { align-items: flex-start; } .welcome-identity { display: grid; gap: 4px; } .welcome-identity > span:last-child { padding: 0; border: 0; } .welcome-intro { padding-top: 30px; } .welcome-steps { grid-template-columns: minmax(0, 1fr); } .welcome-steps > div, .welcome-steps > div + div { padding: 16px 0; border-left: 0; border-bottom: 1px solid var(--line); } .welcome-lifecycle ol { grid-template-columns: minmax(0, 1fr); } .welcome-lifecycle li + li { border-left: 0; border-top: 1px solid var(--line); } .welcome-lifecycle button { grid-template-columns: 34px 24px minmax(0, 1fr) 14px; align-items: center; gap: 8px; } .welcome-lifecycle button > span:not(.welcome-path-icon) { grid-column: 3; } .welcome-lifecycle button > svg { grid-column: 4; grid-row: 1 / span 2; margin: 0; } .welcome-path-icon { grid-row: 1 / span 2; margin: 0; } .welcome-interest { align-items: flex-start; flex-direction: column; } .welcome-form { padding: 16px; } .welcome-review dl { grid-template-columns: minmax(0, 1fr); } .welcome-review dt { border: 0; padding-bottom: 0; } .welcome-review dd { padding-top: 2px; } }
 @media (max-width: 640px) {
   .top { gap: 8px; }
-  .menu { align-self: flex-start; }
   .top-pattern { gap: 6px; }
   .top-pattern label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .top-pattern select { min-width: 0; width: min(130px, 35vw); }
+  .profile-label-narrow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
 /* Guided sample thread: one stage at a time, with the actual workspace one step away. */
@@ -1508,6 +1521,11 @@ h3 { font-size: 14px; }
 .meethub-brand-inline .meethub-lockup-layer > img:first-child { width: 1.15em; height: 1.15em; }
 .meethub-brand-inline .meethub-lockup-layer > img:last-child { height: 1em; }
 .side-brand { align-items: center; }
+.joonta-tagline { display: block; font-size: 10.5px; font-weight: 600; line-height: 1.15; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.side-brand-identity { min-width: 0; }
+.side-brand .joonta-tagline { color: var(--side-ink); font-size: 10.5px; letter-spacing: 0; text-transform: none; }
+.top-brand-identity { display: grid; gap: 2px; flex: none; }
+.top-brand-identity .joonta-tagline { color: var(--ink-3); }
 .top-brand-lockup { display: inline-flex; }
 .top-brand-mark { display: none; }
 
@@ -1537,6 +1555,8 @@ h3 { font-size: 14px; }
 :root[data-theme="dark"] .tip-pop .meethub-lockup-dark { display: none; }
 
 @media (max-width: 760px) {
+  .top-brand-identity { position: relative; width: 30px; height: 48px; align-self: flex-start; }
+  .top-brand-identity .joonta-tagline { position: absolute; top: 42px; left: 0; font-size: 10px; }
   .top-brand-lockup { display: none; }
   .top-brand-mark { display: inline-flex; }
 }

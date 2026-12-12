@@ -39,7 +39,9 @@ async function run() {
   await page.goto(`${BASE}#today`);
   await page.getByRole('button', { name: 'Skip intro' }).click();
   await page.getByRole('heading', { name: 'Keep the work around a meeting together.' }).waitFor();
-  await page.getByText('Meeting-to-report workflow hub', { exact: true }).waitFor();
+  await page.locator('.welcome-brand-subtitle').waitFor();
+  assert.equal(await page.locator('.welcome-brand-subtitle').textContent(), 'Your workday. Connected.');
+  assert.equal(await page.locator('.top-brand-identity .joonta-tagline').textContent(), 'Your workday. Connected.');
   await checkPatterns('#welcome-group');
   assert.deepEqual(await page.locator('.welcome-step-n').allTextContents(), ['01', '02', '03']);
   assert.equal(await page.locator('.welcome-step-icon svg[aria-hidden="true"]').count(), 3, 'decorative step icons');
@@ -109,6 +111,7 @@ async function run() {
   await page.waitForTimeout(1000);
   await page.setViewportSize({ width: 390, height: 844 });
   await noOverflow();
+  assert.equal(await page.locator('.top-brand-identity .joonta-tagline').textContent(), 'Your workday. Connected.');
   await page.locator('#welcome-group').focus();
   assert.equal(await page.evaluate(() => document.activeElement.id), 'welcome-group', 'mobile work-pattern focus');
   await shot('mobile-welcome.png');

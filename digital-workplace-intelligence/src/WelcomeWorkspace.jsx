@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { GROUPS, groupOptionLabel } from './data.js'
-import { Arrow, CalendarDate, Icon, JoontaBrand } from './ui.jsx'
+import { Arrow, CalendarDate, Icon, JoontaBrand, JOONTA_TAGLINE } from './ui.jsx'
 import { validateWalkthroughDraft } from './welcomeGate.js'
 
 const PATH = [
@@ -36,7 +36,7 @@ export default function WelcomeWorkspace({ group, setGroup, onEnter, onSkip, onN
 
   return <div className="ws welcome-workspace">
     <header className="welcome-head">
-      <div className="welcome-identity"><div className="welcome-brand-lockup"><JoontaBrand treatment="lockup" /><span className="welcome-brand-subtitle">Meeting-to-report workflow hub</span></div><span>Workspace introduction</span></div>
+      <div className="welcome-identity"><div className="welcome-brand-lockup"><JoontaBrand treatment="lockup" /><span className="welcome-brand-subtitle">{JOONTA_TAGLINE}</span></div><span>Workspace introduction</span></div>
       <button className="btn small" onClick={onSkip}>Skip welcome</button>
     </header>
 
