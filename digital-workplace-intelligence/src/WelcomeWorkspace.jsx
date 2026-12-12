@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { GROUPS } from './data.js'
+import { GROUPS, groupOptionLabel } from './data.js'
 import { Arrow, CalendarDate, Icon, JoontaBrand } from './ui.jsx'
 import { validateWalkthroughDraft } from './welcomeGate.js'
 
@@ -61,7 +61,7 @@ export default function WelcomeWorkspace({ group, setGroup, onEnter, onSkip, onN
 
       <section className="welcome-steps" aria-label="Get started in three steps">
         <div><span className="welcome-step-n">01</span><h2>See the connected workday</h2><p>Today points to the work before, during, and after a meeting.</p></div>
-        <div><span className="welcome-step-n">02</span><h2>Choose your work pattern</h2><p>Pick the sample view closest to your role. You can switch it later.</p><label htmlFor="welcome-group">Work pattern</label><select id="welcome-group" value={group} onChange={(event) => setGroup(event.target.value)}>{GROUPS.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
+        <div><span className="welcome-step-n">02</span><h2>Choose your work pattern</h2><p>Pick the sample view closest to your role. You can switch it later.</p><label htmlFor="welcome-group">Work pattern</label><select id="welcome-group" value={group} onChange={(event) => setGroup(event.target.value)}>{GROUPS.map((item) => <option key={item.id} value={item.id}>{groupOptionLabel(item)}</option>)}</select></div>
         <div><span className="welcome-step-n">03</span><h2>Enter a sample day</h2><p>Open a scripted day and follow its next action through the workspace.</p></div>
       </section>
 
@@ -77,7 +77,7 @@ export default function WelcomeWorkspace({ group, setGroup, onEnter, onSkip, onN
       <form noValidate onSubmit={preview} className="welcome-form" aria-label="Walkthrough request preview">
         <p className="welcome-form-note"><b>Preview only.</b> Nothing entered here is sent, saved, or used to contact you.</p>
         <label htmlFor="walk-email">Work email</label><input id="walk-email" ref={(node) => { fields.current.email = node }} type="email" inputMode="email" autoComplete="off" maxLength={254} value={draft.email} aria-invalid={error?.[0] === 'email'} aria-describedby={error?.[0] === 'email' ? 'walk-error' : undefined} onChange={(event) => update('email', event.target.value)} />
-        <label htmlFor="walk-context">Work context</label><select id="walk-context" ref={(node) => { fields.current.context = node }} value={draft.context} aria-invalid={error?.[0] === 'context'} aria-describedby={error?.[0] === 'context' ? 'walk-error' : undefined} onChange={(event) => update('context', event.target.value)}><option value="">Choose a work pattern</option>{GROUPS.map((item) => <option key={item.id} value={item.id}>{item.name} — {item.who}</option>)}</select>
+        <label htmlFor="walk-context">Work context</label><select id="walk-context" ref={(node) => { fields.current.context = node }} value={draft.context} aria-invalid={error?.[0] === 'context'} aria-describedby={error?.[0] === 'context' ? 'walk-error' : undefined} onChange={(event) => update('context', event.target.value)}><option value="">Choose a work pattern</option>{GROUPS.map((item) => <option key={item.id} value={item.id}>{groupOptionLabel(item)}</option>)}</select>
         <label htmlFor="walk-usecase">Primary use case</label><textarea id="walk-usecase" ref={(node) => { fields.current.useCase = node }} rows={3} maxLength={240} value={draft.useCase} aria-invalid={error?.[0] === 'useCase'} aria-describedby={error?.[0] === 'useCase' ? 'walk-error' : undefined} placeholder="For example: carry decisions from a case meeting into the next plan" onChange={(event) => update('useCase', event.target.value)} />
         <label htmlFor="walk-readiness">Interest and readiness</label><select id="walk-readiness" ref={(node) => { fields.current.readiness = node }} value={draft.readiness} aria-invalid={error?.[0] === 'readiness'} aria-describedby={error?.[0] === 'readiness' ? 'walk-error' : undefined} onChange={(event) => update('readiness', event.target.value)}><option value="">Choose one</option>{Object.entries(READINESS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
         <label className="welcome-consent"><input ref={(node) => { fields.current.consent = node }} type="checkbox" checked={draft.consent} aria-invalid={error?.[0] === 'consent'} aria-describedby={error?.[0] === 'consent' ? 'walk-error' : undefined} onChange={(event) => update('consent', event.target.checked)} /><span>I would agree to future contact about a Joonta walkthrough if a submission channel is approved.</span></label>

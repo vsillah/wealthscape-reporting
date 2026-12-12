@@ -7,6 +7,14 @@ const { chromium } = require('playwright');
 
 const BASE = process.env.JOONTA_QA_URL || 'http://127.0.0.1:4178/';
 const OUT = process.env.JOONTA_QA_OUT || path.join(os.tmpdir(), 'joonta-welcome-qa');
+const WORK_PATTERNS = [
+  ['conveners', 'Conveners — prepare and close meetings'],
+  ['caseteams', 'Deliverers — turn evidence into outputs'],
+  ['enablers', 'Enablers — clear workday blockers'],
+  ['builders', 'Builders — create and reuse capabilities'],
+  ['leaders', 'Stewards — balance value and risk'],
+  ['teamleads', 'Orchestrators — balance team capacity'],
+];
 fs.mkdirSync(OUT, { recursive: true });
 
 async function run() {
@@ -23,11 +31,16 @@ async function run() {
   });
   const shot = async (name) => page.screenshot({ path: path.join(OUT, name), fullPage: true });
   const noOverflow = async () => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'horizontal overflow');
+  const checkPatterns = async (selector, placeholder = false) => {
+    const options = await page.locator(`${selector} option`).evaluateAll((nodes) => nodes.map((node) => [node.value, node.textContent.trim()]));
+    assert.deepEqual(placeholder ? options.slice(1) : options, WORK_PATTERNS, `${selector} labels and IDs`);
+  };
 
   await page.goto(`${BASE}#today`);
   await page.getByRole('button', { name: 'Skip intro' }).click();
   await page.getByRole('heading', { name: 'Keep the work around a meeting together.' }).waitFor();
   await page.getByText('Meeting-to-report workflow hub', { exact: true }).waitFor();
+  await checkPatterns('#welcome-group');
   await page.waitForTimeout(1200);
   await noOverflow();
   await shot('desktop-welcome.png');
@@ -46,6 +59,9 @@ async function run() {
   await page.locator('#welcome-group').selectOption('caseteams');
   await page.getByRole('button', { name: 'Start with a sample day' }).click();
   await page.getByRole('heading', { name: /Deliverers: today/ }).waitFor();
+  await checkPatterns('#ctx-group');
+  assert.equal(await page.locator('#ctx-group').inputValue(), 'caseteams', 'welcome choice carries into shell');
+  await page.waitForTimeout(400);
   await shot('desktop-sample-day.png');
   await page.waitForTimeout(1200);
 
@@ -54,6 +70,7 @@ async function run() {
   await page.getByRole('button', { name: 'Open navigation' }).click();
   await page.getByRole('button', { name: 'Request a walkthrough' }).click();
   await page.getByRole('heading', { name: 'Bring your workday into view.' }).waitFor();
+  await checkPatterns('#walk-context', true);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'request-title', 'focus moves to the request heading');
   await shot('desktop-request.png');
   await page.waitForTimeout(1600);
@@ -88,6 +105,8 @@ async function run() {
   await page.waitForTimeout(1000);
   await page.setViewportSize({ width: 390, height: 844 });
   await noOverflow();
+  await page.locator('#welcome-group').focus();
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'welcome-group', 'mobile work-pattern focus');
   await shot('mobile-welcome.png');
   await page.waitForTimeout(1200);
   await page.getByRole('button', { name: 'Explore the workflow' }).click();

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AUTHOR, GROUPS, RELATIONSHIP_CONTEXT } from "./data.js";
+import { AUTHOR, GROUPS, RELATIONSHIP_CONTEXT, groupOptionLabel } from "./data.js";
 import { VIEW_LABEL } from "./evidence.js";
 import { EMPTY_DAY, dayStatus, stepForView, WHEN_TEXT } from "./journey.js";
 import { Status, Arrow, Icon, Info, Mins, JoontaBrand } from "./ui.jsx";
@@ -174,7 +174,7 @@ export default function DigitalWorkplacePrototype() {
               <label htmlFor="ctx-group">Work pattern</label>
               {/* Fixture context only; authenticated admin editing is a later role gate. */}
               <select id="ctx-group" value={group} onChange={(e) => setGroup(e.target.value)}>
-                {GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                {GROUPS.map((g) => <option key={g.id} value={g.id}>{groupOptionLabel(g)}</option>)}
               </select>
             </div>
             {enabled.size > 0 && <button className="btn small top-reset-plan" onClick={() => setEnabled(new Set())}>Reset plan</button>}
