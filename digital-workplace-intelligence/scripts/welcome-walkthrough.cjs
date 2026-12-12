@@ -15,6 +15,9 @@ async function run() {
   await context.addInitScript(() => localStorage.setItem('atv-theme', 'light'));
   const page = await context.newPage();
   const writeRequests = [];
+  const consoleErrors = [];
+  page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+  page.on('pageerror', (error) => consoleErrors.push(error.message));
   page.on('request', (request) => {
     if (request.method() !== 'GET') writeRequests.push(`${request.method()} ${request.url()}`);
   });
@@ -24,15 +27,22 @@ async function run() {
   await page.goto(`${BASE}#today`);
   await page.getByRole('button', { name: 'Skip intro' }).click();
   await page.getByRole('heading', { name: 'Keep the work around a meeting together.' }).waitFor();
+  await page.getByText('Meeting-to-report workflow hub', { exact: true }).waitFor();
   await page.waitForTimeout(1200);
   await noOverflow();
   await shot('desktop-welcome.png');
+  await page.waitForTimeout(1800);
   await page.keyboard.press('Tab');
   assert.match(await page.evaluate(() => document.activeElement.textContent), /Start with a sample day/);
   await page.getByRole('button', { name: 'Explore the workflow' }).click();
   await page.getByRole('region', { name: 'Meeting lifecycle' }).scrollIntoViewIfNeeded();
   await shot('desktop-lifecycle.png');
   await page.waitForTimeout(1600);
+  await page.getByRole('button', { name: /01 Prepare One case thread/ }).click();
+  assert.equal(new URL(page.url()).hash, '#caseplan', 'lifecycle route');
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await page.getByRole('button', { name: 'Welcome & workflow' }).click();
+  await page.getByRole('heading', { name: 'Keep the work around a meeting together.' }).waitFor();
   await page.locator('#welcome-group').selectOption('caseteams');
   await page.getByRole('button', { name: 'Start with a sample day' }).click();
   await page.getByRole('heading', { name: /Deliverers: today/ }).waitFor();
@@ -88,6 +98,7 @@ async function run() {
   await noOverflow();
   await shot('mobile-request.png');
   await page.waitForTimeout(1600);
+  assert.deepEqual(consoleErrors, [], `Console errors: ${consoleErrors.join(', ')}`);
 
   const video = page.video();
   await context.close();

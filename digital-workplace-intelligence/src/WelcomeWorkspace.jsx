@@ -36,7 +36,7 @@ export default function WelcomeWorkspace({ group, setGroup, onEnter, onSkip, onN
 
   return <div className="ws welcome-workspace">
     <header className="welcome-head">
-      <div className="welcome-identity"><JoontaBrand treatment="lockup" /><span>Workspace introduction</span></div>
+      <div className="welcome-identity"><div className="welcome-brand-lockup"><JoontaBrand treatment="lockup" /><span className="welcome-brand-subtitle">Meeting-to-report workflow hub</span></div><span>Workspace introduction</span></div>
       <button className="btn small" onClick={onSkip}>Skip welcome</button>
     </header>
 
