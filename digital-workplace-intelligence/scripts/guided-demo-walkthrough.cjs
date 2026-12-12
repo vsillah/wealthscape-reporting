@@ -146,20 +146,20 @@ async function main() {
   await filmed.goto(`${BASE}?welcome=1#today`);
   await filmed.getByRole('button', { name: 'Skip intro' }).click();
   await filmed.getByRole('button', { name: 'Take a guided demo' }).waitFor();
-  await filmed.waitForTimeout(900);
+  await filmed.waitForTimeout(1600);
   await filmed.getByRole('button', { name: 'Take a guided demo' }).click();
   for (let index = 0; index < 4; index++) {
-    await filmed.waitForTimeout(1100);
+    await filmed.waitForTimeout(2600);
     await filmed.getByRole('button', { name: 'Open in workspace' }).click();
     await filmed.getByRole('region', { name: 'Guided demo return' }).waitFor();
-    await filmed.waitForTimeout(1000);
+    await filmed.waitForTimeout(1900);
     await filmed.getByRole('button', { name: 'Return to guided demo' }).click();
     if (index < 3) await filmed.getByRole('button', { name: 'Next', exact: true }).click();
   }
   await filmed.getByRole('button', { name: 'Finish demo' }).click();
-  await filmed.waitForTimeout(1200);
+  await filmed.waitForTimeout(2200);
   await filmed.getByRole('button', { name: 'Explore the workspace' }).click();
-  await filmed.waitForTimeout(1000);
+  await filmed.waitForTimeout(1600);
   assert.deepEqual(errors, [], `console errors: ${errors.join(', ')}`);
   assert.deepEqual(writes, [], `write requests: ${writes.join(', ')}`);
   const webmFile = filmed.video();
@@ -169,7 +169,7 @@ async function main() {
   execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', webm, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4]);
   const probe = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration:stream=codec_name,width,height', '-of', 'json', mp4], { encoding: 'utf8' }));
   assert.equal(probe.streams[0].codec_name, 'h264');
-  assert.ok(Number(probe.format.duration) > 10);
+  assert.ok(Number(probe.format.duration) > 20);
   fs.renameSync(webm, path.join(OUT, 'joonta-guided-demo-review.webm'));
   await browser.close();
   console.log(JSON.stringify({ screenshots: 22, video: mp4, duration: probe.format.duration, writes: writes.length, consoleErrors: errors.length, overflow: false }));
