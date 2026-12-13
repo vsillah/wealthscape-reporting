@@ -1,4 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="620 600 820 850" role="img" aria-label="Joonta">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="620 550 840 950" role="img" aria-labelledby="title desc">
+  <title id="title">Joonta</title>
+  <desc id="desc">Joonta J mark</desc>
+  <style>
+    :root {
+      --favicon-bg: #f1f5f1;
+      --favicon-ink: #17241e;
+      --favicon-accent: #08744a;
+      --favicon-muted: #405249;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --favicon-bg: #17241e;
+        --favicon-ink: #f1f5f1;
+        --favicon-accent: #20c878;
+        --favicon-muted: #b7e3c7;
+      }
+    }
+    path:nth-of-type(1), path:nth-of-type(3), path:nth-of-type(5), path:nth-of-type(6) { fill: var(--favicon-ink) !important; }
+    path:nth-of-type(2) { fill: var(--favicon-muted) !important; }
+    path:nth-of-type(4) { fill: var(--favicon-accent) !important; }
+  </style>
+  <rect x="620" y="550" width="840" height="950" rx="170" fill="var(--favicon-bg)"/>
   <defs>
     <linearGradient id="joonta-depth" gradientUnits="userSpaceOnUse" x1="748" y1="688" x2="902" y2="1393">
       <stop offset="0" stop-color="#17241E"/>
