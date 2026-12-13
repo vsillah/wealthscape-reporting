@@ -1,5 +1,7 @@
 # Joonta — Digital Workplace prototype
 
+This README records the original BCG work-sample prototype and its implementation. Joonta's independent AmaduTown product direction is defined in [the product charter](docs/joonta-product-charter.md); [the copy and provenance inventory](docs/joonta-copy-provenance-boundary.md) identifies BCG-specific material for a separate case-study surface. The deployed interface has not yet completed that separation.
+
 An outside-in working prototype for BCG's Digital Workplace portfolio: a decision
 brief, a BCGer's workday, four working tools, an outcome ranking, a wave planner, a
 portfolio scorecard and an evidence review workspace. Prepared by Vambah Sillah as a
