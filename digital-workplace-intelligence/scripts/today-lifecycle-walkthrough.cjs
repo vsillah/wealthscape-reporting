@@ -31,8 +31,14 @@ async function run() {
   const checkToday = async (page, tag) => {
     await page.getByRole('heading', { name: /Conveners: today/ }).waitFor();
     const flow = page.getByRole('region', { name: 'Project Meridian workflow' });
-    assert.equal(await flow.locator('.today-lifecycle-panel').count(), 3, `${tag}: three visual panels`);
-    await page.waitForFunction(() => [...document.querySelectorAll('.today-lifecycle-panel img')].length === 3 && [...document.querySelectorAll('.today-lifecycle-panel img')].every((image) => image.complete && image.naturalWidth > 0));
+    assert.equal(await flow.locator('.today-lifecycle-panel').count(), 4, `${tag}: four visual panels`);
+    await page.waitForFunction(() => [...document.querySelectorAll('.today-lifecycle-panel img')].length === 4 && [...document.querySelectorAll('.today-lifecycle-panel img')].every((image) => image.complete && image.naturalWidth > 0));
+    assert.deepEqual(await flow.locator('.today-lifecycle-panel img').evaluateAll((images) => images.map((image) => new URL(image.currentSrc).pathname)), ['/assets/kickoff/room-readiness.webp', '/assets/kickoff/video-option.webp', '/assets/kickoff/notes-invite-brief.webp', '/assets/kickoff/attendee-invite.webp'], `${tag}: four distinct approved fixture images`);
+    assert.deepEqual(await flow.locator('.today-lifecycle-panel > span').allTextContents(), STAGES.map(([label]) => label), `${tag}: each image maps to one lifecycle view`);
+    assert.equal(await flow.locator('.today-lifecycle-visual').evaluate((node) => getComputedStyle(node, '::after').content), 'none', `${tag}: no line overlays the images`);
+    assert.ok(await flow.locator('.today-lifecycle-panel.is-meet').evaluate((node) => getComputedStyle(node, '::before').content !== 'none'), `${tag}: first intentional panel separator`);
+    assert.ok(await flow.locator('.today-lifecycle-panel.is-report').evaluate((node) => getComputedStyle(node, '::before').content !== 'none'), `${tag}: second intentional panel separator`);
+    assert.ok(await flow.locator('.today-lifecycle-panel.is-next').evaluate((node) => getComputedStyle(node, '::before').content !== 'none'), `${tag}: third intentional panel separator`);
     assert.deepEqual(await flow.locator('.today-lifecycle-label').evaluateAll((nodes) => nodes.map((node) => node.firstChild.textContent)), STAGES.map(([label]) => label));
     for (const [label, , detail] of STAGES) assert.match(await flow.getByRole('button', { name: new RegExp(`Open ${label}:`) }).textContent(), new RegExp(detail));
     assert.equal(await flow.locator('button:visible').count(), 4, `${tag}: all four case views are visible together`);
@@ -48,7 +54,7 @@ async function run() {
     assert.ok(geometry.views.every((view) => view.left >= 0 && view.right <= page.viewportSize().width), `${tag}: all views fit the viewport`);
     assert.ok(geometry.views.every((view, index) => index === 0 || view.top >= geometry.views[index - 1].bottom || view.left >= geometry.views[index - 1].right), `${tag}: view controls do not overlap`);
     assert.ok(geometry.panels.every((panel) => panel.left >= geometry.visual.left - 1 && panel.right <= geometry.visual.right + 1 && panel.top >= geometry.visual.top - 1 && panel.bottom <= geometry.visual.bottom + 1), `${tag}: image panels fit composition`);
-    assert.ok(geometry.panels[0].right > geometry.panels[1].left && geometry.panels[1].right > geometry.panels[2].left, `${tag}: panels share an overlapping edge rhythm`);
+    assert.ok(geometry.panels.every((panel, index) => index === 0 || (geometry.panels[index - 1].right > panel.left && geometry.panels[index - 1].bottom > panel.top)), `${tag}: successive panels overlap the previous image`);
     return flow;
   };
 
@@ -80,7 +86,7 @@ async function run() {
   watch(reducedPage);
   await reducedPage.goto(`${BASE}#today`);
   await checkToday(reducedPage, 'reduced motion');
-  assert.equal(await reducedPage.locator('.today-lifecycle-visual').evaluate((node) => getComputedStyle(node, '::after').animationName), 'none', 'reduced motion uses a static path');
+  assert.equal(await reducedPage.locator('.today-lifecycle-panel').first().evaluate((node) => getComputedStyle(node, '::after').animationName), 'none', 'reduced motion uses a static image overlay');
   await reducedPage.locator('.today-lifecycle').scrollIntoViewIfNeeded();
   await reducedPage.screenshot({ path: path.join(OUT, '390-reduced-motion.png') });
   await reduced.close();
@@ -91,9 +97,9 @@ async function run() {
   watch(hiddenPage);
   await hiddenPage.goto(`${BASE}#today`);
   await hiddenPage.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
-  assert.equal(await hiddenPage.locator('.today-lifecycle').evaluate((node) => getComputedStyle(node.querySelector('.today-lifecycle-visual'), '::after').animationPlayState), 'paused', 'signal pauses when tab is hidden');
+  assert.equal(await hiddenPage.locator('.today-lifecycle').evaluate((node) => getComputedStyle(node.querySelector('.today-lifecycle-panel'), '::after').animationPlayState), 'paused', 'image overlay pauses when tab is hidden');
   await hiddenPage.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
-  assert.equal(await hiddenPage.locator('.today-lifecycle').evaluate((node) => getComputedStyle(node.querySelector('.today-lifecycle-visual'), '::after').animationPlayState), 'running', 'signal resumes when tab is visible');
+  assert.equal(await hiddenPage.locator('.today-lifecycle').evaluate((node) => getComputedStyle(node.querySelector('.today-lifecycle-panel'), '::after').animationPlayState), 'running', 'image overlay resumes when tab is visible');
   await hidden.close();
 
   const videoContext = await browser.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: { dir: OUT, size: { width: 1280, height: 720 } } });

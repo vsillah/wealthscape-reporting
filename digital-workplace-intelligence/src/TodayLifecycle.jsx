@@ -23,8 +23,9 @@ export default function TodayLifecycle({ go }) {
     <div className="today-lifecycle-heading"><span className="cap-l">Project Meridian · connected workday</span><span className="muted">One case thread, four views</span></div>
     <div className="today-lifecycle-visual" aria-hidden="true">
       <div className="today-lifecycle-panel is-prepare"><img src="/assets/kickoff/room-readiness.webp" alt="" /><span>Prepare</span></div>
-      <div className="today-lifecycle-panel is-meet"><img src="/assets/meeting/project-meridian-in-room.webp" alt="" /><span>Meet</span></div>
-      <div className="today-lifecycle-panel is-carry"><img src="/assets/kickoff/notes-invite-brief.webp" alt="" /><span>Carry forward<small>Report · Next</small></span></div>
+      <div className="today-lifecycle-panel is-meet"><img src="/assets/kickoff/video-option.webp" alt="" /><span>Meet</span></div>
+      <div className="today-lifecycle-panel is-report"><img src="/assets/kickoff/notes-invite-brief.webp" alt="" /><span>Report</span></div>
+      <div className="today-lifecycle-panel is-next"><img src="/assets/kickoff/attendee-invite.webp" alt="" /><span>Next</span></div>
     </div>
     <nav className="today-lifecycle-views" aria-label="Open a connected workday view">
       {STAGES.map((stage) => <button key={stage.label} type="button" onClick={() => go(stage.view, { back: "today" })} aria-label={`Open ${stage.label}: ${stage.destination}`}>
