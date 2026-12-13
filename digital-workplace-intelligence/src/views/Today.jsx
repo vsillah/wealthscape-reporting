@@ -3,6 +3,7 @@ import { RELATIONSHIP_CONTEXT, TEAM_LEAD_CASE_PLAN } from "../data.js";
 import { VIEW_LABEL } from "../evidence.js";
 import { WHEN_TEXT } from "../journey.js";
 import { todayWorkspaceState } from "../todayWorkspaceModel.js";
+import TodayLifecycle from "../TodayLifecycle.jsx";
 import { WsHead, Status, Label, Arrow, Icon, Info, PersonPortrait, CalendarDate } from "../ui.jsx";
 
 const STATE = { done: "Done", next: "Next", open: "Upcoming", off: "Available", waiting: "Waiting" };
@@ -51,6 +52,8 @@ export default function Today({ ctx }) {
         <div className="ck"><span className="cap-l"><Icon k="track" size={13} />Day progress</span><p className="ck-big num">{day.doneCount}/{day.pathCount}</p><p>{open.length ? `${open.length} step${open.length === 1 ? "" : "s"} left before close-out` : closed ? "Ready for the next meeting" : "Ready to close out"}</p></div>
         <div className="ck"><span className="cap-l"><Icon k="handoff" size={13} />Ready to hand off</span><p className={"ck-big num" + (handoffs.length ? " good" : "")}>{handoffs.length}</p>{handoffs.length ? <ul className="plain tight">{handoffs.slice(-2).map((r) => <li key={r.id}>{r.text}</li>)}</ul> : <p>Results will appear as work is completed.</p>}<button className="link" onClick={toCloseout}>View handoffs <Arrow /></button></div>
       </section>
+
+      <TodayLifecycle go={go} />
 
       {ctx.group === "teamleads" && <TeamCheckIn go={go} />}
 

@@ -410,6 +410,55 @@ svg.matrix { width: 100%; height: auto; display: block; }
 .ck .ck-lead { font-size: 15.5px; } .ck-next .ck-lead { font-size: 17px; }
 .ck .ck-big { font-size: 26px; }
 .ck-out { margin-top: 2px; }
+.today-lifecycle { margin: 12px 0 18px; padding: 13px 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.today-lifecycle-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; }
+.today-lifecycle-heading .cap-l { font-weight: 700; color: var(--ink); }
+.today-lifecycle-visual { position: relative; isolation: isolate; height: clamp(170px, 17vw, 215px); margin: 12px -16px 0; overflow: hidden; background: var(--sunken); }
+.today-lifecycle-panel { position: absolute; top: 0; height: 100%; overflow: hidden; }
+.today-lifecycle-panel img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(.52) brightness(.7) contrast(.88); }
+.today-lifecycle-panel::after { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(180deg, rgba(8, 26, 19, .2) 0%, rgba(8, 26, 19, .32) 45%, rgba(8, 26, 19, .76) 100%); animation: today-image-breathe 5s ease-in-out infinite alternate; }
+.today-lifecycle-panel > span { position: absolute; z-index: 3; left: 18%; bottom: 12px; color: #fff; font-size: 16px; font-weight: 750; line-height: 1.2; text-shadow: 0 1px 6px rgba(0, 0, 0, .45); }
+.today-lifecycle-panel > span small { display: block; margin-top: 3px; color: #ecf3ec; font-size: 11px; font-weight: 600; }
+.today-lifecycle-panel.is-prepare { z-index: 1; left: 0; width: 34%; clip-path: polygon(0 0, 100% 0, 86% 100%, 0 100%); }
+.today-lifecycle-panel.is-prepare > span { left: 16px; }
+.today-lifecycle-panel.is-meet { z-index: 2; left: 23%; width: 33%; clip-path: polygon(15% 0, 100% 0, 85% 100%, 0 100%); }
+.today-lifecycle-panel.is-meet img { object-position: 54% 55%; }
+.today-lifecycle-panel.is-report { z-index: 3; left: 47%; width: 32%; clip-path: polygon(15% 0, 100% 0, 85% 100%, 0 100%); }
+.today-lifecycle-panel.is-next { z-index: 4; left: 71%; width: 29%; clip-path: polygon(15% 0, 100% 0, 100% 100%, 0 100%); }
+.today-lifecycle-panel.is-meet::after, .today-lifecycle-panel.is-report::after, .today-lifecycle-panel.is-next::after { background: linear-gradient(90deg, rgba(5, 20, 14, .58), transparent 25%), linear-gradient(180deg, rgba(8, 26, 19, .2) 0%, rgba(8, 26, 19, .32) 45%, rgba(8, 26, 19, .76) 100%); }
+.today-lifecycle-panel.is-meet::before, .today-lifecycle-panel.is-report::before, .today-lifecycle-panel.is-next::before { content: ""; position: absolute; z-index: 2; inset: 0; background: rgba(249, 252, 249, .9); clip-path: polygon(15% 0, calc(15% + 3px) 0, 3px 100%, 0 100%); pointer-events: none; }
+.today-lifecycle-views { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 0 10px; }
+.today-lifecycle-views button { width: 100%; display: grid; grid-template-columns: 30px minmax(0, 1fr); align-content: center; align-items: center; gap: 2px 8px; min-width: 0; min-height: 68px; padding: 5px 10px 5px 0; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.today-lifecycle-views button + button { border-left: 1px solid var(--line); padding-left: 10px; }
+.today-lifecycle-icon { grid-row: 1 / span 2; display: inline-grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 7px; background: var(--accent-soft); color: var(--accent); }
+.today-lifecycle-label { display: grid; gap: 0; min-width: 0; font-size: 12px; font-weight: 700; line-height: 1.25; }
+.today-lifecycle-destination { color: var(--ink-3); font-size: 11px; font-weight: 500; }
+.today-lifecycle button:hover .today-lifecycle-icon { border-color: var(--accent); }
+.today-lifecycle button:hover .today-lifecycle-label { color: var(--accent); }
+.today-lifecycle-views button > small { grid-column: 2; min-width: 0; color: var(--ink-2); font-size: 11px; line-height: 1.3; }
+.today-lifecycle.is-paused .today-lifecycle-panel::after { animation-play-state: paused; }
+@keyframes today-image-breathe { from { opacity: .82; } to { opacity: 1; } }
+@media (max-width: 640px) {
+  .today-lifecycle { padding: 12px 14px 0; }
+  .today-lifecycle-heading .muted { display: none; }
+  .today-lifecycle-visual { height: 330px; margin: 10px -14px 0; }
+  .today-lifecycle-panel { left: 0 !important; width: 100% !important; }
+  .today-lifecycle-panel.is-prepare { top: 0; height: 33%; clip-path: polygon(0 0, 100% 0, 100% 78%, 0 100%); }
+  .today-lifecycle-panel.is-meet { top: 22%; height: 33%; clip-path: polygon(0 22%, 100% 0, 100% 78%, 0 100%); }
+  .today-lifecycle-panel.is-report { top: 44%; height: 33%; clip-path: polygon(0 22%, 100% 0, 100% 78%, 0 100%); }
+  .today-lifecycle-panel.is-next { top: 66%; height: 34%; clip-path: polygon(0 22%, 100% 0, 100% 100%, 0 100%); }
+  .today-lifecycle-panel > span { left: 14px !important; bottom: 22px; font-size: 14px; }
+  .today-lifecycle-panel.is-next > span { bottom: 12px; }
+  .today-lifecycle-panel.is-meet::after, .today-lifecycle-panel.is-report::after, .today-lifecycle-panel.is-next::after { background: linear-gradient(180deg, rgba(5, 20, 14, .58), transparent 35%), linear-gradient(180deg, rgba(8, 26, 19, .2) 0%, rgba(8, 26, 19, .32) 45%, rgba(8, 26, 19, .76) 100%); }
+  .today-lifecycle-panel.is-meet::before, .today-lifecycle-panel.is-report::before, .today-lifecycle-panel.is-next::before { clip-path: polygon(0 22%, 100% 0, 100% 3px, 0 calc(22% + 3px)); }
+  .today-lifecycle-views { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .today-lifecycle-views button { grid-template-columns: 25px minmax(0, 1fr); gap: 2px 6px; min-height: 72px; padding: 6px 6px 6px 0; }
+  .today-lifecycle-icon { width: 25px; height: 25px; }
+  .today-lifecycle-icon .ico { width: 16px; height: 16px; }
+  .today-lifecycle-views button:nth-child(3) { border-left: 0; padding-left: 0; }
+  .today-lifecycle-views button:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
+@media (prefers-reduced-motion: reduce) { .today-lifecycle-panel::after { animation: none; opacity: 1; } }
 .today-case .sec-head h2 { display: flex; align-items: center; gap: 7px; }
 .today-case .sec-head h2 .ico { color: var(--accent); }
 .today-case-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: center; gap: 10px 16px; }
