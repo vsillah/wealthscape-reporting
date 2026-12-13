@@ -30,3 +30,5 @@ The default is deterministic fixture mode. Unknown fixture cases return `not_fou
 ## Pilot gate
 
 Before any live adapter is implemented, approve a separate pilot design covering customer consent, provider permissions, tenant isolation, data scope, retention, webhook verification, retries, audit events, human review, rollback, and the first measurable workflow outcome. The production Joonta route remains fixture-backed until that gate is separately approved.
+
+See the [bounded pilot validation plan](joonta-pilot-validation-plan.md) for the proposal-only decision sequence and provider scorecard.
