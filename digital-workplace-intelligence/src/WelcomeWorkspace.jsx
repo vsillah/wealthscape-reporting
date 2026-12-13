@@ -44,8 +44,8 @@ export default function WelcomeWorkspace({ group, setGroup, onEnter, onSkip, onN
       <section className="welcome-intro" aria-labelledby="welcome-title">
         <div>
           <p className="crumb">Your connected workday</p>
-          <h1 id="welcome-title" ref={headingRef} tabIndex={-1}>Keep the work around a meeting together.</h1>
-          <p>Joonta carries one case thread from preparation and room readiness through the meeting, transcript, decisions, report, follow-up, and the next conversation.</p>
+          <h1 id="welcome-title" ref={headingRef} tabIndex={-1}>Carry every meeting decision forward.</h1>
+          <p>Joonta is a meeting-to-report workspace that keeps preparation, room readiness, the conversation, decisions, reporting, and follow-through in one case thread.</p>
           <div className="welcome-actions">
             <button className="btn primary" onClick={onEnter}>Start with a sample day <Arrow /></button>
             <button className="btn" onClick={onDemo}>Take a guided demo <Arrow /></button>
