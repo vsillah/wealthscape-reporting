@@ -1,0 +1,128 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const { chromium } = require('playwright');
+
+const BASE = process.env.JOONTA_TODAY_URL || 'http://127.0.0.1:4175/';
+const OUT = process.env.JOONTA_TODAY_QA_OUT || '/tmp/joonta-today-lifecycle-qa';
+const STAGES = [
+  ['Prepare', 'rooms', 'Room check pending'],
+  ['Meet', 'handoff', 'Transcript available'],
+  ['Report', 'brief', '2 decisions captured'],
+  ['Next', 'caseplan', 'Thursday · 13:00'],
+];
+fs.mkdirSync(OUT, { recursive: true });
+
+async function run() {
+  const browser = await chromium.launch({ headless: true });
+  const errors = [];
+  const writes = [];
+  const watch = (page) => {
+    page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('request', (request) => { if (request.method() !== 'GET') writes.push(`${request.method()} ${request.url()}`); });
+  };
+  const init = (theme) => `
+    localStorage.setItem('meethub:first-load-intro:v1', 'seen');
+    localStorage.setItem('joonta:welcome:v1', 'done');
+    localStorage.setItem('atv-theme', ${JSON.stringify(theme)});
+  `;
+  const checkToday = async (page, tag) => {
+    await page.getByRole('heading', { name: /Conveners: today/ }).waitFor();
+    const flow = page.getByRole('region', { name: 'Project Meridian workflow' });
+    assert.equal(await flow.locator('.today-lifecycle-panel').count(), 3, `${tag}: three visual panels`);
+    await page.waitForFunction(() => [...document.querySelectorAll('.today-lifecycle-panel img')].length === 3 && [...document.querySelectorAll('.today-lifecycle-panel img')].every((image) => image.complete && image.naturalWidth > 0));
+    assert.deepEqual(await flow.locator('.today-lifecycle-label').evaluateAll((nodes) => nodes.map((node) => node.firstChild.textContent)), STAGES.map(([label]) => label));
+    for (const [label, , detail] of STAGES) assert.match(await flow.getByRole('button', { name: new RegExp(`Open ${label}:`) }).textContent(), new RegExp(detail));
+    assert.equal(await flow.locator('button:visible').count(), 4, `${tag}: all four case views are visible together`);
+    const geometry = await page.evaluate(() => {
+      const box = (selector) => { const { top, bottom } = document.querySelector(selector).getBoundingClientRect(); return { top, bottom }; };
+      const views = [...document.querySelectorAll('.today-lifecycle-views button')].map((node) => { const { left, right, top, bottom } = node.getBoundingClientRect(); return { left, right, top, bottom }; });
+      const panels = [...document.querySelectorAll('.today-lifecycle-panel')].map((node) => { const { left, right, top, bottom } = node.getBoundingClientRect(); return { left, right, top, bottom }; });
+      const visual = document.querySelector('.today-lifecycle-visual').getBoundingClientRect();
+      return { cockpit: box('.cockpit'), flow: box('.today-lifecycle'), spine: box('[aria-label="Day spine"]'), views, panels, visual: { left: visual.left, right: visual.right, top: visual.top, bottom: visual.bottom }, overflow: document.documentElement.scrollWidth - innerWidth };
+    });
+    assert.ok(geometry.flow.top >= geometry.cockpit.bottom && geometry.spine.top >= geometry.flow.bottom, `${tag}: workflow stays after operational summary and before day spine`);
+    assert.ok(geometry.overflow <= 1, `${tag}: no horizontal overflow`);
+    assert.ok(geometry.views.every((view) => view.left >= 0 && view.right <= page.viewportSize().width), `${tag}: all views fit the viewport`);
+    assert.ok(geometry.views.every((view, index) => index === 0 || view.top >= geometry.views[index - 1].bottom || view.left >= geometry.views[index - 1].right), `${tag}: view controls do not overlap`);
+    assert.ok(geometry.panels.every((panel) => panel.left >= geometry.visual.left - 1 && panel.right <= geometry.visual.right + 1 && panel.top >= geometry.visual.top - 1 && panel.bottom <= geometry.visual.bottom + 1), `${tag}: image panels fit composition`);
+    assert.ok(geometry.panels[0].right > geometry.panels[1].left && geometry.panels[1].right > geometry.panels[2].left, `${tag}: panels share an overlapping edge rhythm`);
+    return flow;
+  };
+
+  for (const [width, height, theme] of [[1280, 800, 'light'], [768, 900, 'light'], [390, 844, 'light'], [1280, 800, 'dark'], [768, 900, 'dark'], [390, 844, 'dark']]) {
+    const tag = `${width}-${theme}`;
+    const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme });
+    await context.addInitScript(init(theme));
+    const page = await context.newPage();
+    watch(page);
+    await page.goto(`${BASE}#today`);
+    const flow = await checkToday(page, tag);
+    await flow.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(OUT, `${tag}-today.png`) });
+    for (const [label, route] of STAGES) {
+      await flow.getByRole('button', { name: new RegExp(`Open ${label}:`) }).click();
+      assert.equal(new URL(page.url()).hash, `#${route}`, `${tag}: ${label} destination`);
+      await page.locator('.daybar').getByRole('button', { name: 'Today' }).click();
+      await checkToday(page, `${tag} after ${label}`);
+    }
+    await page.locator('.today-lifecycle button').first().focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement?.closest('.today-lifecycle') !== null && document.activeElement.matches(':focus-visible') && getComputedStyle(document.activeElement).outlineStyle !== 'none'), true, `${tag}: visible keyboard focus after Tab`);
+    await context.close();
+  }
+
+  const reduced = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  await reduced.addInitScript(init('light'));
+  const reducedPage = await reduced.newPage();
+  watch(reducedPage);
+  await reducedPage.goto(`${BASE}#today`);
+  await checkToday(reducedPage, 'reduced motion');
+  assert.equal(await reducedPage.locator('.today-lifecycle-visual').evaluate((node) => getComputedStyle(node, '::after').animationName), 'none', 'reduced motion uses a static path');
+  await reducedPage.locator('.today-lifecycle').scrollIntoViewIfNeeded();
+  await reducedPage.screenshot({ path: path.join(OUT, '390-reduced-motion.png') });
+  await reduced.close();
+
+  const hidden = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await hidden.addInitScript(init('light'));
+  const hiddenPage = await hidden.newPage();
+  watch(hiddenPage);
+  await hiddenPage.goto(`${BASE}#today`);
+  await hiddenPage.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
+  assert.equal(await hiddenPage.locator('.today-lifecycle').evaluate((node) => getComputedStyle(node.querySelector('.today-lifecycle-visual'), '::after').animationPlayState), 'paused', 'signal pauses when tab is hidden');
+  await hiddenPage.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
+  assert.equal(await hiddenPage.locator('.today-lifecycle').evaluate((node) => getComputedStyle(node.querySelector('.today-lifecycle-visual'), '::after').animationPlayState), 'running', 'signal resumes when tab is visible');
+  await hidden.close();
+
+  const videoContext = await browser.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: { dir: OUT, size: { width: 1280, height: 720 } } });
+  await videoContext.addInitScript(init('light'));
+  const videoPage = await videoContext.newPage();
+  watch(videoPage);
+  await videoPage.goto(`${BASE}#today`);
+  const flow = await checkToday(videoPage, 'video');
+  await flow.scrollIntoViewIfNeeded();
+  await videoPage.waitForTimeout(2300);
+  for (const [label, route] of STAGES) {
+    await flow.getByRole('button', { name: new RegExp(`Open ${label}:`) }).click();
+    assert.equal(new URL(videoPage.url()).hash, `#${route}`);
+    await videoPage.waitForTimeout(950);
+    await videoPage.locator('.daybar').getByRole('button', { name: 'Today' }).click();
+    await flow.scrollIntoViewIfNeeded();
+    await videoPage.waitForTimeout(500);
+  }
+  const recording = videoPage.video();
+  await videoContext.close();
+  const mp4 = path.join(OUT, 'joonta-today-lifecycle-review.mp4');
+  execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', await recording.path(), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4]);
+  const probe = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration:stream=codec_name,width,height', '-of', 'json', mp4], { encoding: 'utf8' }));
+  assert.equal(probe.streams[0].codec_name, 'h264');
+  assert.ok(Number(probe.format.duration) > 8);
+  assert.deepEqual(errors, [], `console errors: ${errors.join(' | ')}`);
+  assert.deepEqual(writes, [], `write requests: ${writes.join(' | ')}`);
+  await browser.close();
+  console.log(JSON.stringify({ screenshots: 7, video: mp4, duration: probe.format.duration, consoleErrors: errors.length, writeRequests: writes.length, overflow: false }));
+}
+
+run().catch((error) => { console.error(error); process.exitCode = 1; });
