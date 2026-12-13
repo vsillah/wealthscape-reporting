@@ -51,7 +51,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQ
       check(await page.locator('.side').getAttribute('aria-hidden') === 'true', `${width} ${theme} hidden drawer default`);
       const todayLabel = await page.evaluate(() => `Today, ${new Intl.DateTimeFormat(undefined, { dateStyle: 'full' }).format(new Date())}`);
       check(await page.locator('.hub .ws-head .calendar-date').isVisible() && await page.locator('.hub .ws-head .calendar-date').getAttribute('aria-label') === todayLabel && await page.locator('.calendar-date').count() === 1 && (await page.locator('.today-date-crumb').textContent()).includes('Today'), `${width} ${theme} single current date beside Today content`);
-      check((await page.locator('.foot').textContent()).includes('Portraits depict synthetic personas') && (await page.locator('.foot').textContent()).includes('not affiliated with or endorsed by BCG'), `${width} ${theme} footer provenance`);
+      check((await page.locator('.foot').textContent()).includes('Joonta is an AmaduTown product') && (await page.locator('.foot').textContent()).includes('no customer systems are connected'), `${width} ${theme} footer provenance`);
       check(await page.locator('.hub .ws-head .tip').count() > 0, `${width} ${theme} contextual tooltip remains`);
       const pattern = page.getByRole('combobox', { name: 'Work pattern' });
       await pattern.selectOption('caseteams');
