@@ -31,7 +31,7 @@ async function run() {
     assert.match(await page.locator('.cockpit').textContent(), /Today’s focus.*Next action.*Day progress.*Ready to hand off/s);
     assert.equal(await page.locator('.hub .fseq, .hub .wavebox, .hub .integrations, .hub .feeds').count(), 0);
     assert.doesNotMatch(await page.locator('.hub').textContent(), /Active friction|Wave implication|Data and evidence health|Needs met|sample minutes returned|Outcome scores|Load-balancing opportunities/i);
-    assert.match(await page.locator('footer').textContent(), /public sources and clearly marked estimates and sample data, with no access to BCG internal data/i);
+    assert.match(await page.locator('footer').textContent(), /Joonta is an AmaduTown product.*synthetic portraits/i);
   };
 
   for (const [width, height, theme] of [[1280, 800, 'light'], [768, 900, 'light'], [390, 844, 'light'], [390, 844, 'dark']]) {
@@ -43,6 +43,9 @@ async function run() {
     await page.goto(`${BASE}#today`);
     await today(page);
     await noOverflow(page, `${tag} initial Today`);
+    await page.getByRole('button', { name: 'Open Report: Sample report handoff' }).click();
+    assert.equal(new URL(page.url()).hash, '#today');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'report-handoff');
     await page.screenshot({ path: path.join(OUT, `${tag}-today.png`), fullPage: true });
 
     await page.locator('.ck-next .btn').click();
@@ -58,9 +61,9 @@ async function run() {
     await page.getByRole('button', { name: 'Check readiness' }).click();
     assert.equal(new URL(page.url()).hash, '#rooms');
     await page.locator('.daybar').getByRole('button', { name: 'Today' }).click();
-    await page.getByRole('button', { name: 'Open decision brief' }).click();
-    assert.equal(new URL(page.url()).hash, '#brief');
-    await page.locator('.daybar').getByRole('button', { name: 'Today' }).click();
+    await page.getByRole('button', { name: 'Review report handoff' }).click();
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'report-handoff');
+    assert.match(await page.locator('#report-handoff').textContent(), /No report was generated, approved, or sent/);
     await page.getByRole('button', { name: 'Open transcript' }).click();
     assert.equal(new URL(page.url()).hash, '#handoff');
     await page.locator('.daybar').getByRole('button', { name: 'Today' }).click();

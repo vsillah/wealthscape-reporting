@@ -36,7 +36,7 @@ export default function WelcomeWorkspace({ group, setGroup, onEnter, onSkip, onN
 
   return <div className="ws welcome-workspace">
     <header className="welcome-head">
-      <div className="welcome-identity"><div className="welcome-brand-lockup"><JoontaBrand treatment="lockup" /><span className="welcome-brand-subtitle">{JOONTA_TAGLINE}</span></div><span>Workspace introduction</span></div>
+      <div className="welcome-identity"><div className="welcome-brand-lockup"><JoontaBrand treatment="lockup" /><span className="welcome-brand-subtitle">{JOONTA_TAGLINE}</span></div><span>An AmaduTown product</span></div>
       <button className="btn small" onClick={onSkip}>Skip welcome</button>
     </header>
 
@@ -44,8 +44,8 @@ export default function WelcomeWorkspace({ group, setGroup, onEnter, onSkip, onN
       <section className="welcome-intro" aria-labelledby="welcome-title">
         <div>
           <p className="crumb">Your connected workday</p>
-          <h1 id="welcome-title" ref={headingRef} tabIndex={-1}>Carry every meeting decision forward.</h1>
-          <p>Joonta is a meeting-to-report workspace that keeps preparation, room readiness, the conversation, decisions, reporting, and follow-through in one case thread.</p>
+          <h1 id="welcome-title" ref={headingRef} tabIndex={-1}>Keep the work around a meeting together.</h1>
+          <p>Start with your case. Prepare for the meeting, review what was decided, carry the approved points into a report, and see who owns the next action. Joonta keeps that thread in view.</p>
           <div className="welcome-actions">
             <button className="btn primary" onClick={onEnter}>Start with a sample day <Arrow /></button>
             <button className="btn" onClick={onDemo}>Take a guided demo <Arrow /></button>
@@ -55,7 +55,7 @@ export default function WelcomeWorkspace({ group, setGroup, onEnter, onSkip, onN
         <div className="welcome-current" aria-label="Sample day preview">
           <div className="welcome-current-top"><CalendarDate /><span><b>Today</b><small>One thread, carried forward</small></span></div>
           <div className="welcome-current-track"><span>Prepare</span><span>Meet</span><span>Report</span><span>Next</span></div>
-          <p>See what is ready, what needs attention, and what the next person needs from this meeting.</p>
+          <p>See what is ready, what needs attention, and what belongs in the next report. This sample day uses invented work.</p>
         </div>
       </section>
 

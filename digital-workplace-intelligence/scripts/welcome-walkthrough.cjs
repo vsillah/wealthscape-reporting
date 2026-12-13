@@ -46,7 +46,7 @@ async function run() {
   assert.deepEqual(await page.locator('.welcome-step-n').allTextContents(), ['01', '02', '03']);
   assert.equal(await page.locator('.welcome-step-icon svg[aria-hidden="true"]').count(), 3, 'decorative step icons');
   assert.equal(await page.getByText('This is a synthetic workspace. No organization data is connected.').count(), 0, 'inline hero note removed');
-  assert.match(await page.locator('footer').textContent(), /public sources and clearly marked estimates and sample data, with no access to BCG internal data/);
+  assert.match(await page.locator('footer').textContent(), /Joonta is an AmaduTown product.*synthetic portraits/);
   await page.waitForTimeout(1200);
   await noOverflow();
   await shot('desktop-welcome.png');

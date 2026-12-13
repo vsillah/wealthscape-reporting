@@ -33,11 +33,15 @@ export default function Today({ ctx }) {
     const el = document.getElementById("closeout");
     if (el) { el.scrollIntoView({ block: "start" }); el.focus({ preventScroll: true }); }
   };
+  const toReport = () => {
+    const el = document.getElementById("report-handoff");
+    if (el) { el.scrollIntoView({ block: "start" }); el.focus({ preventScroll: true }); }
+  };
   const act = (s) => s.view === "today" ? toCloseout() : openStep(s);
 
   return (
     <div className="ws hub">
-      <WsHead crumb={<span className="today-date-crumb"><CalendarDate /><span>Today</span></span>} title={<>{day.group.name}: today <Info label={day.group.name}>{day.group.who}</Info></>}>
+      <WsHead crumb={<span className="today-date-crumb"><CalendarDate /><span>Today</span></span>} title={<>{day.group.name}: today <Info label={day.group.name}>{day.group.who}</Info></>} desc="Your workday. Connected. Follow the sample case from the next meeting through decisions, a report handoff, and the next action.">
         <Label>Sample day</Label>
         <button className="btn small" disabled={!day.started && !closed} onClick={resetDay}>Reset day</button>
       </WsHead>
@@ -53,7 +57,14 @@ export default function Today({ ctx }) {
         <div className="ck"><span className="cap-l"><Icon k="handoff" size={13} />Ready to hand off</span><p className={"ck-big num" + (handoffs.length ? " good" : "")}>{handoffs.length}</p>{handoffs.length ? <ul className="plain tight">{handoffs.slice(-2).map((r) => <li key={r.id}>{r.text}</li>)}</ul> : <p>Results will appear as work is completed.</p>}<button className="link" onClick={toCloseout}>View handoffs <Arrow /></button></div>
       </section>
 
-      <TodayLifecycle go={go} />
+      <TodayLifecycle go={go} onReport={toReport} />
+
+      <section className="card" id="report-handoff" tabIndex={-1} aria-label="Sample report handoff">
+        <div className="sec-head"><h2>Report handoff</h2><Status sem="sample">Sample preview</Status></div>
+        <p>The Project Meridian meeting record has {RELATIONSHIP_CONTEXT.meeting.decisions.toLowerCase()}. Review the source and owners before using those points in the Friday client update.</p>
+        <div className="row pad"><button className="btn small" onClick={() => go(RELATIONSHIP_CONTEXT.lastContact.view, { back: "today" })}>Review meeting source <Arrow /></button><button className="btn small" onClick={() => go("caseplan", { back: "today" })}>See the next action <Arrow /></button></div>
+        <small className="muted">Illustrative handoff only. No report was generated, approved, or sent.</small>
+      </section>
 
       {ctx.group === "teamleads" && <TeamCheckIn go={go} />}
 
@@ -112,8 +123,8 @@ export default function Today({ ctx }) {
             <div className="relationship-row handoff-chain-wrap">
               <span className="cap-l"><Icon k="next" size={12} />Report handoff</span>
               <div className="handoff-chain" aria-label="Meeting to report handoff"><b>Meeting</b><Arrow /><b>Decisions</b><Arrow /><b>Follow-up</b><Arrow /><b>Client report</b></div>
-              <small>{RELATIONSHIP_CONTEXT.handoff.detail} · {RELATIONSHIP_CONTEXT.handoff.report}</small>
-              <button className="link" onClick={() => go(RELATIONSHIP_CONTEXT.handoff.view, { back: "today" })}>Open decision brief <Arrow /></button>
+              <small>{RELATIONSHIP_CONTEXT.handoff.detail} · Sample report handoff</small>
+              <button className="link" onClick={toReport}>Review report handoff <Arrow /></button>
             </div>
           </div>
         </div>
@@ -128,7 +139,7 @@ export default function Today({ ctx }) {
             <div className="meeting-facts">
               <div><span className="cap-l"><Icon k="date" size={12} />Recorded</span><b>{RELATIONSHIP_CONTEXT.meeting.date}</b></div>
               <div><span className="cap-l"><Icon k="handoff" size={12} />Captured</span><b>{RELATIONSHIP_CONTEXT.meeting.decisions}</b></div>
-              <div><span className="cap-l"><Icon k="do" size={12} />Next use</span><b>Decision brief and Thursday follow-up</b></div>
+              <div><span className="cap-l"><Icon k="do" size={12} />Next use</span><b>Client update and Thursday follow-up</b></div>
             </div>
           </div>
         </div>
