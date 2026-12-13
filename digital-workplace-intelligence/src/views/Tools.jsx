@@ -74,7 +74,7 @@ function Frame({ id, title, does, returns, moves, capId, outcome, ctx, tiles, ch
       <FeedRow f={feed} />
       <More summary="How this tool works">
         <dl className="strip">
-          <div><dt>The BCGer does</dt><dd>{does}</dd></div>
+          <div><dt>{id === "rooms" || id === "handoff" ? "You do" : "The BCGer does"}</dt><dd>{does}</dd></div>
           <div><dt>The system returns</dt><dd>{returns}</dd></div>
           <div><dt>The measure that moves</dt><dd>{moves}</dd></div>
         </dl>

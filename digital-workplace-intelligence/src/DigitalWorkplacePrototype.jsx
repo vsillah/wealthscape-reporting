@@ -24,12 +24,14 @@ import { DEMO_STAGES, demoRequested } from "./guidedDemo.js";
 // Workflow navigation. L1 items sit under a stage; an L1 can carry L2 items.
 const NAV = [
   { stage: "Today", items: [{ id: "today" }] },
-  { stage: "Decide", items: [{ id: "brief" }] },
-  { stage: "Understand", items: [{ id: "research" }, { id: "workday" }, { id: "outcomes" }] },
-  { stage: "Act", items: [{ id: "finder", l1: "Tools", children: ["finder", "rooms", "handoff", "support", "interop"] }] },
-  { stage: "Plan", items: [{ id: "caseplan" }, { id: "waves" }, { id: "scorecard" }] },
-  { stage: "Review", items: [{ id: "claims", l1: "Evidence", children: ["claims", "sources", "questions", "gates"] }] },
+  { stage: "Sample workflow", items: [{ id: "caseplan" }, { id: "rooms" }, { id: "handoff" }, { id: "interop" }] },
+  { stage: "BCG case study", items: [
+    { id: "brief" }, { id: "research" }, { id: "workday" }, { id: "outcomes" },
+    { id: "finder" }, { id: "support" }, { id: "waves" }, { id: "scorecard" },
+    { id: "claims", l1: "Evidence", children: ["claims", "sources", "questions", "gates"] },
+  ] },
 ];
+const CASE_STUDY_VIEWS = new Set(["brief", "research", "workday", "outcomes", "finder", "support", "waves", "scorecard", "claims", "sources", "questions", "gates"]);
 const parent = (v) => (["finder", "rooms", "handoff", "support", "interop"].includes(v) ? "Tools" : ["claims", "sources", "questions", "gates"].includes(v) ? "Evidence" : null);
 const currentRoute = () => ({ ...routeFromHash(typeof window !== "undefined" ? window.location.hash : ""), governanceOrigin: typeof window !== "undefined" ? window.history.state?.governanceOrigin : null });
 const THEMES = [["system", "System"], ["light", "Light"], ["dark", "Dark"]];
@@ -40,7 +42,7 @@ export default function DigitalWorkplacePrototype() {
   const [route, setRoute] = useState(currentRoute);
   const { view, section, governanceOrigin } = route;
   const [enabled, setEnabled] = useState(() => new Set()); // the plan: one shared set of investments
-  const [group, setGroup] = useState("conveners");         // the active context: one BCGer group
+  const [group, setGroup] = useState("conveners");         // the active sample work pattern
   const [focus, setFocus] = useState(11);                  // selected outcome
   const [claimFilter, setClaimFilter] = useState(null);    // claim ids to show in the ledger, set by "see evidence" links
   const [days, setDays] = useState({});                    // one day record per group: confirmed steps, tool state, closed
@@ -174,7 +176,7 @@ export default function DigitalWorkplacePrototype() {
           <div className="seg" role="group" aria-label="Theme">
             {THEMES.map(([v, t]) => <button key={v} aria-pressed={theme === v} onClick={() => setTheme(v)}>{t}</button>)}
           </div>
-          <p>Sample session. Not affiliated with or endorsed by BCG.</p>
+          <p>{CASE_STUDY_VIEWS.has(view) ? "BCG case study. Not affiliated with or endorsed by BCG." : "Joonta is an AmaduTown product. Sample session; no customer systems connected."}</p>
         </div>
       </aside>
       <button className="scrim" aria-label="Close navigation" tabIndex={-1} onClick={closeNav} />
@@ -242,7 +244,7 @@ export default function DigitalWorkplacePrototype() {
           {!welcomeOpen && demoMode !== "demo" && view === "caseplan" && <CasePlan ctx={ctx} />}
           {!welcomeOpen && demoMode !== "demo" && p === "Evidence" && <Evidence ctx={ctx} tab={view} />}
         </main>
-        <footer className="foot">{AUTHOR.disclaimer} Portraits depict synthetic personas. Prepared by {AUTHOR.name}, {AUTHOR.date}.</footer>
+        <footer className="foot">{CASE_STUDY_VIEWS.has(view) ? AUTHOR.disclaimer : "Joonta is an AmaduTown product. This sample uses invented case records and synthetic portraits; no customer systems are connected."} Prepared by {AUTHOR.name}, {AUTHOR.date}.</footer>
       </div>
     </div>
   );

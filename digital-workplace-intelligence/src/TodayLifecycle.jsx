@@ -2,15 +2,15 @@ import React, { useEffect, useState } from "react";
 import { RELATIONSHIP_CONTEXT } from "./data.js";
 import { Icon } from "./ui.jsx";
 
-const { meeting, nextMeeting, handoff, lastContact } = RELATIONSHIP_CONTEXT;
+const { meeting, nextMeeting, lastContact } = RELATIONSHIP_CONTEXT;
 const STAGES = [
   { label: "Prepare", icon: "setup", detail: nextMeeting.readiness, destination: "Room readiness", view: nextMeeting.view, image: "/assets/kickoff/room-readiness.webp" },
   { label: "Meet", icon: "transcript", detail: meeting.transcript, destination: "Meeting record", view: lastContact.view },
-  { label: "Report", icon: "handoff", detail: meeting.decisions, destination: handoff.report, view: handoff.view, image: "/assets/kickoff/notes-invite-brief.webp" },
+  { label: "Report", icon: "handoff", detail: meeting.decisions, destination: "Sample report handoff", view: "today", image: "/assets/kickoff/notes-invite-brief.webp" },
   { label: "Next", icon: "date", detail: `${nextMeeting.date} · ${nextMeeting.title}`, destination: "Case plan", view: "caseplan", image: "/assets/kickoff/attendee-invite.webp" },
 ];
 
-export default function TodayLifecycle({ go }) {
+export default function TodayLifecycle({ go, onReport }) {
   const [paused, setPaused] = useState(() => typeof document !== "undefined" && document.visibilityState === "hidden");
 
   useEffect(() => {
@@ -37,7 +37,7 @@ export default function TodayLifecycle({ go }) {
             <small>In person</small>
           </div>
         </div> : <img src={stage.image} alt="" aria-hidden="true" />}
-        <button className="today-lifecycle-link" type="button" onClick={() => go(stage.view, { back: "today" })} aria-label={`Open ${stage.label}: ${stage.destination}`}>
+        <button className="today-lifecycle-link" type="button" onClick={() => stage.label === "Report" ? onReport() : go(stage.view, { back: "today" })} aria-label={`Open ${stage.label}: ${stage.destination}`}>
           <span className="today-lifecycle-icon"><Icon k={stage.icon} size={18} /></span>
           <span className="today-lifecycle-label"><strong>{stage.label}</strong><small>{stage.detail}</small></span>
         </button>
