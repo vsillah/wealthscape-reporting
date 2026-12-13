@@ -32,19 +32,25 @@ async function run() {
     await page.getByRole('heading', { name: /Conveners: today/ }).waitFor();
     const flow = page.getByRole('region', { name: 'Project Meridian workflow' });
     assert.equal(await flow.locator('.today-lifecycle-panel').count(), 4, `${tag}: four visual panels`);
-    await page.waitForFunction(() => [...document.querySelectorAll('.today-lifecycle-panel img')].length === 4 && [...document.querySelectorAll('.today-lifecycle-panel img')].every((image) => image.complete && image.naturalWidth > 0));
-    assert.deepEqual(await flow.locator('.today-lifecycle-panel img').evaluateAll((images) => images.map((image) => new URL(image.currentSrc).pathname)), ['/assets/kickoff/room-readiness.webp', '/assets/kickoff/video-option.webp', '/assets/kickoff/notes-invite-brief.webp', '/assets/kickoff/attendee-invite.webp'], `${tag}: four distinct approved fixture images`);
-    assert.deepEqual(await flow.locator('.today-lifecycle-panel > span').allTextContents(), STAGES.map(([label]) => label), `${tag}: each image maps to one lifecycle view`);
+    await page.waitForFunction(() => [...document.querySelectorAll('.today-lifecycle-panel img')].length === 7 && [...document.querySelectorAll('.today-lifecycle-panel img')].every((image) => image.complete && image.naturalWidth > 0));
+    assert.deepEqual(await flow.locator('.today-lifecycle-panel > img').evaluateAll((images) => images.map((image) => new URL(image.currentSrc).pathname)), ['/assets/kickoff/room-readiness.webp', '/assets/kickoff/notes-invite-brief.webp', '/assets/kickoff/attendee-invite.webp'], `${tag}: other three panel assets stay unchanged`);
+    assert.deepEqual(await flow.locator('.today-meet-mode').allTextContents(), ['Virtual', 'In person'], `${tag}: distinct meeting modes are labeled`);
+    assert.deepEqual(await flow.locator('.today-meet-mode img').evaluateAll((images) => images.map((image) => new URL(image.currentSrc).pathname)), ['/assets/kickoff/video-option.webp', '/assets/personas/amara-nwosu.webp', '/assets/personas/jordan-lee.webp', '/assets/meeting/project-meridian-in-room.webp'], `${tag}: approved synthetic video, portrait, and room assets`);
+    assert.deepEqual(await flow.locator('.today-lifecycle-label strong').allTextContents(), STAGES.map(([label]) => label), `${tag}: each image maps to one lifecycle control`);
+    assert.equal(await flow.locator('.today-lifecycle-views').count(), 0, `${tag}: no duplicated controls below the images`);
+    assert.equal(await flow.locator('.today-lifecycle-visual button').count(), 4, `${tag}: all controls are on the images`);
+    assert.ok(await flow.locator('.today-meet-mode.is-in-person > img').evaluate((image) => getComputedStyle(image).objectFit === 'contain'), `${tag}: complete meeting-room image fits its view`);
+    assert.ok(await flow.locator('.today-meet-tiles img').evaluateAll((images) => images.every((image) => getComputedStyle(image).objectFit === 'contain')), `${tag}: video-call tiles are fully visible`);
     assert.equal(await flow.locator('.today-lifecycle-visual').evaluate((node) => getComputedStyle(node, '::after').content), 'none', `${tag}: no line overlays the images`);
     assert.ok(await flow.locator('.today-lifecycle-panel.is-meet').evaluate((node) => getComputedStyle(node, '::before').content !== 'none'), `${tag}: first intentional panel separator`);
     assert.ok(await flow.locator('.today-lifecycle-panel.is-report').evaluate((node) => getComputedStyle(node, '::before').content !== 'none'), `${tag}: second intentional panel separator`);
     assert.ok(await flow.locator('.today-lifecycle-panel.is-next').evaluate((node) => getComputedStyle(node, '::before').content !== 'none'), `${tag}: third intentional panel separator`);
-    assert.deepEqual(await flow.locator('.today-lifecycle-label').evaluateAll((nodes) => nodes.map((node) => node.firstChild.textContent)), STAGES.map(([label]) => label));
+    assert.deepEqual(await flow.locator('.today-lifecycle-label strong').allTextContents(), STAGES.map(([label]) => label));
     for (const [label, , detail] of STAGES) assert.match(await flow.getByRole('button', { name: new RegExp(`Open ${label}:`) }).textContent(), new RegExp(detail));
     assert.equal(await flow.locator('button:visible').count(), 4, `${tag}: all four case views are visible together`);
     const geometry = await page.evaluate(() => {
       const box = (selector) => { const { top, bottom } = document.querySelector(selector).getBoundingClientRect(); return { top, bottom }; };
-      const views = [...document.querySelectorAll('.today-lifecycle-views button')].map((node) => { const { left, right, top, bottom } = node.getBoundingClientRect(); return { left, right, top, bottom }; });
+      const views = [...document.querySelectorAll('.today-lifecycle-panel button')].map((node) => { const { left, right, top, bottom } = node.getBoundingClientRect(); return { left, right, top, bottom }; });
       const panels = [...document.querySelectorAll('.today-lifecycle-panel')].map((node) => { const { left, right, top, bottom } = node.getBoundingClientRect(); return { left, right, top, bottom }; });
       const visual = document.querySelector('.today-lifecycle-visual').getBoundingClientRect();
       return { cockpit: box('.cockpit'), flow: box('.today-lifecycle'), spine: box('[aria-label="Day spine"]'), views, panels, visual: { left: visual.left, right: visual.right, top: visual.top, bottom: visual.bottom }, overflow: document.documentElement.scrollWidth - innerWidth };
@@ -52,7 +58,7 @@ async function run() {
     assert.ok(geometry.flow.top >= geometry.cockpit.bottom && geometry.spine.top >= geometry.flow.bottom, `${tag}: workflow stays after operational summary and before day spine`);
     assert.ok(geometry.overflow <= 1, `${tag}: no horizontal overflow`);
     assert.ok(geometry.views.every((view) => view.left >= 0 && view.right <= page.viewportSize().width), `${tag}: all views fit the viewport`);
-    assert.ok(geometry.views.every((view, index) => index === 0 || view.top >= geometry.views[index - 1].bottom || view.left >= geometry.views[index - 1].right), `${tag}: view controls do not overlap`);
+    assert.ok(geometry.views.every((view, index) => Math.abs(view.left - geometry.panels[index].left) <= 1 && Math.abs(view.right - geometry.panels[index].right) <= 1), `${tag}: each image contains its matching control`);
     assert.ok(geometry.panels.every((panel) => panel.left >= geometry.visual.left - 1 && panel.right <= geometry.visual.right + 1 && panel.top >= geometry.visual.top - 1 && panel.bottom <= geometry.visual.bottom + 1), `${tag}: image panels fit composition`);
     assert.ok(geometry.panels.every((panel, index) => index === 0 || (geometry.panels[index - 1].right > panel.left && geometry.panels[index - 1].bottom > panel.top)), `${tag}: successive panels overlap the previous image`);
     return flow;
@@ -67,6 +73,13 @@ async function run() {
     await page.goto(`${BASE}#today`);
     const flow = await checkToday(page, tag);
     await flow.scrollIntoViewIfNeeded();
+    const visibleStatuses = await page.evaluate(() => [...document.querySelectorAll('.today-lifecycle-panel')].map((panel) => {
+      const status = panel.querySelector('.today-lifecycle-label small');
+      const range = document.createRange();
+      range.selectNodeContents(status);
+      return [...range.getClientRects()].every((rect) => [rect.left + 2, rect.right - 2].every((x) => document.elementFromPoint(x, rect.top + rect.height / 2)?.closest('.today-lifecycle-panel') === panel));
+    }));
+    assert.deepEqual(visibleStatuses, [true, true, true, true], `${tag}: image overlays do not cover stage status text`);
     await page.screenshot({ path: path.join(OUT, `${tag}-today.png`) });
     for (const [label, route] of STAGES) {
       await flow.getByRole('button', { name: new RegExp(`Open ${label}:`) }).click();
