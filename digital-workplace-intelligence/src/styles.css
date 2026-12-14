@@ -429,7 +429,7 @@ svg.matrix { width: 100%; height: auto; display: block; }
 .today-lifecycle-context { display: none; max-width: 34ch; margin-top: 5px; color: #f2f7f2; font-size: 12px; font-weight: 500; line-height: 1.35; }
 .today-lifecycle-panel.is-active .today-lifecycle-context { display: block; }
 .today-lifecycle-edge { display: none; position: absolute; z-index: 10; top: 0; left: calc(var(--panel-left) + var(--panel-width) - var(--panel-slant)); width: var(--panel-slant); height: 100%; background: rgba(249, 252, 249, .98); clip-path: polygon(100% 0, 100% 1px, 0 100%, 0 calc(100% - 1px)); pointer-events: none; }
-.today-lifecycle-edge-prepare { z-index: 11; background: #f9fcf9; clip-path: polygon(100% 0, 100% 3px, 0 100%, 0 calc(100% - 3px)); filter: drop-shadow(0 0 1px rgba(249, 252, 249, .98)); }
+.today-lifecycle-edge-prepare { z-index: 11; left: calc(var(--panel-left) + var(--panel-width) - 1px); width: 3px; background: #f9fcf9; clip-path: none; transform: skewX(-6deg); transform-origin: top center; filter: drop-shadow(0 0 1px rgba(249, 252, 249, .98)); }
 .today-lifecycle-edge.is-active { display: block; }
 .today-lifecycle-edge-next { left: calc(var(--panel-left) + var(--panel-width) - 2px); width: 2px; clip-path: none; }
 .today-lifecycle-panel.is-prepare { z-index: 1; clip-path: polygon(0 0, 100% 0, calc(100% - var(--panel-slant)) 100%, 0 100%); }
@@ -465,6 +465,7 @@ svg.matrix { width: 100%; height: auto; display: block; }
   .today-lifecycle-panel.is-report { top: auto; clip-path: polygon(0 var(--panel-slant), 100% 0, 100% calc(100% - var(--panel-slant)), 0 100%); }
   .today-lifecycle-panel.is-next { top: auto; clip-path: polygon(0 var(--panel-slant), 100% 0, 100% 100%, 0 100%); }
   .today-lifecycle-edge { top: 0; left: auto; right: 0; bottom: 0; width: 2px; clip-path: none; }
+  .today-lifecycle-edge-prepare { left: auto; width: 2px; transform: none; }
   .today-lifecycle-edge-next { width: 2px; }
   .today-lifecycle-link, .today-lifecycle-panel.is-prepare .today-lifecycle-link { padding: 0 20px 16px 14px; }
   .today-lifecycle-panel.is-next .today-lifecycle-link { padding-bottom: 12px; }
