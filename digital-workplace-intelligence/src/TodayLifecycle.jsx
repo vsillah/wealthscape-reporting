@@ -41,6 +41,7 @@ const STAGES = [
   { id: "report", label: "Report", icon: "handoff", detail: meeting.decisions, context: "Review decisions and owners before they become the next client update.", destination: "Sample report handoff", view: "today", image: "/assets/kickoff/notes-invite-brief.webp" },
   { id: "next", label: "Next", icon: "date", detail: `${nextMeeting.date} · ${nextMeeting.title}`, context: "Carry the approved commitments into the next conversation.", destination: "Case plan", view: "caseplan", image: "/assets/kickoff/attendee-invite.webp" },
 ];
+const BOUNDARIES = STAGES.slice(1).map((stage, index) => ({ id: stage.id, previous: STAGES[index].id }));
 
 export default function TodayLifecycle({ go, onReport }) {
   const [paused, setPaused] = useState(() => typeof document !== "undefined" && document.visibilityState === "hidden");
@@ -79,8 +80,12 @@ export default function TodayLifecycle({ go, onReport }) {
           </button>
         </div>
       </div>)}
-      {STAGES.map((stage) => <span className={"today-lifecycle-edge today-lifecycle-edge-" + stage.id + (activeStage === stage.id ? " is-active" : "")} aria-hidden="true" key={"edge-" + stage.id} style={{ "--panel-left": layout[stage.id].left, "--panel-width": layout[stage.id].width }} />)}
-      <span className={"today-lifecycle-edge today-lifecycle-edge-next-left" + (activeStage === "next" ? " is-active" : "")} aria-hidden="true" style={{ "--panel-left": layout.next.left, "--panel-width": layout.next.width }} />
+      {BOUNDARIES.map(({ id, previous }) => {
+        const owner = activeStage === previous ? previous : id;
+        const edgeLeft = activeStage === previous ? `calc(${layout[owner].left} + ${layout[owner].width} - var(--panel-slant))` : layout[owner].left;
+        return <span className={`today-lifecycle-edge today-lifecycle-edge-${id}${activeStage === owner ? " is-active" : ""}`} aria-hidden="true" key={`edge-${id}`} style={{ "--edge-left": edgeLeft }} />;
+      })}
+      <span className={`today-lifecycle-edge today-lifecycle-edge-next-outer${activeStage === "next" ? " is-active" : ""}`} aria-hidden="true" style={{ "--panel-left": layout.next.left, "--panel-width": layout.next.width }} />
     </nav>
   </section>;
 }

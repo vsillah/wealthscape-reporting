@@ -42,7 +42,7 @@ async function run() {
     assert.ok(await flow.locator('.today-meet-mode.is-in-person > img').evaluate((image) => getComputedStyle(image).objectFit === 'contain'), `${tag}: complete meeting-room image fits its view`);
     assert.ok(await flow.locator('.today-meet-tiles img').evaluateAll((images) => images.every((image) => getComputedStyle(image).objectFit === 'contain')), `${tag}: video-call tiles are fully visible`);
     assert.equal(await flow.locator('.today-lifecycle-visual').evaluate((node) => getComputedStyle(node, '::after').content), 'none', `${tag}: no line overlays the images`);
-    if (page.viewportSize().width > 640) assert.equal(await flow.locator('.today-lifecycle-edge').count(), 5, `${tag}: attached desktop panel edges include the Next left boundary`);
+    if (page.viewportSize().width > 640) assert.equal(await flow.locator('.today-lifecycle-edge').count(), 4, `${tag}: three shared panel boundaries plus the Next outer edge`);
     assert.deepEqual(await flow.locator('.today-lifecycle-label strong').allTextContents(), STAGES.map(([label]) => label));
     for (const [label, , detail, context] of STAGES) {
       const button = flow.getByRole('button', { name: new RegExp(`Open ${label}:`) });
@@ -65,13 +65,13 @@ async function run() {
       if (page.viewportSize().width <= 640) {
         assert.match(await panel.evaluate((node) => getComputedStyle(node).filter), /drop-shadow/, tag + ': ' + label + ' keeps its mobile silhouette outline while expanded');
       } else {
-        const activeEdge = label === 'Next' ? page.locator('.today-lifecycle-edge-next-left') : page.locator('.today-lifecycle-edge-' + label.toLowerCase());
+        const activeEdge = label === 'Prepare' ? page.locator('.today-lifecycle-edge-meet') : page.locator('.today-lifecycle-edge-' + label.toLowerCase());
         assert.equal(await activeEdge.evaluate((node) => getComputedStyle(node).display), 'block', tag + ': ' + label + ' keeps its active boundary visible while expanded');
         assert.equal(await activeEdge.evaluate((node) => getComputedStyle(node).opacity), '1', tag + ': ' + label + ' has the active edge emphasis');
         assert.match(await activeEdge.evaluate((node) => getComputedStyle(node).clipPath), /polygon/, tag + ': ' + label + ' keeps a diagonal active boundary');
         if (label === 'Next') {
-          assert.equal(await page.locator('.today-lifecycle-edge-report').evaluate((node) => getComputedStyle(node).opacity), '0', tag + ': Next expansion removes the stale Report boundary');
-          assert.equal(await page.locator('.today-lifecycle-edge-next').evaluate((node) => getComputedStyle(node).clipPath), 'none', tag + ': Next outer edge stays vertical');
+          assert.equal(await page.locator('.today-lifecycle-edge-next-outer').evaluate((node) => getComputedStyle(node).clipPath), 'none', tag + ': Next outer edge stays vertical');
+          assert.equal(await page.locator('.today-lifecycle-edge-next-outer').evaluate((node) => getComputedStyle(node).opacity), '1', tag + ': Next outer edge follows the expanded panel');
         }
       }
       const sizes = await flow.locator('.today-lifecycle-panel').evaluateAll((nodes) => nodes.map((node) => { const rect = node.getBoundingClientRect(); return { width: rect.width, height: rect.height }; }));
