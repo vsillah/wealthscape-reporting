@@ -429,6 +429,7 @@ svg.matrix { width: 100%; height: auto; display: block; }
 .today-lifecycle-context { display: none; max-width: 34ch; margin-top: 5px; color: #f2f7f2; font-size: 12px; font-weight: 500; line-height: 1.35; }
 .today-lifecycle-panel.is-active .today-lifecycle-context { display: block; }
 .today-lifecycle-edge { display: none; position: absolute; z-index: 10; top: 0; left: calc(var(--panel-left) + var(--panel-width) - var(--panel-slant)); width: var(--panel-slant); height: 100%; background: rgba(249, 252, 249, .98); clip-path: polygon(100% 0, 100% 1px, 0 100%, 0 calc(100% - 1px)); pointer-events: none; }
+.today-lifecycle-edge-prepare { z-index: 11; background: #f9fcf9; clip-path: polygon(100% 0, 100% 3px, 0 100%, 0 calc(100% - 3px)); filter: drop-shadow(0 0 1px rgba(249, 252, 249, .98)); }
 .today-lifecycle-edge.is-active { display: block; }
 .today-lifecycle-edge-next { left: calc(var(--panel-left) + var(--panel-width) - 2px); width: 2px; clip-path: none; }
 .today-lifecycle-panel.is-prepare { z-index: 1; clip-path: polygon(0 0, 100% 0, calc(100% - var(--panel-slant)) 100%, 0 100%); }
