@@ -76,6 +76,7 @@ export default function TodayLifecycle({ go, onReport }) {
           <span className="today-lifecycle-icon"><Icon k={stage.icon} size={18} /></span>
           <span className="today-lifecycle-label"><strong>{stage.label}</strong><small>{stage.detail}</small><span className="today-lifecycle-context" id={`today-lifecycle-context-${stage.id}`}>{stage.context}</span></span>
         </button>
+        <span className="today-lifecycle-edge" aria-hidden="true" />
       </div>)}
     </nav>
   </section>;
