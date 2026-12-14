@@ -435,7 +435,7 @@ svg.matrix { width: 100%; height: auto; display: block; }
 .today-lifecycle-panel.is-prepare { z-index: 1; clip-path: polygon(0 0, 100% 0, calc(100% - var(--panel-slant)) 100%, 0 100%); }
 .today-lifecycle-panel.is-prepare .today-lifecycle-link { padding-left: 16px; }
 .today-lifecycle-panel.is-meet { z-index: 2; clip-path: polygon(var(--panel-slant) 0, 100% 0, calc(100% - var(--panel-slant)) 100%, 0 100%); }
-.today-lifecycle-panel.is-meet::before, .today-lifecycle-panel.is-report::before, .today-lifecycle-panel.is-next::before { content: ""; position: absolute; z-index: 2; inset: 0; background: rgba(249, 252, 249, .9); clip-path: polygon(var(--panel-slant) 0, calc(var(--panel-slant) + 3px) 0, 3px 100%, 0 100%); pointer-events: none; }
+.today-lifecycle-panel.is-active.is-meet::before, .today-lifecycle-panel.is-active.is-report::before, .today-lifecycle-panel.is-active.is-next::before { content: ""; position: absolute; z-index: 2; inset: 0; background: rgba(249, 252, 249, .9); clip-path: polygon(var(--panel-slant) 0, calc(var(--panel-slant) + 3px) 0, 3px 100%, 0 100%); pointer-events: none; }
 .today-meet-modes { display: flex; flex-direction: column; width: 100%; height: 100%; }
 .today-meet-mode { position: relative; min-width: 0; width: 100%; overflow: hidden; }
 .today-meet-mode.is-virtual { flex: 0 0 42%; background: #182920; }
@@ -471,7 +471,7 @@ svg.matrix { width: 100%; height: auto; display: block; }
   .today-lifecycle-link, .today-lifecycle-panel.is-prepare .today-lifecycle-link { padding: 0 20px 16px 14px; }
   .today-lifecycle-panel.is-next .today-lifecycle-link { padding-bottom: 12px; }
   .today-lifecycle-context { max-width: 42ch; font-size: 11.5px; }
-  .today-lifecycle-panel.is-meet::before, .today-lifecycle-panel.is-report::before, .today-lifecycle-panel.is-next::before { clip-path: polygon(0 var(--panel-slant), 100% 0, 100% 3px, 0 calc(var(--panel-slant) + 3px)); }
+  .today-lifecycle-panel.is-active.is-meet::before, .today-lifecycle-panel.is-active.is-report::before, .today-lifecycle-panel.is-active.is-next::before { clip-path: polygon(0 var(--panel-slant), 100% 0, 100% 3px, 0 calc(var(--panel-slant) + 3px)); }
   .today-lifecycle-panel.is-meet::after, .today-lifecycle-panel.is-report::after, .today-lifecycle-panel.is-next::after { background: linear-gradient(180deg, rgba(5, 20, 14, .58), transparent 35%), linear-gradient(180deg, rgba(8, 26, 19, .2) 0%, rgba(8, 26, 19, .32) 45%, rgba(8, 26, 19, .76) 100%); }
   .today-meet-modes { flex-direction: row; }
   .today-meet-mode { width: auto; height: 100%; }

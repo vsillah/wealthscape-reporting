@@ -59,6 +59,8 @@ async function run() {
       assert.equal(await panel.getAttribute('class').then((value) => value.includes('is-active')), true, `${tag}: ${label} expands on hover`);
       assert.equal(await panel.locator('.today-lifecycle-context').evaluate((node) => getComputedStyle(node).display), 'block', `${tag}: ${label} context is visible`);
       assert.equal(await flow.locator('.today-lifecycle-panel.is-dimmed').count(), 3, `${tag}: other panels collapse after hovering ${label}`);
+      const pseudoBorders = await flow.locator('.today-lifecycle-panel').evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node, '::before').content));
+      assert.deepEqual(pseudoBorders, STAGES.map(([name]) => name === label && name !== 'Prepare' ? '""' : 'none'), `${tag}: only the active non-Prepare panel keeps its angled border`);
       if (page.viewportSize().width <= 640) {
         assert.match(await panel.evaluate((node) => getComputedStyle(node).filter), /drop-shadow/, tag + ': ' + label + ' keeps its mobile silhouette outline while expanded');
       } else {
