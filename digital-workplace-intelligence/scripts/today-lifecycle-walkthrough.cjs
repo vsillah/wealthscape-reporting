@@ -61,7 +61,7 @@ async function run() {
       assert.equal(await panel.getAttribute('class').then((value) => value.includes('is-active')), true, `${tag}: ${label} expands on hover`);
       assert.equal(await panel.locator('.today-lifecycle-context').evaluate((node) => getComputedStyle(node).display), 'block', `${tag}: ${label} context is visible`);
       assert.equal(await flow.locator('.today-lifecycle-panel.is-dimmed').count(), 3, `${tag}: other panels collapse after hovering ${label}`);
-      assert.equal(await panel.locator('.today-lifecycle-edge').evaluate((node) => getComputedStyle(node).display), 'block', `${tag}: ${label} keeps its right outline while expanded`);
+      assert.equal(await page.locator('.today-lifecycle-edge-' + label.toLowerCase()).evaluate((node) => getComputedStyle(node).display), 'block', tag + ': ' + label + ' keeps its right outline while expanded');
       const sizes = await flow.locator('.today-lifecycle-panel').evaluateAll((nodes) => nodes.map((node) => { const rect = node.getBoundingClientRect(); return { width: rect.width, height: rect.height }; }));
       const activeIndex = STAGES.findIndex(([name]) => name === label);
       const expandedDimension = page.viewportSize().width <= 640 ? 'height' : 'width';

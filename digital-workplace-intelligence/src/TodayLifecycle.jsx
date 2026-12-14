@@ -76,8 +76,8 @@ export default function TodayLifecycle({ go, onReport }) {
           <span className="today-lifecycle-icon"><Icon k={stage.icon} size={18} /></span>
           <span className="today-lifecycle-label"><strong>{stage.label}</strong><small>{stage.detail}</small><span className="today-lifecycle-context" id={`today-lifecycle-context-${stage.id}`}>{stage.context}</span></span>
         </button>
-        <span className="today-lifecycle-edge" aria-hidden="true" />
       </div>)}
+      {STAGES.map((stage) => <span className={"today-lifecycle-edge today-lifecycle-edge-" + stage.id + (activeStage === stage.id ? " is-active" : "")} aria-hidden="true" key={"edge-" + stage.id} style={{ "--panel-left": layout[stage.id].left, "--panel-width": layout[stage.id].width }} />)}
     </nav>
   </section>;
 }
