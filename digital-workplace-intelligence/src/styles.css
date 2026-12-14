@@ -460,11 +460,13 @@ svg.matrix { width: 100%; height: auto; display: block; }
   .today-lifecycle-panel { position: relative; top: auto; left: 0 !important; width: 100% !important; height: auto; flex: .9 1 0; }
   .today-lifecycle-panel + .today-lifecycle-panel { margin-left: 0; margin-top: -18px; }
   .today-lifecycle-panel.is-active { flex: 1.75 1 0; }
+  .today-lifecycle-panel.is-active { filter: drop-shadow(0 0 1px rgba(249, 252, 249, .98)); }
   .today-lifecycle-panel.is-prepare { top: auto; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--panel-slant)), 0 100%); }
   .today-lifecycle-panel.is-meet { top: auto; clip-path: polygon(0 var(--panel-slant), 100% 0, 100% calc(100% - var(--panel-slant)), 0 100%); }
   .today-lifecycle-panel.is-report { top: auto; clip-path: polygon(0 var(--panel-slant), 100% 0, 100% calc(100% - var(--panel-slant)), 0 100%); }
   .today-lifecycle-panel.is-next { top: auto; clip-path: polygon(0 var(--panel-slant), 100% 0, 100% 100%, 0 100%); }
   .today-lifecycle-edge { top: 0; left: auto; right: 0; bottom: 0; width: 2px; clip-path: none; }
+  .today-lifecycle-edge { display: none !important; }
   .today-lifecycle-edge-prepare { left: auto; width: 2px; transform: none; }
   .today-lifecycle-edge-next { width: 2px; }
   .today-lifecycle-link, .today-lifecycle-panel.is-prepare .today-lifecycle-link { padding: 0 20px 16px 14px; }
