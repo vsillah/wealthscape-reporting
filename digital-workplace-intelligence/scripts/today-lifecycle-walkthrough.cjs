@@ -33,7 +33,7 @@ async function run() {
     const flow = page.getByRole('region', { name: 'Project Meridian workflow' });
     assert.equal(await flow.locator('.today-lifecycle-panel').count(), 4, `${tag}: four visual panels`);
     await page.waitForFunction(() => [...document.querySelectorAll('.today-lifecycle-panel img')].length === 7 && [...document.querySelectorAll('.today-lifecycle-panel img')].every((image) => image.complete && image.naturalWidth > 0));
-    assert.deepEqual(await flow.locator('.today-lifecycle-panel > img').evaluateAll((images) => images.map((image) => new URL(image.currentSrc).pathname)), ['/assets/kickoff/room-readiness.webp', '/assets/kickoff/notes-invite-brief.webp', '/assets/kickoff/attendee-invite.webp'], `${tag}: other three panel assets stay unchanged`);
+    assert.deepEqual(await flow.locator('.today-lifecycle-panel-surface > img').evaluateAll((images) => images.map((image) => new URL(image.currentSrc).pathname)), ['/assets/kickoff/room-readiness.webp', '/assets/kickoff/notes-invite-brief.webp', '/assets/kickoff/attendee-invite.webp'], `${tag}: other three panel assets stay unchanged`);
     assert.deepEqual(await flow.locator('.today-meet-mode').allTextContents(), ['Virtual', 'In person'], `${tag}: distinct meeting modes are labeled`);
     assert.deepEqual(await flow.locator('.today-meet-mode img').evaluateAll((images) => images.map((image) => new URL(image.currentSrc).pathname)), ['/assets/kickoff/video-option.webp', '/assets/personas/amara-nwosu.webp', '/assets/personas/jordan-lee.webp', '/assets/meeting/project-meridian-in-room.webp'], `${tag}: approved synthetic video, portrait, and room assets`);
     assert.deepEqual(await flow.locator('.today-lifecycle-label strong').allTextContents(), STAGES.map(([label]) => label), `${tag}: each image maps to one lifecycle control`);
@@ -73,6 +73,15 @@ async function run() {
       const activeIndex = STAGES.findIndex(([name]) => name === label);
       const expandedDimension = page.viewportSize().width <= 640 ? 'height' : 'width';
       assert.ok(sizes[activeIndex][expandedDimension] > Math.max(...sizes.filter((_, index) => index !== activeIndex).map((size) => size[expandedDimension])), `${tag}: ${label} receives the extra space`);
+      const angles = await flow.locator('.today-lifecycle-panel').evaluateAll((nodes) => nodes.map((node) => {
+        const target = node.querySelector('.today-lifecycle-panel-surface');
+        const style = getComputedStyle(node);
+        const clip = style.clipPath === 'none' ? getComputedStyle(target).clipPath : style.clipPath;
+        const slants = [...clip.matchAll(/([0-9.]+)px/g)].map((match) => Number(match[1]));
+        const slant = slants.length ? Math.max(...slants) : 0;
+        return Math.atan2(slant, target.getBoundingClientRect().height) * 180 / Math.PI;
+      }));
+      assert.ok(Math.max(...angles) - Math.min(...angles) < .08, `${tag}: ${label} keeps one fixed diagonal angle across all panels`);
       const activeGeometry = await flow.locator('.today-lifecycle-panel').evaluateAll((nodes) => nodes.map((node) => { const rect = node.getBoundingClientRect(); return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }; }));
       assert.ok(activeGeometry.every((panel, index) => index === 0 || (activeGeometry[index - 1].right > panel.left && activeGeometry[index - 1].bottom > panel.top)), `${tag}: ${label} preserves panel overlap`);
     }
@@ -127,7 +136,7 @@ async function run() {
   watch(reducedPage);
   await reducedPage.goto(`${BASE}#today`);
   await checkToday(reducedPage, 'reduced motion');
-  assert.equal(await reducedPage.locator('.today-lifecycle-panel').first().evaluate((node) => getComputedStyle(node, '::after').animationName), 'none', 'reduced motion uses a static image overlay');
+  assert.equal(await reducedPage.locator('.today-lifecycle-panel-surface').first().evaluate((node) => getComputedStyle(node, '::after').animationName), 'none', 'reduced motion uses a static image overlay');
   await reducedPage.locator('.today-lifecycle').scrollIntoViewIfNeeded();
   await reducedPage.screenshot({ path: path.join(OUT, '390-reduced-motion.png') });
   await reduced.close();
@@ -138,9 +147,9 @@ async function run() {
   watch(hiddenPage);
   await hiddenPage.goto(`${BASE}#today`);
   await hiddenPage.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
-  assert.equal(await hiddenPage.locator('.today-lifecycle').evaluate((node) => getComputedStyle(node.querySelector('.today-lifecycle-panel'), '::after').animationPlayState), 'paused', 'image overlay pauses when tab is hidden');
+  assert.equal(await hiddenPage.locator('.today-lifecycle').evaluate((node) => getComputedStyle(node.querySelector('.today-lifecycle-panel-surface'), '::after').animationPlayState), 'paused', 'image overlay pauses when tab is hidden');
   await hiddenPage.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
-  assert.equal(await hiddenPage.locator('.today-lifecycle').evaluate((node) => getComputedStyle(node.querySelector('.today-lifecycle-panel'), '::after').animationPlayState), 'running', 'image overlay resumes when tab is visible');
+  assert.equal(await hiddenPage.locator('.today-lifecycle').evaluate((node) => getComputedStyle(node.querySelector('.today-lifecycle-panel-surface'), '::after').animationPlayState), 'running', 'image overlay resumes when tab is visible');
   await hidden.close();
 
   const videoContext = await browser.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: { dir: OUT, size: { width: 1280, height: 720 } } });
