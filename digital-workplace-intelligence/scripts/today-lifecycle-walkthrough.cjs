@@ -60,12 +60,14 @@ async function run() {
       assert.equal(await panel.locator('.today-lifecycle-context').evaluate((node) => getComputedStyle(node).display), 'block', `${tag}: ${label} context is visible`);
       assert.equal(await flow.locator('.today-lifecycle-panel.is-dimmed').count(), 3, `${tag}: other panels collapse after hovering ${label}`);
       const pseudoBorders = await flow.locator('.today-lifecycle-panel').evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node, '::before').content));
-      assert.deepEqual(pseudoBorders, STAGES.map(([name]) => name === label && name !== 'Prepare' ? '""' : 'none'), `${tag}: only the active non-Prepare panel keeps its angled border`);
+      assert.deepEqual(pseudoBorders, STAGES.map(() => 'none'), `${tag}: no pseudo-border can linger between panels`);
+      assert.equal(await flow.locator('.today-meet-mode.is-in-person').evaluate((node) => getComputedStyle(node).borderTopWidth), '0px', `${tag}: meeting mode split has no sticky horizontal border`);
       if (page.viewportSize().width <= 640) {
         assert.match(await panel.evaluate((node) => getComputedStyle(node).filter), /drop-shadow/, tag + ': ' + label + ' keeps its mobile silhouette outline while expanded');
       } else {
         assert.equal(await page.locator('.today-lifecycle-edge-' + label.toLowerCase()).evaluate((node) => getComputedStyle(node).display), 'block', tag + ': ' + label + ' keeps its moving right outline while expanded');
         assert.equal(await page.locator('.today-lifecycle-edge-' + label.toLowerCase()).evaluate((node) => getComputedStyle(node).opacity), '1', tag + ': ' + label + ' has the active edge emphasis');
+        assert.match(await page.locator('.today-lifecycle-edge-' + label.toLowerCase()).evaluate((node) => getComputedStyle(node).clipPath), /polygon/, tag + ': ' + label + ' keeps a diagonal active edge');
       }
       const sizes = await flow.locator('.today-lifecycle-panel').evaluateAll((nodes) => nodes.map((node) => { const rect = node.getBoundingClientRect(); return { width: rect.width, height: rect.height }; }));
       const activeIndex = STAGES.findIndex(([name]) => name === label);
