@@ -413,10 +413,9 @@ svg.matrix { width: 100%; height: auto; display: block; }
 .today-lifecycle { margin: 12px 0 18px; padding: 13px 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .today-lifecycle-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; }
 .today-lifecycle-heading .cap-l { font-weight: 700; color: var(--ink); }
-.today-lifecycle-visual { position: relative; isolation: isolate; display: flex; height: clamp(250px, 22vw, 290px); margin: 12px -16px 0; overflow: hidden; background: var(--sunken); }
-.today-lifecycle-panel { position: relative; top: auto; left: auto !important; flex: .82 1 0; min-width: 0; height: 100%; overflow: hidden; transition: flex .35s ease, filter .35s ease; }
-.today-lifecycle-panel + .today-lifecycle-panel { margin-left: -14px; }
-.today-lifecycle-panel.is-active { flex: 2.25 1 0; z-index: 8 !important; }
+.today-lifecycle-visual { position: relative; isolation: isolate; height: clamp(250px, 22vw, 290px); margin: 12px -16px 0; overflow: hidden; background: var(--sunken); }
+.today-lifecycle-panel { position: absolute; top: 0; left: var(--panel-left); width: var(--panel-width); height: 100%; overflow: hidden; transition: left .35s ease, width .35s ease, filter .35s ease; }
+.today-lifecycle-panel.is-active { z-index: 8 !important; }
 .today-lifecycle-panel.is-dimmed { filter: saturate(.72); }
 .today-lifecycle-panel img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(.52) brightness(.7) contrast(.88); }
 .today-lifecycle-panel::after { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(180deg, rgba(8, 26, 19, .2) 0%, rgba(8, 26, 19, .32) 45%, rgba(8, 26, 19, .76) 100%); animation: today-image-breathe 5s ease-in-out infinite alternate; }
@@ -453,8 +452,8 @@ svg.matrix { width: 100%; height: auto; display: block; }
 @media (max-width: 640px) {
   .today-lifecycle { padding: 12px 14px 0; }
   .today-lifecycle-heading .muted { display: none; }
-  .today-lifecycle-visual { height: 560px; margin: 10px -14px 0; flex-direction: column; }
-  .today-lifecycle-panel { flex: .9 1 0; width: 100%; height: auto; }
+  .today-lifecycle-visual { display: flex; height: 560px; margin: 10px -14px 0; flex-direction: column; }
+  .today-lifecycle-panel { position: relative; top: auto; left: 0 !important; width: 100% !important; height: auto; flex: .9 1 0; }
   .today-lifecycle-panel + .today-lifecycle-panel { margin-left: 0; margin-top: -18px; }
   .today-lifecycle-panel.is-active { flex: 1.75 1 0; }
   .today-lifecycle-panel.is-prepare { top: auto; clip-path: polygon(0 0, 100% 0, 100% 90%, 0 100%); }

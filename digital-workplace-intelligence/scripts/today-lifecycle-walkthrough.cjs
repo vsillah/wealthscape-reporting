@@ -65,6 +65,8 @@ async function run() {
       const activeIndex = STAGES.findIndex(([name]) => name === label);
       const expandedDimension = page.viewportSize().width <= 640 ? 'height' : 'width';
       assert.ok(sizes[activeIndex][expandedDimension] > Math.max(...sizes.filter((_, index) => index !== activeIndex).map((size) => size[expandedDimension])), `${tag}: ${label} receives the extra space`);
+      const activeGeometry = await flow.locator('.today-lifecycle-panel').evaluateAll((nodes) => nodes.map((node) => { const rect = node.getBoundingClientRect(); return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }; }));
+      assert.ok(activeGeometry.every((panel, index) => index === 0 || (activeGeometry[index - 1].right > panel.left && activeGeometry[index - 1].bottom > panel.top)), `${tag}: ${label} preserves panel overlap`);
     }
     const geometry = await page.evaluate(() => {
       const box = (selector) => { const { top, bottom } = document.querySelector(selector).getBoundingClientRect(); return { top, bottom }; };
