@@ -7,10 +7,10 @@ const { chromium } = require('playwright');
 const BASE = process.env.JOONTA_TODAY_URL || 'http://127.0.0.1:4175/';
 const OUT = process.env.JOONTA_TODAY_QA_OUT || '/tmp/joonta-today-lifecycle-qa';
 const STAGES = [
-  ['Prepare', 'rooms', 'Room check pending'],
-  ['Meet', 'handoff', 'Transcript available'],
-  ['Report', 'brief', '2 decisions captured'],
-  ['Next', 'caseplan', 'Thursday · 13:00'],
+  ['Prepare', 'rooms', 'Room check pending', 'Check the room, people, and agenda'],
+  ['Meet', 'handoff', 'Transcript available', 'Keep the conversation and its source record'],
+  ['Report', 'today', '2 decisions captured', 'Review decisions and owners before they become'],
+  ['Next', 'caseplan', 'Thursday · 13:00', 'Carry the approved commitments into the next'],
 ];
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -28,7 +28,7 @@ async function run() {
     localStorage.setItem('joonta:welcome:v1', 'done');
     localStorage.setItem('atv-theme', ${JSON.stringify(theme)});
   `;
-  const checkToday = async (page, tag) => {
+  const checkToday = async (page, tag, expectCollapsed = true) => {
     await page.getByRole('heading', { name: /Conveners: today/ }).waitFor();
     const flow = page.getByRole('region', { name: 'Project Meridian workflow' });
     assert.equal(await flow.locator('.today-lifecycle-panel').count(), 4, `${tag}: four visual panels`);
@@ -46,8 +46,28 @@ async function run() {
     assert.ok(await flow.locator('.today-lifecycle-panel.is-report').evaluate((node) => getComputedStyle(node, '::before').content !== 'none'), `${tag}: second intentional panel separator`);
     assert.ok(await flow.locator('.today-lifecycle-panel.is-next').evaluate((node) => getComputedStyle(node, '::before').content !== 'none'), `${tag}: third intentional panel separator`);
     assert.deepEqual(await flow.locator('.today-lifecycle-label strong').allTextContents(), STAGES.map(([label]) => label));
-    for (const [label, , detail] of STAGES) assert.match(await flow.getByRole('button', { name: new RegExp(`Open ${label}:`) }).textContent(), new RegExp(detail));
+    for (const [label, , detail, context] of STAGES) {
+      const button = flow.getByRole('button', { name: new RegExp(`Open ${label}:`) });
+      assert.match(await button.textContent(), new RegExp(detail));
+      assert.match(await flow.locator(`[data-lifecycle-step="${label.toLowerCase()}"] .today-lifecycle-context`).textContent(), new RegExp(context));
+      if (expectCollapsed) assert.equal(await button.getAttribute('aria-expanded'), 'false', `${tag}: ${label} starts collapsed`);
+    }
     assert.equal(await flow.locator('button:visible').count(), 4, `${tag}: all four case views are visible together`);
+    for (const [label] of STAGES) {
+      const panel = flow.locator(`[data-lifecycle-step="${label.toLowerCase()}"]`);
+      await panel.getByRole('button', { name: new RegExp(`Open ${label}:`) }).hover();
+      await page.waitForTimeout(420);
+      assert.equal(await flow.locator('.today-lifecycle-panel.is-active').count(), 1, `${tag}: one active panel after hovering ${label}`);
+      assert.equal(await panel.getAttribute('class').then((value) => value.includes('is-active')), true, `${tag}: ${label} expands on hover`);
+      assert.equal(await panel.locator('.today-lifecycle-context').evaluate((node) => getComputedStyle(node).display), 'block', `${tag}: ${label} context is visible`);
+      assert.equal(await flow.locator('.today-lifecycle-panel.is-dimmed').count(), 3, `${tag}: other panels collapse after hovering ${label}`);
+      const sizes = await flow.locator('.today-lifecycle-panel').evaluateAll((nodes) => nodes.map((node) => { const rect = node.getBoundingClientRect(); return { width: rect.width, height: rect.height }; }));
+      const activeIndex = STAGES.findIndex(([name]) => name === label);
+      const expandedDimension = page.viewportSize().width <= 640 ? 'height' : 'width';
+      assert.ok(sizes[activeIndex][expandedDimension] > Math.max(...sizes.filter((_, index) => index !== activeIndex).map((size) => size[expandedDimension])), `${tag}: ${label} receives the extra space`);
+      const activeGeometry = await flow.locator('.today-lifecycle-panel').evaluateAll((nodes) => nodes.map((node) => { const rect = node.getBoundingClientRect(); return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }; }));
+      assert.ok(activeGeometry.every((panel, index) => index === 0 || (activeGeometry[index - 1].right > panel.left && activeGeometry[index - 1].bottom > panel.top)), `${tag}: ${label} preserves panel overlap`);
+    }
     const geometry = await page.evaluate(() => {
       const box = (selector) => { const { top, bottom } = document.querySelector(selector).getBoundingClientRect(); return { top, bottom }; };
       const views = [...document.querySelectorAll('.today-lifecycle-panel button')].map((node) => { const { left, right, top, bottom } = node.getBoundingClientRect(); return { left, right, top, bottom }; });
@@ -84,8 +104,8 @@ async function run() {
     for (const [label, route] of STAGES) {
       await flow.getByRole('button', { name: new RegExp(`Open ${label}:`) }).click();
       assert.equal(new URL(page.url()).hash, `#${route}`, `${tag}: ${label} destination`);
-      await page.locator('.daybar').getByRole('button', { name: 'Today' }).click();
-      await checkToday(page, `${tag} after ${label}`);
+      if (route !== 'today') await page.locator('.daybar').getByRole('button', { name: 'Today' }).click();
+      await checkToday(page, `${tag} after ${label}`, route !== 'today');
     }
     await page.locator('.today-lifecycle button').first().focus();
     await page.keyboard.press('Tab');
@@ -127,7 +147,7 @@ async function run() {
     await flow.getByRole('button', { name: new RegExp(`Open ${label}:`) }).click();
     assert.equal(new URL(videoPage.url()).hash, `#${route}`);
     await videoPage.waitForTimeout(950);
-    await videoPage.locator('.daybar').getByRole('button', { name: 'Today' }).click();
+    if (route !== 'today') await videoPage.locator('.daybar').getByRole('button', { name: 'Today' }).click();
     await flow.scrollIntoViewIfNeeded();
     await videoPage.waitForTimeout(500);
   }
