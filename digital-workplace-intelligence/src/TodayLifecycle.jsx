@@ -56,7 +56,7 @@ export default function TodayLifecycle({ go, onReport }) {
 
   return <section className={`today-lifecycle${paused ? " is-paused" : ""}`} aria-label="Project Meridian workflow">
     <div className="today-lifecycle-heading"><span className="cap-l">Project Meridian · connected workday</span><span className="muted">One case thread, four views</span></div>
-    <nav className="today-lifecycle-visual" aria-label="Open a connected workday view">
+    <nav className={`today-lifecycle-visual${activeStage ? ` is-active-${activeStage}` : ""}`} aria-label="Open a connected workday view">
       {STAGES.map((stage) => <div className={`today-lifecycle-panel is-${stage.id}${activeStage ? activeStage === stage.id ? " is-active" : " is-dimmed" : ""}`} data-lifecycle-step={stage.id} key={stage.id} style={{ "--panel-left": layout[stage.id].left, "--panel-width": layout[stage.id].width }}>
         <div className="today-lifecycle-panel-surface">
           {stage.label === "Meet" ? <div className="today-meet-modes" aria-hidden="true">
@@ -80,6 +80,7 @@ export default function TodayLifecycle({ go, onReport }) {
         </div>
       </div>)}
       {STAGES.map((stage) => <span className={"today-lifecycle-edge today-lifecycle-edge-" + stage.id + (activeStage === stage.id ? " is-active" : "")} aria-hidden="true" key={"edge-" + stage.id} style={{ "--panel-left": layout[stage.id].left, "--panel-width": layout[stage.id].width }} />)}
+      <span className={"today-lifecycle-edge today-lifecycle-edge-next-left" + (activeStage === "next" ? " is-active" : "")} aria-hidden="true" style={{ "--panel-left": layout.next.left, "--panel-width": layout.next.width }} />
     </nav>
   </section>;
 }
