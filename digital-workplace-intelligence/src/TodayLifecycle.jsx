@@ -4,14 +4,15 @@ import { Icon } from "./ui.jsx";
 
 const { meeting, nextMeeting, lastContact } = RELATIONSHIP_CONTEXT;
 const STAGES = [
-  { label: "Prepare", icon: "setup", detail: nextMeeting.readiness, destination: "Room readiness", view: nextMeeting.view, image: "/assets/kickoff/room-readiness.webp" },
-  { label: "Meet", icon: "transcript", detail: meeting.transcript, destination: "Meeting record", view: lastContact.view },
-  { label: "Report", icon: "handoff", detail: meeting.decisions, destination: "Sample report handoff", view: "today", image: "/assets/kickoff/notes-invite-brief.webp" },
-  { label: "Next", icon: "date", detail: `${nextMeeting.date} · ${nextMeeting.title}`, destination: "Case plan", view: "caseplan", image: "/assets/kickoff/attendee-invite.webp" },
+  { id: "prepare", label: "Prepare", icon: "setup", detail: nextMeeting.readiness, context: "Check the room, people, and agenda before anyone joins.", destination: "Room readiness", view: nextMeeting.view, image: "/assets/kickoff/room-readiness.webp" },
+  { id: "meet", label: "Meet", icon: "transcript", detail: meeting.transcript, context: "Keep the conversation and its source record together while the work is fresh.", destination: "Meeting record", view: lastContact.view },
+  { id: "report", label: "Report", icon: "handoff", detail: meeting.decisions, context: "Review decisions and owners before they become the next client update.", destination: "Sample report handoff", view: "today", image: "/assets/kickoff/notes-invite-brief.webp" },
+  { id: "next", label: "Next", icon: "date", detail: `${nextMeeting.date} · ${nextMeeting.title}`, context: "Carry the approved commitments into the next conversation.", destination: "Case plan", view: "caseplan", image: "/assets/kickoff/attendee-invite.webp" },
 ];
 
 export default function TodayLifecycle({ go, onReport }) {
   const [paused, setPaused] = useState(() => typeof document !== "undefined" && document.visibilityState === "hidden");
+  const [activeStage, setActiveStage] = useState(null);
 
   useEffect(() => {
     const syncVisibility = () => setPaused(document.visibilityState === "hidden");
@@ -22,7 +23,7 @@ export default function TodayLifecycle({ go, onReport }) {
   return <section className={`today-lifecycle${paused ? " is-paused" : ""}`} aria-label="Project Meridian workflow">
     <div className="today-lifecycle-heading"><span className="cap-l">Project Meridian · connected workday</span><span className="muted">One case thread, four views</span></div>
     <nav className="today-lifecycle-visual" aria-label="Open a connected workday view">
-      {STAGES.map((stage) => <div className={`today-lifecycle-panel is-${stage.label.toLowerCase()}`} key={stage.label}>
+      {STAGES.map((stage) => <div className={`today-lifecycle-panel is-${stage.id}${activeStage ? activeStage === stage.id ? " is-active" : " is-dimmed" : ""}`} data-lifecycle-step={stage.id} key={stage.id}>
         {stage.label === "Meet" ? <div className="today-meet-modes" aria-hidden="true">
           <div className="today-meet-mode is-virtual">
             <img className="today-meet-backdrop" src="/assets/kickoff/video-option.webp" alt="" />
@@ -37,9 +38,9 @@ export default function TodayLifecycle({ go, onReport }) {
             <small>In person</small>
           </div>
         </div> : <img src={stage.image} alt="" aria-hidden="true" />}
-        <button className="today-lifecycle-link" type="button" onClick={() => stage.label === "Report" ? onReport() : go(stage.view, { back: "today" })} aria-label={`Open ${stage.label}: ${stage.destination}`}>
+        <button className="today-lifecycle-link" type="button" onMouseEnter={() => setActiveStage(stage.id)} onFocus={() => setActiveStage(stage.id)} onTouchStart={() => setActiveStage(stage.id)} onClick={() => stage.label === "Report" ? onReport() : go(stage.view, { back: "today" })} aria-expanded={activeStage === stage.id} aria-controls={`today-lifecycle-context-${stage.id}`} aria-label={`Open ${stage.label}: ${stage.destination}`}>
           <span className="today-lifecycle-icon"><Icon k={stage.icon} size={18} /></span>
-          <span className="today-lifecycle-label"><strong>{stage.label}</strong><small>{stage.detail}</small></span>
+          <span className="today-lifecycle-label"><strong>{stage.label}</strong><small>{stage.detail}</small><span className="today-lifecycle-context" id={`today-lifecycle-context-${stage.id}`}>{stage.context}</span></span>
         </button>
       </div>)}
     </nav>
