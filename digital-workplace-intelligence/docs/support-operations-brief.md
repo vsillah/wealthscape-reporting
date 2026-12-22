@@ -52,7 +52,7 @@ A queue over 90% of capacity is also flagged. All limits are invented and should
 ## Rules to keep
 
 - Keep the "Sample data" label visible, and keep every figure invented until a pilot is approved.
-- Keep employer, client and interview details out of the code, the copy and the pull request. This repository is public.
+- Keep personal, employer and client details out of the code, the copy and the pull request. This repository is public.
 - Pair each speed or cost measure with a quality measure.
 - Each recommended plan must clear every limit without pushing a queue over 90%. A test checks this.
 - Use the app's existing colors, icons and components. Add no chart library.
