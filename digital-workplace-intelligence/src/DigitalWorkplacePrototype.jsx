@@ -13,6 +13,7 @@ import Scorecard from "./views/Scorecard.jsx";
 import CasePlan from "./views/CasePlan.jsx";
 import Evidence from "./views/Evidence.jsx";
 import Research from "./views/Research.jsx";
+import SupportOps from "./views/SupportOps.jsx";
 import { hashForRoute, routeFromHash } from "./navigation.js";
 import ShellProfile from "./ShellProfile.jsx";
 import { profileGreeting } from "./profileName.js";
@@ -26,6 +27,7 @@ import WorkPatternHelp from "./WorkPatternHelp.jsx";
 const NAV = [
   { stage: "Today", items: [{ id: "today" }] },
   { stage: "Sample workflow", items: [{ id: "caseplan" }, { id: "rooms" }, { id: "handoff" }, { id: "interop" }] },
+  { stage: "Operations", items: [{ id: "supportops" }] },
   { stage: "BCG case study", items: [
     { id: "brief" }, { id: "research" }, { id: "workday" }, { id: "outcomes" },
     { id: "finder" }, { id: "support" }, { id: "waves" }, { id: "scorecard" },
@@ -245,6 +247,7 @@ export default function DigitalWorkplacePrototype() {
           {!welcomeOpen && demoMode !== "demo" && view === "waves" && <Waves ctx={ctx} />}
           {!welcomeOpen && demoMode !== "demo" && view === "scorecard" && <Scorecard ctx={ctx} />}
           {!welcomeOpen && demoMode !== "demo" && view === "caseplan" && <CasePlan ctx={ctx} />}
+          {!welcomeOpen && demoMode !== "demo" && view === "supportops" && <SupportOps />}
           {!welcomeOpen && demoMode !== "demo" && p === "Evidence" && <Evidence ctx={ctx} tab={view} />}
         </main>
         <footer className="foot">{CASE_STUDY_VIEWS.has(view) ? AUTHOR.disclaimer : "Joonta is an AmaduTown product. This sample uses invented case records and synthetic portraits; no customer systems are connected."} Prepared by {AUTHOR.name}, {AUTHOR.date}.</footer>
