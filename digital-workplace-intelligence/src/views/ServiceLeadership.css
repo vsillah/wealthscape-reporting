@@ -56,3 +56,19 @@
 .sl-horizon .seg { background: var(--sunken); border: 1px solid var(--line); gap: 3px; }
 .sl-horizon .seg button { color: var(--ink-2); padding: 7px 12px; font-size: 12px; }
 .sl-horizon .seg button[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); }
+
+/* Keep the result beside its source table on wide screens. Focus and scroll
+   expose it below the table at narrower widths, without animated movement. */
+.sl-service-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.sl-service-workspace > * { min-width: 0; }
+.sl-detail { scroll-margin-top: 135px; }
+.sl-detail h2 { scroll-margin-top: 135px; }
+.sl-detail h2:focus { outline: 2px solid var(--accent); outline-offset: 5px; }
+.sl-detail-status { min-height: 22px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); }
+.sl-detail[data-updated] { border: 2px solid var(--accent); padding: 13px 15px; }
+.sl-detail-return { margin-top: 10px; }
+@media (min-width: 1200px) {
+  .sl-service-workspace { grid-template-columns: minmax(0, 1fr) 280px; }
+  .sl-detail { position: sticky; top: 90px; }
+  .sl-detail-return { display: none; }
+}

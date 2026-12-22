@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ASSUMPTIONS, COMBINED_PLAN, HORIZONS, SCENARIOS, initialLeadershipState, recommendations, simulate } from '../serviceLeadershipModel.js';
 import { Filter, Icon, Label, WsHead } from '../ui.jsx';
 import './ServiceLeadership.css';
@@ -25,6 +25,31 @@ function LoadBar({ load, name }) {
 
 export default function ServiceLeadership({ state, setState, onOpenSupport }) {
   const { scenarioId, horizonId, selected, serviceId } = state;
+  const detailRef = useRef(null);
+  const tableRef = useRef(null);
+  const [viewRequest, setViewRequest] = useState(0);
+  const [detailUpdated, setDetailUpdated] = useState(false);
+  const viewService = (id) => {
+    setState((previous) => ({ ...previous, serviceId: id }));
+    setViewRequest((request) => request + 1);
+  };
+  useLayoutEffect(() => {
+    if (!viewRequest) return;
+    const detail = detailRef.current;
+    detail.querySelector('h2').focus({ preventScroll: true });
+    detail.scrollIntoView({ block: window.matchMedia('(min-width: 1200px)').matches ? 'nearest' : 'start', behavior: 'instant' });
+    setDetailUpdated(true);
+  }, [viewRequest]);
+  useEffect(() => {
+    if (!viewRequest) return;
+    const timeout = window.setTimeout(() => setDetailUpdated(false), 4000);
+    return () => window.clearTimeout(timeout);
+  }, [viewRequest]);
+  const returnToServices = () => {
+    const button = tableRef.current.querySelector(`[data-service-view="${serviceId}"]`);
+    button.focus({ preventScroll: true });
+    button.scrollIntoView({ block: 'center', behavior: 'instant' });
+  };
   const patch = (values) => setState((previous) => ({ ...previous, ...values }));
   const before = simulate({ scenarioId, horizonId });
   const after = simulate(state);
@@ -62,7 +87,8 @@ export default function ServiceLeadership({ state, setState, onOpenSupport }) {
     <section className="sl-measures" aria-label="Seven service measures">{MEASURES.map(([key, name, show, unit]) => <div className="card" key={key}>
       <h2>{name}</h2><strong className="num">{show(after.kpi[key])}</strong><small>{unit}</small>{changed && <small>Before: {show(before.kpi[key])}</small>}
     </div>)}</section>
-    <section className="card" aria-labelledby="sl-services-heading">
+    <div className="sl-service-workspace">
+    <section ref={tableRef} className="card" aria-labelledby="sl-services-heading">
       <div className="sec-head"><h2 id="sl-services-heading">Service demand and capacity</h2><span className="muted">Before changes · weekly hours · 90% planning limit</span></div>
       <table className="tbl stack sl-services">
         <thead><tr><th scope="col">Service</th><th scope="col">Demand / capacity</th><th scope="col">Load</th><th scope="col">Right first time</th><th scope="col">What needs attention</th><th scope="col">Details</th></tr></thead>
@@ -72,14 +98,17 @@ export default function ServiceLeadership({ state, setState, onOpenSupport }) {
           <td data-label="Load"><LoadBar load={s.load} name={s.name} /></td>
           <td data-label="Right first time" className="num">{percent(s.rightFirstTime)}</td>
           <td data-label="Attention"><span className={s.load > .9 || s.worstQueue?.load > .9 ? 'sl-flag' : ''}><Icon k={s.load > .9 || s.worstQueue?.load > .9 ? 'priority' : 'done'} size={13} />{s.id === 'desk' && s.worstQueue.load > .9 ? `${s.worstQueue.name}: ${percent(s.worstQueue.load)} load` : s.load > .9 ? 'Not enough trained people' : s.load > .85 ? 'Close to its limit' : 'Within limit'}</span></td>
-          <td><button className="btn small" aria-label={`View ${s.name.toLowerCase()}`} aria-pressed={serviceId === s.id} onClick={() => patch({ serviceId: s.id })}>View</button>{s.id === 'desk' && <button className="btn small" onClick={onOpenSupport}>Open Support operations</button>}</td>
+          <td><button className="btn small" aria-label={`View ${s.name.toLowerCase()}`} aria-pressed={serviceId === s.id} aria-controls="sl-selected-service" data-service-view={s.id} onClick={() => viewService(s.id)}>View</button>{s.id === 'desk' && <button className="btn small" onClick={onOpenSupport}>Open Support operations</button>}</td>
         </tr>)}</tbody>
       </table>
     </section>
-    <section className="card sl-detail" aria-label="Selected service">
-      <h2>{row.name}</h2><p>{row.owner} · {hours(row.demand)} weekly demand against {hours(row.capacity)} capacity · {percent(row.rightFirstTime)} right first time.</p>
-      {row.id === 'onboarding' ? <p>Test the five supply changes below. Their effect starts in different weeks.</p> : row.id === 'desk' ? <><p>Queue-level staffing and fixes are in Support operations. The table above uses the matching scenario before any desk changes.</p><button className="btn small" onClick={onOpenSupport}>Open matching support scenario</button></> : <><p>This service has no queue-level workspace yet. Supply-change comparisons in this slice cover onboarding and training.</p><button className="btn small" onClick={() => patch({ serviceId: 'onboarding' })}>View onboarding changes</button></>}
+    <section ref={detailRef} id="sl-selected-service" className="card sl-detail" aria-label="Selected service" data-updated={detailUpdated || undefined}>
+      <p className="sl-detail-status" role="status" aria-live="polite" aria-atomic="true">{detailUpdated ? <><Icon k="done" size={14} />Details updated: {row.name}</> : 'Selected service'}</p>
+      <h2 tabIndex={-1}>{row.name}</h2><p>{row.owner} · {hours(row.demand)} weekly demand against {hours(row.capacity)} capacity · {percent(row.rightFirstTime)} right first time.</p>
+      {row.id === 'onboarding' ? <p>Test the five supply changes below. Their effect starts in different weeks.</p> : row.id === 'desk' ? <><p>Queue-level staffing and fixes are in Support operations. The table above uses the matching scenario before any desk changes.</p><button className="btn small" onClick={onOpenSupport}>Open matching support scenario</button></> : <><p>This service has no queue-level workspace yet. Supply-change comparisons in this slice cover onboarding and training.</p><button className="btn small" onClick={() => viewService('onboarding')}>View onboarding changes</button></>}
+      <button className="btn small sl-detail-return" onClick={returnToServices}>Back to service table</button>
     </section>
+    </div>
     <section className="card" aria-labelledby="sl-changes-heading">
       <div className="sec-head"><h2 id="sl-changes-heading">What to change: onboarding and training</h2><button className="btn small primary" disabled={isPlan} onClick={() => patch({ selected: [...COMBINED_PLAN], serviceId: 'onboarding' })}>{isPlan ? 'Combined plan selected' : 'Test borrow, train and automate'}</button></div>
       <p className="muted">Ranked by waiting work removed by week {before.horizon.weeks}. Each estimate tests one change alone; combined demand cuts multiply.</p>
