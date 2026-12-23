@@ -73,7 +73,7 @@ export default function ServiceTrend({ name, before, after, changed, starts }) {
     <svg width={width} height={HEIGHT} role="img" aria-label={`${name}, sample projection. ${reading}.`} onPointerMove={point} onPointerDown={point} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setPicked(null); }}>
       {[0, flowMax / 2, flowMax].map((v) => <g key={v}><line className="sl-grid" x1={LEFT} x2={width - RIGHT} y1={yFlow(v)} y2={yFlow(v)} /><text className="sl-tick end" x={LEFT - 8} y={yFlow(v) + 4}>{v.toLocaleString('en-US')}</text></g>)}
       {[0, waitMax].map((v) => <g key={v}><line className="sl-grid" x1={LEFT} x2={width - RIGHT} y1={yWait(v)} y2={yWait(v)} /><text className="sl-tick end" x={LEFT - 8} y={yWait(v) + 4}>{v.toLocaleString('en-US')}</text></g>)}
-      <text className="sl-panel end" x={width - RIGHT} y={waitTop - 8}>Hours waiting at week end</text>
+      <text className="sl-panel end" x={x(count) - 10} y={waitTop - 8}>Hours waiting at week end</text>
       {gap}
       <line className="sl-cross" x1={x(week)} x2={x(week)} y1={TOP} y2={waitTop + WAIT} />
       {starts.map((s, i) => <g key={s.id}>
@@ -87,7 +87,7 @@ export default function ServiceTrend({ name, before, after, changed, starts }) {
       {count > 1 && <><circle className="sl-dot demand" cx={x(week)} cy={yFlow(now.demand)} r="4.5" /><circle className="sl-dot capacity" cx={x(week)} cy={yFlow(now.capacity)} r="4.5" /><circle className="sl-dot waiting" cx={x(week)} cy={yWait(now.waiting)} r="4.5" /></>}
       {after.map((_, i) => (i % every === 0 || i === count - 1) && <text key={i} className={`sl-tick mid${i + 1 === week ? ' on' : ''}`} x={x(i + 1)} y={HEIGHT - 6}>{i + 1}</text>)}
       <text className="sl-tick" x="0" y={HEIGHT - 6}>Week</text>
-      <text className="sl-panel end" x={width - RIGHT} y={TOP + FLOW - 7}>Hours a week</text>
+      <text className="sl-panel end" x={x(count) - 10} y={TOP + FLOW - 7}>Hours a week</text>
     </svg>
     {count > 1 && <label className="sl-scrub" style={{ paddingLeft: LEFT + band / 2 - 8, paddingRight: RIGHT + band / 2 - 8 }}><span>Read a week</span>
       <input type="range" min="1" max={count} value={week} aria-valuetext={reading} onChange={(e) => setPicked(Number(e.target.value))} />
