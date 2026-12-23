@@ -143,3 +143,16 @@ export function leadershipContext(options = {}) {
   }]));
   return { signals, trends, rows, period: after.horizon.weeks === 1 ? 'One projected week; no time comparison' : `Projected week 1 → ${after.horizon.weeks}` };
 }
+
+// Three views of the existing projection: weekly demand/capacity (flows) and
+// waiting work at week end (balance), all in hours. No new sample inputs.
+export function projectionSeries(result) {
+  const series = [
+    { id: 'demand', name: 'Demand', unit: 'h / week', values: result.weeks.map((w) => w.demand) },
+    { id: 'capacity', name: 'Capacity', unit: 'h / week', values: result.weeks.map((w) => w.capacity) },
+    { id: 'waiting', name: 'Waiting work', unit: 'h at week end', values: result.weeks.map((w) => w.waiting) },
+  ];
+  const max = Math.max(1, ...series.flatMap((s) => s.values));
+  const step = 10 ** Math.floor(Math.log10(max)) / 2;
+  return { series, maxHours: Math.ceil(max / step) * step, weeks: result.horizon.weeks };
+}

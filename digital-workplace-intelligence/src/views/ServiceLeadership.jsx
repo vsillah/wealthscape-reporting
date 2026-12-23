@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ASSUMPTIONS, COMBINED_PLAN, HORIZONS, SCENARIOS, initialLeadershipState, leadershipContext, recommendations, simulate } from '../serviceLeadershipModel.js';
 import { Filter, Icon, Label, WsHead } from '../ui.jsx';
 import './ServiceLeadership.css';
+import ServiceLeadershipProjection from './ServiceLeadershipProjection.jsx';
 
 const hours = (n) => `${Math.round(n).toLocaleString('en-US')} h`;
 const percent = (n) => `${Math.round(n * 100)}%`;
@@ -24,16 +25,15 @@ function LoadBar({ load, name }) {
 }
 
 function Signal({ value }) {
-  return <span className={`sl-signal ${value.tone}`} title={value.basis}><Icon k={value.tone === 'good' ? 'done' : 'priority'} size={12} />{value.label}<span className="sr">: {value.basis}</span></span>;
+  const label = value.tone === 'good' ? 'Good' : value.tone === 'warn' ? 'Watch' : 'Needs attention';
+  return <span className={`sl-signal ${value.tone}`} role="img" aria-label={`${label}: ${value.basis}`} title={`${label}: ${value.basis}`}><Icon k={value.tone === 'good' ? 'done' : value.tone === 'warn' ? 'waiting' : 'priority'} size={16} /></span>;
 }
 function Trend({ value, metric }) {
   const ratio = ['utilization', 'rightFirstTime', 'load'].includes(metric);
   const magnitude = Math.abs(value.delta);
   const amount = ratio ? `${(magnitude * 100).toFixed(1)} pp` : metric === 'goodPerHour' ? magnitude.toFixed(magnitude > 0 && magnitude < .01 ? 3 : 2) : metric === 'costPerUser' ? `$${magnitude.toFixed(2)}` : hours(magnitude);
   const delta = value.direction === 'Single week' ? 'no interval' : `${value.delta > 0 ? '+' : value.delta < 0 ? '−' : ''}${amount}`;
-  const min = Math.min(...value.values), max = Math.max(...value.values);
-  const points = value.values.map((n, i) => `${i * 48 / Math.max(1, value.values.length - 1)},${16 - (n - min) / (max - min || 1) * 12}`).join(' ');
-  return <span className="sl-trend"><svg viewBox="0 0 50 20" aria-hidden="true"><polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" /></svg><span>{value.direction} · {delta}</span></span>;
+  return <span className="sl-trend" role="img" aria-label={`${value.direction}: ${delta}`} title={`${value.direction}: ${delta}`}><span aria-hidden="true">{value.direction === 'Single week' ? '—' : value.delta > 0 ? '↗' : value.delta < 0 ? '↘' : '→'} {delta}</span></span>;
 }
 
 export default function ServiceLeadership({ state, setState, onOpenSupport }) {
@@ -98,11 +98,11 @@ export default function ServiceLeadership({ state, setState, onOpenSupport }) {
         {constrained && <button className="btn small primary" onClick={() => patch({ selected: [best.id], serviceId: 'onboarding' })} disabled={selected.length === 1 && selected[0] === best.id}>Test this change</button>}
       </div>
     </section>
-    <details className="card sl-context"><summary>Planning signals and projected trends</summary><p>Coverage: Good at or below 90% load; Watch above 90%; Needs attention above 100%. Demand, capacity and utilization share this planning signal. Waiting work needs attention if any remains at the horizon end. Quality, good work per hour and cost compare with the same scenario before changes: Reference met or Watch, with no approved business target.</p><p>{context.period}. Lines and deltas come from the weekly sample simulation, not historical telemetry. A single week has no time comparison. Demand falling, capacity rising, lower load, less waiting and lower cost are favorable directions; read them with quality. A good total can still hide an overloaded service or queue. pp means percentage points.</p></details>
     <p className="sl-period">{context.period} · synthetic projection</p>
     <section className="sl-measures" aria-label="Seven service measures">{MEASURES.map(([key, name, show, unit]) => <div className="card" key={key}>
-      <h2>{name}</h2><Signal value={context.signals[key]} /><strong className="num">{show(after.kpi[key])}</strong><small>{unit}</small><Trend value={context.trends[key]} metric={key} />{changed && <small>Before: {show(before.kpi[key])}</small>}
+      <h2>{name}<Signal value={context.signals[key]} /></h2><strong className="num">{show(after.kpi[key])}</strong><small>{unit}</small><Trend value={context.trends[key]} metric={key} />{changed && <small>Before: {show(before.kpi[key])}</small>}
     </div>)}</section>
+    <ServiceLeadershipProjection key={`${scenarioId}-${horizonId}`} result={after} scenarioName={SCENARIOS.find((s) => s.id === scenarioId).name} />
     <div className="sl-service-workspace">
     <section ref={tableRef} className="card" aria-labelledby="sl-services-heading">
       <div className="sec-head"><h2 id="sl-services-heading">Service demand and capacity</h2><span className="muted">{changed ? 'Selected plan, final week' : 'Before changes'} · weekly hours · 90% limit</span></div>
@@ -111,10 +111,10 @@ export default function ServiceLeadership({ state, setState, onOpenSupport }) {
         <thead><tr><th scope="col">Service</th><th scope="col">Demand / capacity</th><th scope="col">Load</th><th scope="col">Right first time</th><th scope="col">What needs attention</th><th scope="col">Projected load trend</th><th scope="col">Details</th></tr></thead>
         <tbody>{[...after.services].sort((a, b) => (b.demand - b.capacity) - (a.demand - a.capacity)).map((s) => <tr key={s.id} id={`sl-service-${s.id}`} data-selected={s.id === serviceId || undefined}>
           <td><b>{s.name}</b><small>Baseline {s.people} people · {s.area}</small></td>
-          <td data-label="Demand / capacity" className="num">{hours(s.demand)} / {hours(s.capacity)}<Signal value={context.rows[s.id].load} /></td>
-          <td data-label="Load"><LoadBar load={s.load} name={s.name} /><Signal value={context.rows[s.id].load} /></td>
-          <td data-label="Right first time" className="num">{percent(s.rightFirstTime)}<Signal value={context.rows[s.id].quality} /></td>
-          <td data-label="Attention"><span className={s.load > .9 || s.worstQueue?.load > .9 ? 'sl-flag' : ''}><Icon k={s.load > .9 || s.worstQueue?.load > .9 ? 'priority' : 'done'} size={13} />{s.id === 'desk' && s.worstQueue.load > .9 ? `${s.worstQueue.name}: ${percent(s.worstQueue.load)} load` : s.load > .9 ? 'Not enough trained people' : s.load > .85 ? 'Close to its limit' : 'Within limit'}</span></td>
+          <td data-label="Demand / capacity" className="num"><span className="sl-cellvalue">{hours(s.demand)} / {hours(s.capacity)}<Signal value={context.rows[s.id].load} /></span></td>
+          <td data-label="Load"><span className="sl-cellvalue"><LoadBar load={s.load} name={s.name} /><Signal value={context.rows[s.id].load} /></span></td>
+          <td data-label="Right first time" className="num"><span className="sl-cellvalue">{percent(s.rightFirstTime)}<Signal value={context.rows[s.id].quality} /></span></td>
+          <td data-label="Attention">{s.id === 'desk' && s.worstQueue.load > .9 ? <span className="sl-flag"><Icon k="priority" size={13} />{s.worstQueue.name}: {percent(s.worstQueue.load)} load</span> : s.load > .9 ? <span className="sl-flag"><Icon k="priority" size={13} />Not enough trained people</span> : <><span aria-hidden="true">—</span><span className="sr">No additional constraint flagged</span></>}</td>
           <td data-label="Load trend"><Trend value={context.rows[s.id].trend} metric="load" /></td>
           <td><button className="btn small" aria-label={`View ${s.name.toLowerCase()}`} aria-pressed={serviceId === s.id} aria-controls="sl-selected-service" data-service-view={s.id} onClick={() => viewService(s.id)}>View</button>{s.id === 'desk' && <button className="btn small" onClick={onOpenSupport}>Open Support operations</button>}</td>
         </tr>)}</tbody>
@@ -150,9 +150,13 @@ export default function ServiceLeadership({ state, setState, onOpenSupport }) {
       <li>Weekly demand includes rework. Waiting work starts at zero and carries forward as max(0, prior waiting + demand − capacity). Scenario demand stays constant.</li>
       <li>Changes build evenly from their first week. Borrowing removes 30 hours from on-site support and adds 24 hours to onboarding. Training, automation and product demand cuts multiply.</li>
       <li>Support desk numbers come from the Support operations model before staffing or action changes. A healthy total can hide its overloaded notes queue.</li>
-      <li>Demand and capacity measures average the selected horizon. Load bars show the baseline week; the before-and-after section shows the plan’s final week.</li>
+      <li>Demand and capacity measures average the selected horizon. Service rows show the final projected week when changes are selected; otherwise they show the baseline. The graph uses those same weekly projections.</li>
       <li>Quality stays fixed in this sample. Good work excludes reopened items and is limited by capacity. Treat supply improvements as assumptions to check alongside quality.</li>
       <li>Cost per user is a monthly equivalent: pay, tools and monthly change costs, plus one-off costs spread across the horizon. Selected one-off costs are committed immediately; monthly change costs start when the change begins to help.</li>
     </ul></details>
+    <section className="card sl-context" aria-label="Planning signal key">
+      <div className="sl-signal-key"><b>Planning key</b><span><Signal value={{ tone: 'good', basis: 'Within the planning limit or meets the sample reference' }} />Good</span><span><Signal value={{ tone: 'warn', basis: 'Above the planning limit or worse than the sample reference' }} />Watch</span><span><Signal value={{ tone: 'bad', basis: 'Demand exceeds capacity or waiting work remains' }} />Needs attention</span></div>
+      <details><summary>Planning signals and projected trends</summary><p>Coverage: Good at or below 90% load; Watch above 90% through 100%; Needs attention above capacity. Waiting work needs attention if any remains at the horizon end. Quality, good work per hour and cost compare with the same scenario before changes, with no approved business target.</p><p>All figures and projections are synthetic, not historical telemetry. Arrow deltas compare projected week 1 with the final week; one week has no interval. Read efficiency and cost with quality. A good total can hide a bad service or queue. pp means percentage points.</p></details>
+    </section>
   </div>;
 }

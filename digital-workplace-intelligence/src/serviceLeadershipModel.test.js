@@ -131,3 +131,27 @@ test('waiting worsens without action, improves with the quarter plan, and retain
   assert.equal(leadershipContext({ horizonId: 'month', selected: COMBINED_PLAN }).signals.waiting.label, 'Needs attention');
   assert.equal(leadershipContext({ scenarioId: 'normal' }).trends.waiting.direction, 'Stable');
 });
+
+test('chart series use the existing weekly demand/capacity flows and waiting balance without new inputs', async () => {
+  const { projectionSeries } = await import('./serviceLeadershipModel.js');
+  for (const scenarioId of ['normal', 'release']) for (const horizonId of ['week', 'month', 'quarter']) for (const selected of [[], COMBINED_PLAN]) {
+    const result = simulate({ scenarioId, horizonId, selected }), chart = projectionSeries(result);
+    assert.deepEqual(chart, projectionSeries(result));
+    assert.equal(chart.weeks, result.weeks.length);
+    assert.deepEqual(chart.series.map((s) => s.id), ['demand', 'capacity', 'waiting']);
+    for (const series of chart.series) {
+      assert.equal(series.values.length, chart.weeks);
+      assert.deepEqual(series.values, result.weeks.map((w) => w[series.id]));
+      assert.ok(series.values.every((n) => Number.isFinite(n) && n >= 0 && n <= chart.maxHours));
+    }
+  }
+});
+test('the chart preserves the release backlog and quarter recovery instead of fabricating historical trends', async () => {
+  const { projectionSeries } = await import('./serviceLeadershipModel.js');
+  const before = projectionSeries(simulate());
+  const after = projectionSeries(simulate({ selected: COMBINED_PLAN }));
+  assert.equal(Math.round(before.series[2].values.at(-1)), 1135);
+  assert.equal(after.series[2].values[10], 0);
+  assert.equal(after.series[2].values.at(-1), 0);
+  assert.equal(projectionSeries(simulate({ horizonId: 'week' })).series[0].values.length, 1);
+});
