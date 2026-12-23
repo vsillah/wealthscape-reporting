@@ -1,7 +1,8 @@
-import React from 'react';
-import { ASSUMPTIONS, COMBINED_PLAN, HORIZONS, SCENARIOS, initialLeadershipState, recommendations, simulate } from '../serviceLeadershipModel.js';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ASSUMPTIONS, COMBINED_PLAN, HORIZONS, SCENARIOS, initialLeadershipState, leadershipContext, recommendations, simulate } from '../serviceLeadershipModel.js';
 import { Filter, Icon, Label, WsHead } from '../ui.jsx';
 import './ServiceLeadership.css';
+import ServiceLeadershipProjection from './ServiceLeadershipProjection.jsx';
 
 const hours = (n) => `${Math.round(n).toLocaleString('en-US')} h`;
 const percent = (n) => `${Math.round(n * 100)}%`;
@@ -23,16 +24,54 @@ function LoadBar({ load, name }) {
   </div>;
 }
 
+function Signal({ value }) {
+  const label = value.tone === 'good' ? 'Good' : value.tone === 'warn' ? 'Watch' : 'Needs attention';
+  return <span className={`sl-signal ${value.tone}`} role="img" aria-label={`${label}: ${value.basis}`} title={`${label}: ${value.basis}`}><Icon k={value.tone === 'good' ? 'done' : value.tone === 'warn' ? 'waiting' : 'priority'} size={16} /></span>;
+}
+function Trend({ value, metric }) {
+  const ratio = ['utilization', 'rightFirstTime', 'load'].includes(metric);
+  const magnitude = Math.abs(value.delta);
+  const amount = ratio ? `${(magnitude * 100).toFixed(1)} pp` : metric === 'goodPerHour' ? magnitude.toFixed(magnitude > 0 && magnitude < .01 ? 3 : 2) : metric === 'costPerUser' ? `$${magnitude.toFixed(2)}` : hours(magnitude);
+  const delta = value.direction === 'Single week' ? 'no interval' : `${value.delta > 0 ? '+' : value.delta < 0 ? '−' : ''}${amount}`;
+  return <span className="sl-trend" role="img" aria-label={`${value.direction}: ${delta}`} title={`${value.direction}: ${delta}`}><span aria-hidden="true">{value.direction === 'Single week' ? '—' : value.delta > 0 ? '↗' : value.delta < 0 ? '↘' : '→'} {delta}</span></span>;
+}
+
 export default function ServiceLeadership({ state, setState, onOpenSupport }) {
   const { scenarioId, horizonId, selected, serviceId } = state;
+  const detailRef = useRef(null);
+  const tableRef = useRef(null);
+  const [viewRequest, setViewRequest] = useState(0);
+  const [detailUpdated, setDetailUpdated] = useState(false);
+  const viewService = (id) => {
+    setState((previous) => ({ ...previous, serviceId: id }));
+    setViewRequest((request) => request + 1);
+  };
+  useLayoutEffect(() => {
+    if (!viewRequest) return;
+    const detail = detailRef.current;
+    detail.querySelector('h2').focus({ preventScroll: true });
+    detail.scrollIntoView({ block: window.matchMedia('(min-width: 1200px)').matches ? 'nearest' : 'start', behavior: 'instant' });
+    setDetailUpdated(true);
+  }, [viewRequest]);
+  useEffect(() => {
+    if (!viewRequest) return;
+    const timeout = window.setTimeout(() => setDetailUpdated(false), 4000);
+    return () => window.clearTimeout(timeout);
+  }, [viewRequest]);
+  const returnToServices = () => {
+    const button = tableRef.current.querySelector(`[data-service-view="${serviceId}"]`);
+    button.focus({ preventScroll: true });
+    button.scrollIntoView({ block: 'center', behavior: 'instant' });
+  };
   const patch = (values) => setState((previous) => ({ ...previous, ...values }));
   const before = simulate({ scenarioId, horizonId });
   const after = simulate(state);
+  const context = leadershipContext(state);
   const ranked = recommendations(state);
   const best = ranked[0];
   const constraint = [...before.services].sort((a, b) => (b.demand - b.capacity) - (a.demand - a.capacity))[0];
   const constrained = constraint.load > ASSUMPTIONS.loadLimit;
-  const row = before.services.find((s) => s.id === serviceId);
+  const row = after.services.find((s) => s.id === serviceId);
   const toggle = (id) => setState((previous) => ({ ...previous, selected: previous.selected.includes(id) ? previous.selected.filter((x) => x !== id) : [...previous.selected, id] }));
   const changed = selected.length > 0;
   const isPlan = COMBINED_PLAN.length === selected.length && COMBINED_PLAN.every((id) => selected.includes(id));
@@ -59,27 +98,35 @@ export default function ServiceLeadership({ state, setState, onOpenSupport }) {
         {constrained && <button className="btn small primary" onClick={() => patch({ selected: [best.id], serviceId: 'onboarding' })} disabled={selected.length === 1 && selected[0] === best.id}>Test this change</button>}
       </div>
     </section>
+    <p className="sl-period">{context.period} · synthetic projection</p>
     <section className="sl-measures" aria-label="Seven service measures">{MEASURES.map(([key, name, show, unit]) => <div className="card" key={key}>
-      <h2>{name}</h2><strong className="num">{show(after.kpi[key])}</strong><small>{unit}</small>{changed && <small>Before: {show(before.kpi[key])}</small>}
+      <h2>{name}<Signal value={context.signals[key]} /></h2><strong className="num">{show(after.kpi[key])}</strong><small>{unit}</small><Trend value={context.trends[key]} metric={key} />{changed && <small>Before: {show(before.kpi[key])}</small>}
     </div>)}</section>
-    <section className="card" aria-labelledby="sl-services-heading">
-      <div className="sec-head"><h2 id="sl-services-heading">Service demand and capacity</h2><span className="muted">Before changes · weekly hours · 90% planning limit</span></div>
+    <ServiceLeadershipProjection key={`${scenarioId}-${horizonId}`} result={after} scenarioName={SCENARIOS.find((s) => s.id === scenarioId).name} />
+    <div className="sl-service-workspace">
+    <section ref={tableRef} className="card" aria-labelledby="sl-services-heading">
+      <div className="sec-head"><h2 id="sl-services-heading">Service demand and capacity</h2><span className="muted">{changed ? 'Selected plan, final week' : 'Before changes'} · weekly hours · 90% limit</span></div>
+      <p className="sl-period">{context.period} · synthetic projection</p>
       <table className="tbl stack sl-services">
-        <thead><tr><th scope="col">Service</th><th scope="col">Demand / capacity</th><th scope="col">Load</th><th scope="col">Right first time</th><th scope="col">What needs attention</th><th scope="col">Details</th></tr></thead>
-        <tbody>{[...before.services].sort((a, b) => (b.demand - b.capacity) - (a.demand - a.capacity)).map((s) => <tr key={s.id} id={`sl-service-${s.id}`} data-selected={s.id === serviceId || undefined}>
-          <td><b>{s.name}</b><small>{s.people} people · {s.area}</small></td>
-          <td data-label="Demand / capacity" className="num">{hours(s.demand)} / {hours(s.capacity)}</td>
-          <td data-label="Load"><LoadBar load={s.load} name={s.name} /></td>
-          <td data-label="Right first time" className="num">{percent(s.rightFirstTime)}</td>
-          <td data-label="Attention"><span className={s.load > .9 || s.worstQueue?.load > .9 ? 'sl-flag' : ''}><Icon k={s.load > .9 || s.worstQueue?.load > .9 ? 'priority' : 'done'} size={13} />{s.id === 'desk' && s.worstQueue.load > .9 ? `${s.worstQueue.name}: ${percent(s.worstQueue.load)} load` : s.load > .9 ? 'Not enough trained people' : s.load > .85 ? 'Close to its limit' : 'Within limit'}</span></td>
-          <td><button className="btn small" aria-label={`View ${s.name.toLowerCase()}`} aria-pressed={serviceId === s.id} onClick={() => patch({ serviceId: s.id })}>View</button>{s.id === 'desk' && <button className="btn small" onClick={onOpenSupport}>Open Support operations</button>}</td>
+        <thead><tr><th scope="col">Service</th><th scope="col">Demand / capacity</th><th scope="col">Load</th><th scope="col">Right first time</th><th scope="col">What needs attention</th><th scope="col">Projected load trend</th><th scope="col">Details</th></tr></thead>
+        <tbody>{[...after.services].sort((a, b) => (b.demand - b.capacity) - (a.demand - a.capacity)).map((s) => <tr key={s.id} id={`sl-service-${s.id}`} data-selected={s.id === serviceId || undefined}>
+          <td><b>{s.name}</b><small>Baseline {s.people} people · {s.area}</small></td>
+          <td data-label="Demand / capacity" className="num"><span className="sl-cellvalue">{hours(s.demand)} / {hours(s.capacity)}<Signal value={context.rows[s.id].load} /></span></td>
+          <td data-label="Load"><span className="sl-cellvalue"><LoadBar load={s.load} name={s.name} /><Signal value={context.rows[s.id].load} /></span></td>
+          <td data-label="Right first time" className="num"><span className="sl-cellvalue">{percent(s.rightFirstTime)}<Signal value={context.rows[s.id].quality} /></span></td>
+          <td data-label="Attention">{s.id === 'desk' && s.worstQueue.load > .9 ? <span className="sl-flag"><Icon k="priority" size={13} />{s.worstQueue.name}: {percent(s.worstQueue.load)} load</span> : s.load > .9 ? <span className="sl-flag"><Icon k="priority" size={13} />Not enough trained people</span> : <><span aria-hidden="true">—</span><span className="sr">No additional constraint flagged</span></>}</td>
+          <td data-label="Load trend"><Trend value={context.rows[s.id].trend} metric="load" /></td>
+          <td><button className="btn small" aria-label={`View ${s.name.toLowerCase()}`} aria-pressed={serviceId === s.id} aria-controls="sl-selected-service" data-service-view={s.id} onClick={() => viewService(s.id)}>View</button>{s.id === 'desk' && <button className="btn small" onClick={onOpenSupport}>Open Support operations</button>}</td>
         </tr>)}</tbody>
       </table>
     </section>
-    <section className="card sl-detail" aria-label="Selected service">
-      <h2>{row.name}</h2><p>{row.owner} · {hours(row.demand)} weekly demand against {hours(row.capacity)} capacity · {percent(row.rightFirstTime)} right first time.</p>
-      {row.id === 'onboarding' ? <p>Test the five supply changes below. Their effect starts in different weeks.</p> : row.id === 'desk' ? <><p>Queue-level staffing and fixes are in Support operations. The table above uses the matching scenario before any desk changes.</p><button className="btn small" onClick={onOpenSupport}>Open matching support scenario</button></> : <><p>This service has no queue-level workspace yet. Supply-change comparisons in this slice cover onboarding and training.</p><button className="btn small" onClick={() => patch({ serviceId: 'onboarding' })}>View onboarding changes</button></>}
+    <section ref={detailRef} id="sl-selected-service" className="card sl-detail" aria-label="Selected service" data-updated={detailUpdated || undefined}>
+      <p className="sl-detail-status" role="status" aria-live="polite" aria-atomic="true">{detailUpdated ? <><Icon k="done" size={14} />Details updated: {row.name}</> : 'Selected service'}</p>
+      <h2 tabIndex={-1}>{row.name}</h2><p>{row.owner} · {hours(row.demand)} weekly demand against {hours(row.capacity)} capacity · {percent(row.rightFirstTime)} right first time.</p>
+      {row.id === 'onboarding' ? <p>Test the five supply changes below. Their effect starts in different weeks.</p> : row.id === 'desk' ? <><p>Queue-level staffing and fixes are in Support operations. The table above uses the matching scenario before any desk changes.</p><button className="btn small" onClick={onOpenSupport}>Open matching support scenario</button></> : <><p>This service has no queue-level workspace yet. Supply-change comparisons in this slice cover onboarding and training.</p><button className="btn small" onClick={() => viewService('onboarding')}>View onboarding changes</button></>}
+      <button className="btn small sl-detail-return" onClick={returnToServices}>Back to service table</button>
     </section>
+    </div>
     <section className="card" aria-labelledby="sl-changes-heading">
       <div className="sec-head"><h2 id="sl-changes-heading">What to change: onboarding and training</h2><button className="btn small primary" disabled={isPlan} onClick={() => patch({ selected: [...COMBINED_PLAN], serviceId: 'onboarding' })}>{isPlan ? 'Combined plan selected' : 'Test borrow, train and automate'}</button></div>
       <p className="muted">Ranked by waiting work removed by week {before.horizon.weeks}. Each estimate tests one change alone; combined demand cuts multiply.</p>
@@ -103,9 +150,13 @@ export default function ServiceLeadership({ state, setState, onOpenSupport }) {
       <li>Weekly demand includes rework. Waiting work starts at zero and carries forward as max(0, prior waiting + demand − capacity). Scenario demand stays constant.</li>
       <li>Changes build evenly from their first week. Borrowing removes 30 hours from on-site support and adds 24 hours to onboarding. Training, automation and product demand cuts multiply.</li>
       <li>Support desk numbers come from the Support operations model before staffing or action changes. A healthy total can hide its overloaded notes queue.</li>
-      <li>Demand and capacity measures average the selected horizon. Load bars show the baseline week; the before-and-after section shows the plan’s final week.</li>
+      <li>Demand and capacity measures average the selected horizon. Service rows show the final projected week when changes are selected; otherwise they show the baseline. The graph uses those same weekly projections.</li>
       <li>Quality stays fixed in this sample. Good work excludes reopened items and is limited by capacity. Treat supply improvements as assumptions to check alongside quality.</li>
       <li>Cost per user is a monthly equivalent: pay, tools and monthly change costs, plus one-off costs spread across the horizon. Selected one-off costs are committed immediately; monthly change costs start when the change begins to help.</li>
     </ul></details>
+    <section className="card sl-context" aria-label="Planning signal key">
+      <div className="sl-signal-key"><b>Planning key</b><span><Signal value={{ tone: 'good', basis: 'Within the planning limit or meets the sample reference' }} />Good</span><span><Signal value={{ tone: 'warn', basis: 'Above the planning limit or worse than the sample reference' }} />Watch</span><span><Signal value={{ tone: 'bad', basis: 'Demand exceeds capacity or waiting work remains' }} />Needs attention</span></div>
+      <details><summary>Planning signals and projected trends</summary><p>Coverage: Good at or below 90% load; Watch above 90% through 100%; Needs attention above capacity. Waiting work needs attention if any remains at the horizon end. Quality, good work per hour and cost compare with the same scenario before changes, with no approved business target.</p><p>All figures and projections are synthetic, not historical telemetry. Arrow deltas compare projected week 1 with the final week; one week has no interval. Read efficiency and cost with quality. A good total can hide a bad service or queue. pp means percentage points.</p></details>
+    </section>
   </div>;
 }

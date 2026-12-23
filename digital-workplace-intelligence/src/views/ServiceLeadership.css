@@ -56,3 +56,75 @@
 .sl-horizon .seg { background: var(--sunken); border: 1px solid var(--line); gap: 3px; }
 .sl-horizon .seg button { color: var(--ink-2); padding: 7px 12px; font-size: 12px; }
 .sl-horizon .seg button[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); }
+
+/* Keep the result beside its source table on wide screens. Focus and scroll
+   expose it below the table at narrower widths, without animated movement. */
+.sl-service-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.sl-service-workspace > * { min-width: 0; }
+.sl-detail { scroll-margin-top: 135px; }
+.sl-detail h2 { scroll-margin-top: 135px; }
+.sl-detail h2:focus { outline: 2px solid var(--accent); outline-offset: 5px; }
+.sl-detail-status { min-height: 22px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); }
+.sl-detail[data-updated] { border: 2px solid var(--accent); padding: 13px 15px; }
+.sl-detail-return { margin-top: 10px; }
+@media (min-width: 1200px) {
+  .sl-service-workspace { grid-template-columns: minmax(0, 1fr) 280px; }
+  .sl-detail { position: sticky; top: 90px; }
+  .sl-detail-return { display: none; }
+}
+.sl-signal.good { color: var(--good); }
+.sl-signal.warn { color: var(--warn); }
+.sl-signal.bad { color: var(--bad); }
+.sl-trend { display: flex; align-items: center; gap: 5px; font-size: 11px; line-height: 1.4; color: var(--ink-2); }
+.sl-context p { margin: 8px 0; max-width: 105ch; font-size: 12px; }
+.sl-context summary { font-size: 13px; font-weight: 600; }
+.sl-period { font-size: 11px; color: var(--ink-2); margin: 4px 0 10px; }
+.sl-services th:first-child { width: 18%; }
+.sl-services th:nth-child(2) { width: 15%; }
+.sl-services th:nth-child(3) { width: 14%; }
+.sl-services th:nth-child(4) { width: 13%; }
+.sl-services th:nth-child(5) { width: 15%; }
+.sl-services th:nth-child(6) { width: 12%; }
+/* One shared key replaces repeated status copy. */
+.sl-signal { display: inline-grid; place-items: center; width: 20px; height: 20px; margin: 0; flex: none; }
+.sl-measures h2 { justify-content: space-between; align-items: start; }
+.sl-signal-key { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; font-size: 12px; }
+.sl-signal-key > span { display: inline-flex; gap: 5px; align-items: center; }
+.sl-context details { margin-top: 10px; }
+.sl-context summary { color: var(--ink-2); font-size: 12px; font-weight: 400; }
+.sl-cellvalue { display: flex; align-items: center; gap: 5px; }
+.sl-cellvalue .sl-load { flex: 1; min-width: 0; }
+.sl-projection .sec-head { align-items: start; }
+.sl-projection .sl-period { margin: 5px 0 0; }
+.sl-chart-direction { max-width: 38ch; color: var(--ink-2); font-size: 12px; }
+.sl-series-key { display: flex; flex-wrap: wrap; gap: 12px 28px; list-style: none; padding: 0; margin: 20px 0 12px; }
+.sl-series-key li { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }
+.sl-series-key small { font-weight: 400; }
+.sl-series-demand { color: var(--c2); }
+.sl-series-capacity { color: var(--accent); }
+.sl-series-waiting { color: var(--warn); }
+.sl-series-key line, .sl-chart-line { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linejoin: round; }
+.sl-series-capacity .sl-chart-line, .sl-series-capacity line { stroke-dasharray: 8 5; }
+.sl-series-waiting .sl-chart-line, .sl-series-waiting line { stroke-dasharray: 2 4; stroke-linecap: round; }
+.sl-plot { width: 100%; min-width: 0; }
+.sl-plot > svg { display: block; width: 100%; overflow: visible; }
+.sl-chart-axis line { stroke: var(--line); stroke-width: 1; }
+.sl-chart-axis text, .sl-chart-axis-label { fill: var(--ink-2); font-size: 11px; }
+.sl-chart-cursor { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 5; opacity: .65; }
+.sl-chart-point { fill: var(--surface); stroke: currentColor; stroke-width: 2.5; }
+.sl-chart-inspector { display: flex; gap: 20px; align-items: center; font-size: 12px; margin: 8px 0 14px; }
+.sl-chart-inspector input { flex: 1; min-width: 0; accent-color: var(--accent); cursor: pointer; }
+.sl-chart-inspector input:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.sl-chart-readout { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); margin: 0; padding: 14px 0; border-block: 1px solid var(--line); gap: 12px; }
+.sl-chart-readout dt { font-size: 12px; color: var(--ink-2); }
+.sl-chart-readout dd { margin: 4px 0 0; font-size: 22px; font-weight: 650; }
+.sl-chart-data { margin-top: 14px; font-size: 12px; }
+.sl-chart-data .tbl { margin-top: 10px; width: 100%; table-layout: fixed; }
+.sl-chart-data .tbl th, .sl-chart-data .tbl td { padding: 8px 4px; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .sl-chart-direction { max-width: none; }
+  .sl-series-key { gap: 10px 16px; }
+  .sl-chart-inspector { flex-direction: column; align-items: stretch; gap: 8px; }
+  .sl-chart-readout dd { font-size: 20px; }
+}
+.sl-series-key li > span { color: var(--ink); }
