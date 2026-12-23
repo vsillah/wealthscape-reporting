@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ASSUMPTIONS, COMBINED_PLAN, HORIZONS, LEVERS, SCENARIOS, effectAt, recommendations, serviceInputs, simulate } from './serviceLeadershipModel.js';
+import { ASSUMPTIONS, COMBINED_PLAN, HORIZONS, LEVERS, SCENARIOS, effectAt, recommendations, serviceInputs, simulate, suggestPlan } from './serviceLeadershipModel.js';
 import { evaluate, ASSUMPTIONS as DESK } from './supportOpsModel.js';
 import { routeFromHash } from './navigation.js';
 const row = (result, id) => result.services.find((s) => s.id === id);
@@ -64,7 +64,7 @@ test('ranking changes from borrowing at four weeks to automation in a quarter', 
   assert.equal(recommendations({ scenarioId: 'normal' }).every((r) => r.removed === 0), true);
 });
 test('new view and model label sample data and name no employer or client', () => {
-  const text = ['./views/ServiceLeadership.jsx', './serviceLeadershipModel.js'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
+  const text = ['./views/ServiceLeadership.jsx', './views/ServiceTrend.jsx', './serviceLeadershipModel.js'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
   assert.match(text, /<Label>Sample data<\/Label>/);
   assert.doesNotMatch(text, /BCG|Fidelity|Wealthscape/i);
   assert.doesNotMatch(text, /fetch\(|localStorage|sessionStorage|https?:\/\//);
@@ -84,4 +84,19 @@ test('all horizons expose finite quality and cost measures; shorter horizons spr
     assert.ok(result.weeks.every((w) => w.services.every((s) => s.waiting >= 0)));
   }
   assert.ok(simulate({ horizonId: 'month', selected: ['product'] }).kpi.costPerUser > simulate({ selected: ['product'] }).kpi.costPerUser);
+});
+
+test('the suggested plan leaves the least waiting work, then costs least, for each horizon', () => {
+  assert.deepEqual(suggestPlan({ horizonId: 'week' }).selected, ['borrow']);
+  assert.deepEqual(suggestPlan({ horizonId: 'month' }).selected, ['borrow', 'train']);
+  const quarter = suggestPlan({ horizonId: 'quarter' });
+  assert.deepEqual(quarter.selected, COMBINED_PLAN);
+  assert.equal(quarter.clearWeek, 11);
+  for (const horizon of HORIZONS) {
+    assert.deepEqual(suggestPlan({ scenarioId: 'normal', horizonId: horizon.id }).selected, []);
+    assert.deepEqual(suggestPlan({ horizonId: horizon.id }).warnings, []);
+  }
+});
+test('the desk row carries the same queues as Support operations', () => {
+  for (const scenario of SCENARIOS) assert.deepEqual(row(simulate({ scenarioId: scenario.id }), 'desk').queues, evaluate(scenario.supportScenario).queues);
 });

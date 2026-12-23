@@ -1,111 +1,215 @@
-import React from 'react';
-import { ASSUMPTIONS, COMBINED_PLAN, HORIZONS, SCENARIOS, initialLeadershipState, recommendations, simulate } from '../serviceLeadershipModel.js';
-import { Filter, Icon, Label, WsHead } from '../ui.jsx';
+import React, { useRef } from 'react';
+import { ASSUMPTIONS, HORIZONS, LEVERS, SCENARIOS, initialLeadershipState, recommendations, simulate, suggestPlan } from '../serviceLeadershipModel.js';
+import { Filter, Icon, Info, Label, WsHead } from '../ui.jsx';
+import ServiceTrend from './ServiceTrend.jsx';
 import './ServiceLeadership.css';
 
 const hours = (n) => `${Math.round(n).toLocaleString('en-US')} h`;
 const percent = (n) => `${Math.round(n * 100)}%`;
 const money = (n) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
-const GROUPS = ['People', 'Tools and automation', 'Training', 'Product changes'];
-const MEASURES = [
-  ['demand', 'Demand', hours, 'per week, including rework'],
-  ['capacity', 'Available capacity', hours, 'per week'],
-  ['utilization', 'Utilization', percent, '90% planning limit'],
-  ['rightFirstTime', 'Right first time', percent, 'finished without rework'],
-  ['goodPerHour', 'Good work per hour', (n) => n.toFixed(2), 'items without rework / capacity hours'],
-  ['waiting', 'Waiting work', hours, 'at the end of the horizon'],
-  ['costPerUser', 'Cost per user', (n) => `$${n.toFixed(2)}`, 'monthly equivalent over this horizon'],
+const LIMIT = ASSUMPTIONS.loadLimit;
+const CLOSE = 0.85;
+const SCALE = 1.5; // load bars run from 0 to 150% of capacity
+const SHORT = { hire: 'Hire', borrow: 'Borrow', train: 'Train', automate: 'Automate', product: 'Product' };
+const PHRASE = { hire: 'hire three people', borrow: 'borrow one person from on-site support', train: 'train users in groups', automate: 'automate account setup', product: 'improve in-product setup' };
+
+// Seven measures, grouped by the question each one helps answer.
+const QUESTIONS = [
+  ['Can supply meet demand?', [
+    ['demand', 'Demand', hours, 'a week', 'Hours of work arriving each week, including rework. Averaged over the horizon.'],
+    ['capacity', 'Available capacity', hours, 'a week', 'Hours people can spend on service work each week. Averaged over the horizon.'],
+    ['utilization', 'Utilization', percent, 'of capacity', 'Demand divided by capacity across all five services. A healthy total can hide one overloaded service.'],
+    ['waiting', 'Waiting work', hours, 'at the end', 'Hours of work not yet done when the horizon ends.'],
+  ]],
+  ['Is the work good?', [
+    ['rightFirstTime', 'Right first time', percent, 'of items', 'Items that need no rework. Each service’s rate is held steady in this sample, so check quality before trusting a supply gain.'],
+    ['goodPerHour', 'Good work per hour', (n) => n.toFixed(2), 'items', 'Items finished without rework, divided by capacity hours. Rushing can’t raise it.'],
+  ]],
+  ['What does it cost?', [
+    ['costPerUser', 'Cost per user', (n) => `$${n.toFixed(2)}`, 'a month', 'Pay, tools and changes for each user supported. One-off costs are spread over the horizon, so a short horizon looks dearer.'],
+  ]],
 ];
 
-function LoadBar({ load, name }) {
-  return <div className="sl-load" role="img" aria-label={`${name}: ${percent(load)} load; planning limit 90%`}>
-    <div><i style={{ width: `${Math.min(100, load / 1.5 * 100)}%` }} /><span /></div><b className="num">{percent(load)}</b>
+const joined = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+const sentence = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+const same = (a, b) => a.length === b.length && a.every((id) => b.includes(id));
+
+function standing(s) {
+  if (s.load > LIMIT) return { flag: true, icon: 'priority', text: s.demand > s.capacity ? `${hours(s.demand - s.capacity)} a week short` : 'Over the limit' };
+  if (s.worstQueue?.load > LIMIT) return { flag: true, icon: 'priority', text: `${s.worstQueue.name} queue at ${percent(s.worstQueue.load)}` };
+  if (s.load > CLOSE) return { icon: 'waiting', text: 'Close to its limit' };
+  return { icon: 'done', text: 'Within its limit' };
+}
+
+function LoadBar({ load, was, name }) {
+  const moved = was !== undefined && percent(was) !== percent(load);
+  return <div className="sl-load">
+    <div className="sl-bar" role="img" aria-label={`${name}: ${percent(load)} of capacity used${moved ? `, was ${percent(was)}` : ''}. Limit ${percent(LIMIT)}.`}>
+      <i className={load > LIMIT ? 'over' : ''} style={{ width: `${Math.min(100, load / SCALE * 100)}%` }} />
+      {moved && <u style={{ left: `${Math.min(100, was / SCALE * 100)}%` }} />}
+      <span style={{ left: `${LIMIT / SCALE * 100}%` }} />
+    </div>
+    <b className="num">{percent(load)}</b>
+  </div>;
+}
+
+function Timing({ lever, weeks }) {
+  const full = lever.firstWeek + lever.rampWeeks - 1;
+  const late = lever.firstWeek > weeks;
+  const at = (week) => `${Math.min(100, (week - 1) / weeks * 100)}%`;
+  return <div className="sl-timing">
+    <div aria-hidden="true">{!late && <><i className="ramp" style={{ left: at(lever.firstWeek), right: `${Math.max(0, 100 - full / weeks * 100)}%` }} />{full < weeks && <i style={{ left: at(full + 1), right: 0 }} />}</>}</div>
+    <small>{late ? `Starts in week ${lever.firstWeek}, after this view ends` : lever.rampWeeks === 1 ? `Full effect from week ${lever.firstWeek}` : `Starts week ${lever.firstWeek}, full effect week ${full}`}</small>
   </div>;
 }
 
 export default function ServiceLeadership({ state, setState, onOpenSupport }) {
   const { scenarioId, horizonId, selected, serviceId } = state;
+  const detail = useRef(null);
+  const list = useRef(null);
   const patch = (values) => setState((previous) => ({ ...previous, ...values }));
   const before = simulate({ scenarioId, horizonId });
   const after = simulate(state);
+  const plan = suggestPlan(state);
   const ranked = recommendations(state);
-  const best = ranked[0];
-  const constraint = [...before.services].sort((a, b) => (b.demand - b.capacity) - (a.demand - a.capacity))[0];
-  const constrained = constraint.load > ASSUMPTIONS.loadLimit;
-  const row = before.services.find((s) => s.id === serviceId);
-  const toggle = (id) => setState((previous) => ({ ...previous, selected: previous.selected.includes(id) ? previous.selected.filter((x) => x !== id) : [...previous.selected, id] }));
+  const weeks = before.horizon.weeks;
   const changed = selected.length > 0;
-  const isPlan = COMBINED_PLAN.length === selected.length && COMBINED_PLAN.every((id) => selected.includes(id));
-  const maxWaiting = Math.max(1, ...before.weeks.map((w) => w.waiting), ...after.weeks.map((w) => w.waiting));
+  const isPlan = same(selected, plan.selected);
+  const order = [...before.services].sort((a, b) => (b.demand - b.capacity) - (a.demand - a.capacity));
+  const constraint = order[0];
+  const constrained = constraint.load > LIMIT;
+  const find = (result, id) => result.services.find((s) => s.id === id);
+  const row = find(after, serviceId);
+  const rowBefore = find(before, serviceId);
+  const overall = percent(before.kpi.utilization);
+  const monthly = LEVERS.filter((l) => selected.includes(l.id)).reduce((n, l) => n + l.monthly, 0);
+  const cost = [after.cost.oneOff > 0 && `${money(after.cost.oneOff)} one-off`, monthly > 0 && `${money(monthly)} a month once running`].filter(Boolean);
+  const donor = LEVERS.find((l) => l.donor === serviceId && selected.includes(l.id));
+  const starts = LEVERS.filter((l) => selected.includes(l.id) && l.firstWeek <= weeks && (serviceId === 'onboarding' || l.donor === serviceId))
+    .sort((a, b) => a.firstWeek - b.firstWeek).map((l) => ({ id: l.id, week: l.firstWeek, name: SHORT[l.id] }));
+  const toggle = (id) => setState((previous) => ({ ...previous, selected: previous.selected.includes(id) ? previous.selected.filter((x) => x !== id) : [...previous.selected, id] }));
+  // When the two panes stack, move to the service that was just opened. Side by side, it is already in view.
+  const reveal = (ref) => requestAnimationFrame(() => {
+    if (!window.matchMedia('(max-width: 1100px)').matches) return;
+    ref.current?.focus({ preventScroll: true });
+    ref.current?.scrollIntoView({ block: 'start' });
+  });
+  const open = (id) => { patch({ serviceId: id }); reveal(detail); };
+
+  const headline = !constrained ? 'Supply covers demand in every service.'
+    : !changed ? `${constraint.name} can’t keep up.`
+      : after.kpi.waiting < 0.5 ? (after.clearWeek ? `This plan clears the waiting work in week ${after.clearWeek}.` : 'This plan stops waiting work building up.')
+        : `This plan leaves ${hours(after.kpi.waiting)} waiting in week ${weeks}.`;
 
   return <div className="ws sl">
-    <WsHead crumb="Operations" title="Service leadership" desc="Compare service demand and capacity, find the constraint, and test a supply change.">
+    <WsHead crumb="Operations" title="Service leadership" desc="See whether supply meets demand, find the service that can’t keep up, and test what would fix it.">
       <Label>Sample data</Label>
       <button className="btn small" onClick={() => setState(initialLeadershipState())} disabled={JSON.stringify(state) === JSON.stringify(initialLeadershipState())}>Start over</button>
     </WsHead>
-    <div className="sl-controls">
-      <div className="sl-horizon"><span>Horizon</span><div className="seg" role="group" aria-label="Horizon">{HORIZONS.map((h) => <button key={h.id} aria-pressed={horizonId === h.id} onClick={() => patch({ horizonId: h.id })}>{h.name}</button>)}</div></div>
-      <Filter label="Scenario" value={scenarioId} onChange={(id) => patch({ scenarioId: id })} options={SCENARIOS.map((s) => [s.id, s.name])} />
+
+    <div className="sl-context" role="group" aria-label="What the whole page shows">
+      <Filter label="What’s happening" value={scenarioId} onChange={(id) => patch({ scenarioId: id })} options={SCENARIOS.map((s) => [s.id, s.name])} />
+      <Filter label="Looking ahead" value={horizonId} onChange={(id) => patch({ horizonId: id })} options={HORIZONS.map((h) => [h.id, h.name])} />
     </div>
-    <section className="card sl-answer" aria-label="Capacity answer">
-      <div role="status" aria-live="polite" aria-atomic="true">
-        <h2><Icon k={constrained ? 'priority' : 'done'} size={16} /> Demand and supply</h2>
-        <p>{constrained ? <>Supply covers demand overall ({percent(before.kpi.utilization)} load), but <b>{constraint.name.toLowerCase()}</b> is {constraint.demand > constraint.capacity ? `short by ${hours(constraint.demand - constraint.capacity)} a week` : 'above the 90% planning limit'}; by week {before.horizon.weeks}, that is <b>{hours(before.kpi.waiting)} of waiting work</b>.</> : <>Every service is within the 90% planning limit ({percent(before.kpi.utilization)} overall load), with no waiting work by week {before.horizon.weeks}.</>}</p>
-        {changed && <p className="sl-plan-answer">Selected changes: {hours(after.kpi.waiting)} waiting at week {after.horizon.weeks}; {after.clearWeek === 0 ? 'no waiting work builds up' : after.clearWeek ? `cleared in week ${after.clearWeek}` : 'waiting work remains at the end of this horizon'}.</p>}
+
+    <section className="card sl-answer" aria-label="The answer">
+      <div className="sl-verdict">
+        <div role="status" aria-atomic="true">
+          <h2><Icon k={constrained && after.kpi.waiting >= 0.5 ? 'priority' : 'done'} size={20} />{headline}</h2>
+          {!constrained ? <p>The five services run at {overall} of capacity together, and none is over {percent(LIMIT)}.</p>
+            : !changed ? <p>It is short by {hours(constraint.demand - constraint.capacity)} a week. The five services run at {overall} of capacity together, which hides it. With no change, <b>{hours(before.kpi.waiting)} of work</b> is waiting by the end of week {weeks}.</p>
+              : <p>With no change, {hours(before.kpi.waiting)} would be waiting. The plan costs {cost.length ? joined(cost) : 'nothing extra'}.</p>}
+          {after.warnings.length > 0 && <p className="sl-flag"><Icon k="priority" size={15} />{after.warnings.join(' ')}</p>}
+        </div>
+        <div className="sl-next">
+          <h3>{constrained ? 'Suggested plan' : 'Suggested call'}</h3>
+          {constrained ? <>
+            <p>{sentence(joined(plan.selected.map((id) => PHRASE[id])))}.</p>
+            <p className="muted">{plan.clearWeek ? `Clears in week ${plan.clearWeek}.` : `Leaves ${hours(plan.waiting)} waiting in week ${weeks}, the least of any plan.`}{weeks < 13 && ' Some changes start later. Check Quarter before ruling them out.'}</p>
+            <div className="row">
+              <button className="btn small primary" disabled={isPlan} onClick={() => patch({ selected: [...plan.selected], serviceId: 'onboarding' })}>{isPlan ? 'Plan applied' : 'Try this plan'}</button>
+              {changed && <button className="btn small" onClick={() => patch({ selected: [] })}>Clear changes</button>}
+            </div>
+          </> : <><p>Hold. No supply change is needed.</p>{changed && <button className="btn small" onClick={() => patch({ selected: [] })}>Clear changes</button>}</>}
+        </div>
       </div>
-      <div className="sl-next">
-        <b>{constrained ? `First to consider: ${best.name.toLowerCase()}` : 'Hold capacity; review the release scenario'}</b>
-        <span>{constrained ? `${hours(best.removed)} less waiting work by week ${before.horizon.weeks}. ${money(best.oneOff)} one-off; ${money(best.monthly)} monthly at full effect.` : 'No supply change is needed for the normal quarter.'}</span>
-        {constrained && <button className="btn small primary" onClick={() => patch({ selected: [best.id], serviceId: 'onboarding' })} disabled={selected.length === 1 && selected[0] === best.id}>Test this change</button>}
-      </div>
+      <div className="sl-questions">{QUESTIONS.map(([question, measures]) => <section key={question} aria-label={question} style={{ '--n': measures.length }}>
+        <h3>{question}</h3>
+        <dl>{measures.map(([key, name, show, unit, tip]) => {
+          const moved = changed && show(before.kpi[key]) !== show(after.kpi[key]);
+          return <div key={key} data-measure={key}><dt>{name}<Info label={name}>{tip}</Info></dt><dd><b className="num">{show(after.kpi[key])}</b> <span>{unit}</span>{changed && <small className="num">{moved ? `was ${show(before.kpi[key])}` : 'no change'}</small>}</dd></div>;
+        })}</dl>
+      </section>)}</div>
     </section>
-    <section className="sl-measures" aria-label="Seven service measures">{MEASURES.map(([key, name, show, unit]) => <div className="card" key={key}>
-      <h2>{name}</h2><strong className="num">{show(after.kpi[key])}</strong><small>{unit}</small>{changed && <small>Before: {show(before.kpi[key])}</small>}
-    </div>)}</section>
-    <section className="card" aria-labelledby="sl-services-heading">
-      <div className="sec-head"><h2 id="sl-services-heading">Service demand and capacity</h2><span className="muted">Before changes · weekly hours · 90% planning limit</span></div>
-      <table className="tbl stack sl-services">
-        <thead><tr><th scope="col">Service</th><th scope="col">Demand / capacity</th><th scope="col">Load</th><th scope="col">Right first time</th><th scope="col">What needs attention</th><th scope="col">Details</th></tr></thead>
-        <tbody>{[...before.services].sort((a, b) => (b.demand - b.capacity) - (a.demand - a.capacity)).map((s) => <tr key={s.id} id={`sl-service-${s.id}`} data-selected={s.id === serviceId || undefined}>
-          <td><b>{s.name}</b><small>{s.people} people · {s.area}</small></td>
-          <td data-label="Demand / capacity" className="num">{hours(s.demand)} / {hours(s.capacity)}</td>
-          <td data-label="Load"><LoadBar load={s.load} name={s.name} /></td>
-          <td data-label="Right first time" className="num">{percent(s.rightFirstTime)}</td>
-          <td data-label="Attention"><span className={s.load > .9 || s.worstQueue?.load > .9 ? 'sl-flag' : ''}><Icon k={s.load > .9 || s.worstQueue?.load > .9 ? 'priority' : 'done'} size={13} />{s.id === 'desk' && s.worstQueue.load > .9 ? `${s.worstQueue.name}: ${percent(s.worstQueue.load)} load` : s.load > .9 ? 'Not enough trained people' : s.load > .85 ? 'Close to its limit' : 'Within limit'}</span></td>
-          <td><button className="btn small" aria-label={`View ${s.name.toLowerCase()}`} aria-pressed={serviceId === s.id} onClick={() => patch({ serviceId: s.id })}>View</button>{s.id === 'desk' && <button className="btn small" onClick={onOpenSupport}>Open Support operations</button>}</td>
-        </tr>)}</tbody>
-      </table>
-    </section>
-    <section className="card sl-detail" aria-label="Selected service">
-      <h2>{row.name}</h2><p>{row.owner} · {hours(row.demand)} weekly demand against {hours(row.capacity)} capacity · {percent(row.rightFirstTime)} right first time.</p>
-      {row.id === 'onboarding' ? <p>Test the five supply changes below. Their effect starts in different weeks.</p> : row.id === 'desk' ? <><p>Queue-level staffing and fixes are in Support operations. The table above uses the matching scenario before any desk changes.</p><button className="btn small" onClick={onOpenSupport}>Open matching support scenario</button></> : <><p>This service has no queue-level workspace yet. Supply-change comparisons in this slice cover onboarding and training.</p><button className="btn small" onClick={() => patch({ serviceId: 'onboarding' })}>View onboarding changes</button></>}
-    </section>
-    <section className="card" aria-labelledby="sl-changes-heading">
-      <div className="sec-head"><h2 id="sl-changes-heading">What to change: onboarding and training</h2><button className="btn small primary" disabled={isPlan} onClick={() => patch({ selected: [...COMBINED_PLAN], serviceId: 'onboarding' })}>{isPlan ? 'Combined plan selected' : 'Test borrow, train and automate'}</button></div>
-      <p className="muted">Ranked by waiting work removed by week {before.horizon.weeks}. Each estimate tests one change alone; combined demand cuts multiply.</p>
-      <div className="sl-lever-groups">{GROUPS.map((group) => <section key={group} aria-label={group}><h3>{group}</h3>{ranked.filter((l) => l.type === group).map((lever) => <div className="sl-lever" key={lever.id}>
-        <label><input type="checkbox" checked={selected.includes(lever.id)} onChange={() => toggle(lever.id)} /><b>{ranked.indexOf(lever) + 1}. {lever.name}</b></label>
-        <p><b>{hours(lever.removed)} less waiting work</b> by week {before.horizon.weeks}</p>
-        <dl><dt>Cost</dt><dd>{money(lever.oneOff)} one-off; {money(lever.monthly)} monthly</dd><dt>Timing</dt><dd>Starts week {lever.firstWeek}; full effect week {lever.firstWeek + lever.rampWeeks - 1}</dd><dt>Owner</dt><dd>{lever.owner}</dd><dt>Depends on</dt><dd>{lever.dependency}</dd></dl>
-        <details><summary>Sample evidence and assumptions</summary><p>{lever.evidence} See <a href="#sl-service-onboarding" onClick={(e) => { e.preventDefault(); document.getElementById('sl-service-onboarding').scrollIntoView({ block: 'center' }); }}>onboarding inputs</a> and the <a href="#sl-assumptions" onClick={(e) => { e.preventDefault(); const element = document.getElementById('sl-assumptions'); element.open = true; element.scrollIntoView({ block: 'center' }); }}>sample assumptions</a>.</p></details>
-      </div>)}</section>)}</div>
-    </section>
-    <section className="card" aria-labelledby="sl-simulation-heading">
-      <div className="sec-head"><h2 id="sl-simulation-heading">Before and after: waiting work</h2><button className="btn small" disabled={!changed} onClick={() => patch({ selected: [] })}>Clear selected changes</button></div>
-      <p role="status" aria-atomic="true">{selected.length} changes selected · {hours(before.kpi.waiting)} before → {hours(after.kpi.waiting)} after at week {after.horizon.weeks}. {after.clearWeek === 0 ? 'No waiting work builds up.' : after.clearWeek ? `Waiting work clears in week ${after.clearWeek}.` : 'Waiting work has not cleared within this horizon.'}</p>
-      <p>{money(after.cost.oneOff)} one-off; {money(after.cost.monthlyAdded)} average extra monthly cost over this horizon. Onboarding ends at <b>{percent(after.services.find((s) => s.id === 'onboarding').load)}</b> load; on-site support at <b>{percent(after.services.find((s) => s.id === 'onsite').load)}</b>.</p>
-      {after.warnings.length > 0 && <p className="sl-flag" role="alert"><Icon k="priority" size={15} />{after.warnings.join(' ')}</p>}
-      <table className="tbl sl-waiting"><caption className="sr">Portfolio waiting work by week, in hours</caption><thead><tr><th scope="col">Week</th><th scope="col">Before</th><th scope="col">After</th></tr></thead><tbody>{before.weeks.map((w, i) => <tr key={w.week}><th scope="row">{w.week}</th>{[w, after.weeks[i]].map((value, j) => <td key={j}><div className="sl-wait-bar"><span aria-hidden="true" style={{ width: `${value.waiting / maxWaiting * 100}%` }} /><b className="num">{hours(value.waiting)}</b></div></td>)}</tr>)}</tbody></table>
-    </section>
+
+    <div className="sl-work">
+      <section className="card sl-list" aria-labelledby="sl-services-heading">
+        <h2 id="sl-services-heading" ref={list} tabIndex={-1}>Services</h2>
+        <p className="muted">{changed ? `Week ${weeks} with your changes.` : 'Biggest shortfall first.'} Choose one to see its weeks ahead.</p>
+        <table className="tbl sl-services">
+          <thead><tr><th scope="col">Service</th><th scope="col">Load</th><th scope="col">Right first time</th></tr></thead>
+          <tbody>{order.map(({ id }) => {
+            const s = find(after, id), state = standing(s);
+            return <tr key={id} id={`sl-service-${id}`} data-selected={id === serviceId || undefined}>
+              <td>
+                <button type="button" className="sl-pick" aria-pressed={id === serviceId} onClick={() => open(id)}>{s.name}</button>
+                <small className={state.flag ? 'sl-flag' : ''}><Icon k={state.icon} size={12} />{state.text}</small>
+              </td>
+              <td><LoadBar load={s.load} was={changed ? find(before, id).load : undefined} name={s.name} /><small className="num">{changed && percent(find(before, id).load) !== percent(s.load) && `Was ${percent(find(before, id).load)}. `}{hours(s.demand)} of work, {hours(s.capacity)} of capacity</small></td>
+              <td className="num">{percent(s.rightFirstTime)}</td>
+            </tr>;
+          })}</tbody>
+        </table>
+        <ul className="sl-key" aria-label="Planning key">
+          <li><span className="sl-key-limit" aria-hidden="true" />{percent(LIMIT)} planning limit</li>
+          {changed && <li><span className="sl-key-was" aria-hidden="true" />Before your changes</li>}
+          <li><Icon k="priority" size={12} />Over the limit</li>
+          <li><Icon k="waiting" size={12} />Over {percent(CLOSE)}</li>
+          <li><Icon k="done" size={12} />Within it</li>
+        </ul>
+      </section>
+
+      <section className="card sl-detail" aria-labelledby="sl-detail-heading">
+        <button type="button" className="btn small sl-back" onClick={() => reveal(list)}>Back to services</button>
+        <div className="sec-head">
+          <div><h2 id="sl-detail-heading" ref={detail} tabIndex={-1}>{row.name}</h2><p className="muted">{row.people} people. {row.owner}.</p></div>
+          {row.id === 'desk' && <button className="btn small primary" onClick={onOpenSupport}>Open Support operations</button>}
+        </div>
+        <ServiceTrend key={`${serviceId}-${horizonId}`} name={row.name} changed={changed && (serviceId === 'onboarding' || Boolean(donor))} starts={starts}
+          before={before.weeks.map((w) => w.services.find((s) => s.id === serviceId))} after={after.weeks.map((w) => w.services.find((s) => s.id === serviceId))} />
+
+        {row.id === 'onboarding' ? <section className="sl-changes" aria-labelledby="sl-changes-heading">
+          <h3 id="sl-changes-heading">What would fix it</h3>
+          <p className="muted">Tick a change to add it to your plan. Hours show what each one removes on its own by week {weeks}.</p>
+          <ul>{ranked.map((lever) => <li key={lever.id} data-on={selected.includes(lever.id) || undefined}>
+            <label><input type="checkbox" checked={selected.includes(lever.id)} onChange={() => toggle(lever.id)} /><span><b>{lever.name}</b><small>{lever.type}</small></span></label>
+            <Timing lever={lever} weeks={weeks} />
+            <div className="sl-effect num"><b>{lever.removed >= 0.5 ? `−${hours(lever.removed)}` : 'No effect yet'}</b><small>{lever.removed >= 0.5 ? 'waiting' : 'in this view'}</small></div>
+            <div className="sl-cost num"><b>{lever.oneOff ? money(lever.oneOff) : 'No added cost'}</b>{lever.monthly > 0 && <small>plus {money(lever.monthly)} a month</small>}</div>
+            <details><summary>Owner, dependency and evidence</summary><p><b>Owner:</b> {lever.owner}. <b>Depends on:</b> {lever.dependency}. <b>Evidence:</b> {lever.evidence}</p></details>
+          </li>)}</ul>
+        </section>
+          : row.id === 'desk' ? <section className="sl-queues" aria-labelledby="sl-queues-heading">
+            <h3 id="sl-queues-heading">Inside the desk</h3>
+            <p className="muted">The total can hide one slow queue. Move people between queues in Support operations, which opens in the same scenario.</p>
+            <ul>{[...row.queues].sort((a, b) => b.load - a.load).map((q) => <li key={q.id}><span>{q.name}</span><LoadBar load={q.load} name={q.name} /></li>)}</ul>
+          </section>
+            : <div className="sl-none">
+              {donor && <p><b>Your plan takes one person from here.</b> Load goes from {percent(rowBefore.load)} to {percent(row.load)}.</p>}
+              <p>{constrained ? 'This sample has no supply changes for this service. The shortfall is in onboarding and training.' : 'This sample has no supply changes for this service, and it is within its limit.'}</p>
+              {constrained && <button className="btn small" onClick={() => open('onboarding')}>See onboarding changes</button>}
+            </div>}
+      </section>
+    </div>
+
     <details className="card fold" id="sl-assumptions"><summary>How the sample works</summary><ul>
-      <li>All figures are invented. No data is saved; refreshing clears these selections.</li>
-      <li>Each person has {ASSUMPTIONS.hoursPerPerson} service hours per week, with {ASSUMPTIONS.paidHours} paid hours at {money(ASSUMPTIONS.hourlyPay)} per hour. The portfolio supports {ASSUMPTIONS.users.toLocaleString('en-US')} users.</li>
-      <li>Weekly demand includes rework. Waiting work starts at zero and carries forward as max(0, prior waiting + demand − capacity). Scenario demand stays constant.</li>
-      <li>Changes build evenly from their first week. Borrowing removes 30 hours from on-site support and adds 24 hours to onboarding. Training, automation and product demand cuts multiply.</li>
-      <li>Support desk numbers come from the Support operations model before staffing or action changes. A healthy total can hide its overloaded notes queue.</li>
-      <li>Demand and capacity measures average the selected horizon. Load bars show the baseline week; the before-and-after section shows the plan’s final week.</li>
-      <li>Quality stays fixed in this sample. Good work excludes reopened items and is limited by capacity. Treat supply improvements as assumptions to check alongside quality.</li>
-      <li>Cost per user is a monthly equivalent: pay, tools and monthly change costs, plus one-off costs spread across the horizon. Selected one-off costs are committed immediately; monthly change costs start when the change begins to help.</li>
+      <li>Every figure is invented. Nothing is saved or sent, and a refresh clears your choices.</li>
+      <li>Each person has {ASSUMPTIONS.hoursPerPerson} service hours in a {ASSUMPTIONS.paidHours}-hour paid week, at {money(ASSUMPTIONS.hourlyPay)} an hour. The services support {ASSUMPTIONS.users.toLocaleString('en-US')} users.</li>
+      <li>Waiting work starts at zero. Each week adds demand and takes away capacity. Demand in a scenario stays the same every week, so the weeks ahead are a projection with no history behind it.</li>
+      <li>A change does nothing before its first week, then builds evenly. Training, automation and product cuts multiply. Borrowing takes 30 hours from on-site support and adds 24 here.</li>
+      <li>The suggested plan checks every mix of the five changes. It picks the least waiting work, then the lowest cost, and skips any plan that puts another service over {percent(LIMIT)}.</li>
+      <li>Support desk figures come from the Support operations sample, before any moves you make there.</li>
+      <li>One-off costs count in full at once. Monthly costs start when the change starts to help.</li>
     </ul></details>
   </div>;
 }
