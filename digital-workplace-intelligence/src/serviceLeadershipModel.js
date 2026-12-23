@@ -38,6 +38,7 @@ export function serviceInputs(scenarioId) {
         rightFirstTime: 1 - desk.kpi.reopen,
         goodItems: desk.queues.reduce((n, q) => n + Math.min(1, q.capacity / q.demand) * q.tickets * (1 - q.reopen), 0),
         monthlyCost: desk.kpi.cost * DESK_ASSUMPTIONS.users,
+        queues: desk.queues,
         worstQueue: [...desk.queues].sort((a, b) => b.load - a.load)[0] };
     }
     const items = s.items * (scenario.demand[s.id] || 1);
@@ -99,4 +100,16 @@ export function recommendations(options = {}) {
     const after = simulate({ ...options, selected: [lever.id] });
     return { ...lever, removed: before.kpi.waiting - after.kpi.waiting };
   }).sort((a, b) => b.removed - a.removed || a.oneOff - b.oneOff || a.firstWeek - b.firstWeek);
+}
+
+// The plan the page suggests: the least waiting work at the end of the horizon, then the lowest cost.
+// Plans that push another service over the load limit are left out. Five changes make 32 plans, so it checks them all.
+export function suggestPlan({ scenarioId = 'release', horizonId = 'quarter' } = {}) {
+  const plans = Array.from({ length: 2 ** LEVERS.length }, (_, mask) => LEVERS.filter((_, i) => mask & (1 << i)).map((l) => l.id));
+  const scored = plans.map((selected) => {
+    const result = simulate({ scenarioId, horizonId, selected });
+    const cost = result.cost.oneOff + result.cost.monthlyAdded * result.horizon.weeks * 12 / 52;
+    return { selected, waiting: result.kpi.waiting, clearWeek: result.clearWeek, cost, warnings: result.warnings };
+  }).filter((p) => p.warnings.length === 0);
+  return scored.sort((a, b) => (Math.abs(a.waiting - b.waiting) > 1e-6 ? a.waiting - b.waiting : a.cost - b.cost || a.selected.length - b.selected.length))[0];
 }
