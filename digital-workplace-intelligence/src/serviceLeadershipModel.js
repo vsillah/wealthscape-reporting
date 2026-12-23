@@ -100,3 +100,46 @@ export function recommendations(options = {}) {
     return { ...lever, removed: before.kpi.waiting - after.kpi.waiting };
   }).sort((a, b) => b.removed - a.removed || a.oneOff - b.oneOff || a.firstWeek - b.firstWeek);
 }
+
+// Planning interpretation, not operational targets. Coverage uses the existing
+// 90% limit and mathematical 100% capacity boundary. Other measures compare
+// only with this scenario's no-change sample; they have no approved target.
+export function coverageSignal(load) {
+  return load > 1 ? { tone: 'bad', label: 'Needs attention', basis: 'Demand exceeds available capacity' }
+    : load > ASSUMPTIONS.loadLimit ? { tone: 'warn', label: 'Watch', basis: 'Above the 90% planning limit' }
+      : { tone: 'good', label: 'Good', basis: 'Within the 90% planning limit' };
+}
+export function referenceSignal(value, reference, higherIsBetter) {
+  const difference = (value - reference) * (higherIsBetter ? 1 : -1);
+  return difference < -1e-8 ? { tone: 'warn', label: 'Watch', basis: 'Worse than the no-change sample reference; no approved target' }
+    : { tone: 'good', label: 'Reference met', basis: 'Meets the no-change sample reference; no approved target' };
+}
+export function projectedTrend(values, higherIsBetter) {
+  const delta = values.at(-1) - values[0];
+  const direction = values.length < 2 ? 'Single week' : Math.abs(delta) < 1e-8 ? 'Stable' : delta * (higherIsBetter ? 1 : -1) > 0 ? 'Improving' : 'Worsening';
+  return { values, delta, direction };
+}
+export function leadershipContext(options = {}) {
+  const after = simulate(options);
+  const before = simulate({ ...options, selected: [] });
+  const levers = LEVERS.filter((l) => (options.selected || []).includes(l.id));
+  const monthlyBase = sum(before.services, 'monthlyCost');
+  const points = after.weeks.map((week) => ({
+    demand: week.demand, capacity: week.capacity, utilization: week.demand / week.capacity,
+    rightFirstTime: week.services.reduce((n, s) => n + s.items * s.rightFirstTime, 0) / sum(week.services, 'items'),
+    goodPerHour: sum(week.services, 'goodItems') / week.capacity,
+    waiting: week.waiting,
+    costPerUser: (monthlyBase + levers.reduce((n, l) => n + (week.week >= l.firstWeek ? l.monthly : 0), 0) + after.cost.oneOff / (after.horizon.weeks * 12 / 52)) / ASSUMPTIONS.users,
+  }));
+  const higher = new Set(['capacity', 'rightFirstTime', 'goodPerHour']);
+  const signals = Object.fromEntries(['demand', 'capacity', 'utilization'].map((key) => [key, coverageSignal(after.kpi.utilization)]));
+  signals.waiting = after.kpi.waiting > 1e-8 ? { tone: 'bad', label: 'Needs attention', basis: 'Waiting work remains at the end of this horizon' }
+    : { tone: 'good', label: 'Good', basis: 'No waiting work remains at the end of this horizon' };
+  for (const key of ['rightFirstTime', 'goodPerHour', 'costPerUser']) signals[key] = referenceSignal(after.kpi[key], before.kpi[key], higher.has(key));
+  const trends = Object.fromEntries(Object.keys(after.kpi).map((key) => [key, projectedTrend(points.map((p) => p[key]), higher.has(key))]));
+  const rows = Object.fromEntries(after.services.map((s) => [s.id, {
+    load: coverageSignal(s.load), quality: referenceSignal(s.rightFirstTime, before.services.find((b) => b.id === s.id).rightFirstTime, true),
+    trend: projectedTrend(after.weeks.map((w) => w.services.find((r) => r.id === s.id).load), false),
+  }]));
+  return { signals, trends, rows, period: after.horizon.weeks === 1 ? 'One projected week; no time comparison' : `Projected week 1 → ${after.horizon.weeks}` };
+}

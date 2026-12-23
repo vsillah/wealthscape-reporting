@@ -35,6 +35,32 @@ try{for(const width of [1440,1000,390])for(const theme of ['light','dark']){
   await page.getByRole('button',{name:'4 weeks',exact:true}).click();assert.match(await page.locator('.sl-next').innerText(),/borrow one person/);
   await page.getByRole('button',{name:'Normal quarter',exact:true}).click();assert.match(await page.locator('.sl-answer').innerText(),/Every service is within/);
   await page.getByRole('button',{name:'Start over',exact:true}).click();assert.match(await page.locator('.sl-answer').innerText(),/1,135 h/);
-  checks.push(`${tag}: all five View buttons, focus/reveal, visible update cue, repeat selection, timeout, reduced motion, no overflow, support return, simulation and scenario/horizon/reset passed`);
+  const contextSnapshot=async()=>page.evaluate(()=>({metrics:[...document.querySelectorAll('.sl-measures .card')].map(e=>({signal:e.querySelector('.sl-signal')?.textContent,trend:e.querySelector('.sl-trend')?.textContent})),rows:[...document.querySelectorAll('.sl-services tbody tr')].map(e=>({id:e.id,signals:e.querySelectorAll('.sl-signal').length,trend:e.querySelector('.sl-trend')?.textContent}))}));
+  await page.getByText('Planning signals and projected trends',{exact:true}).click();
+  assert.match(await page.locator('.sl-context').innerText(),/not historical telemetry/);
+  for(const scenario of ['Normal quarter','New release'])for(const horizon of ['4 weeks','Quarter']){
+    await page.getByRole('button',{name:scenario,exact:true}).click();await page.getByRole('button',{name:horizon,exact:true}).click();
+    const snapshot=await contextSnapshot();assert.equal(snapshot.metrics.length,7);assert.equal(snapshot.rows.length,5);
+    assert.ok(snapshot.metrics.every(m=>m.signal&&m.trend));assert.ok(snapshot.rows.every(r=>r.signals===3&&r.trend));
+  }
+  await page.getByRole('button',{name:'Test borrow, train and automate',exact:true}).click();
+  assert.match(await page.locator('#sl-service-onboarding .sl-trend').innerText(),/Improving/);
+  for(const [label,selector] of [['metrics','.sl-measures'],['onboarding','#sl-service-onboarding']]){
+    await page.locator(selector).evaluate(e=>scrollTo({top:e.getBoundingClientRect().top+scrollY-135,behavior:'instant'}));
+    await page.screenshot({path:path.join(OUT,`${tag}-${label}-projected.png`)});
+  }
+  assert.match(await page.locator('.sl-measures .card').nth(5).innerText(),/Good.*Improving/s);
+  assert.match(await page.locator('.sl-measures .card').nth(4).locator('.sl-trend').innerText(),/0\.005/);
+  await page.getByRole('button',{name:'4 weeks',exact:true}).click();
+  assert.match(await page.locator('.sl-measures .card').nth(5).innerText(),/Needs attention/);
+  await page.getByRole('button',{name:'This week',exact:true}).click();
+  assert.ok((await contextSnapshot()).metrics.every(m=>m.trend.includes('Single week')));
+  await page.getByRole('button',{name:'Start over',exact:true}).click();
+  await page.getByRole('button',{name:'View integrations',exact:true}).focus();await page.keyboard.press('Enter');
+  assert.equal(await page.locator('.sl-detail h2').innerText(),'Integrations');
+  assert.ok(await page.locator('.sl-detail h2').evaluate(e=>document.activeElement===e));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.screenshot({path:path.join(OUT,`${tag}-context.png`)});
+  checks.push(`${tag}: all five View buttons, focus/reveal, visible update cue, repeat selection, timeout, reduced motion, no overflow, support return, simulation and scenario/horizon/reset and status/trend context passed`);
   await context.close();
 }assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);fs.writeFileSync(path.join(OUT,'checks.json'),JSON.stringify({base:BASE,checks,errors,writes},null,2));console.log(checks.join('\n'))}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

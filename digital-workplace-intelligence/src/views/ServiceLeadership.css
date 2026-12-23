@@ -72,3 +72,22 @@
   .sl-detail { position: sticky; top: 90px; }
   .sl-detail-return { display: none; }
 }
+.sl-signal { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; line-height: 1.35; margin: 4px 0; white-space: normal; }
+.sl-signal.good { color: var(--good); }
+.sl-signal.warn { color: var(--warn); }
+.sl-signal.bad { color: var(--bad); }
+.sl-trend { display: flex; align-items: center; gap: 5px; font-size: 11px; line-height: 1.4; color: var(--ink-2); }
+.sl-trend svg { width: 30px; height: 16px; flex: none; }
+.sl-context p { margin: 8px 0; max-width: 105ch; font-size: 12px; }
+.sl-context summary { font-size: 13px; font-weight: 600; }
+.sl-period { font-size: 11px; color: var(--ink-2); margin: 4px 0 10px; }
+.sl-services th:first-child { width: 18%; }
+.sl-services th:nth-child(2) { width: 15%; }
+.sl-services th:nth-child(3) { width: 14%; }
+.sl-services th:nth-child(4) { width: 13%; }
+.sl-services th:nth-child(5) { width: 15%; }
+.sl-services th:nth-child(6) { width: 12%; }
+.sl-services td > .sl-signal { display: flex; }
+@media (max-width: 640px) {
+  .sl .sl-services td[data-label] > .sl-signal { grid-column: 2; }
+}

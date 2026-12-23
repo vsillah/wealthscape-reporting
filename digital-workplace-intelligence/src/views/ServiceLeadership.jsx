@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ASSUMPTIONS, COMBINED_PLAN, HORIZONS, SCENARIOS, initialLeadershipState, recommendations, simulate } from '../serviceLeadershipModel.js';
+import { ASSUMPTIONS, COMBINED_PLAN, HORIZONS, SCENARIOS, initialLeadershipState, leadershipContext, recommendations, simulate } from '../serviceLeadershipModel.js';
 import { Filter, Icon, Label, WsHead } from '../ui.jsx';
 import './ServiceLeadership.css';
 
@@ -21,6 +21,19 @@ function LoadBar({ load, name }) {
   return <div className="sl-load" role="img" aria-label={`${name}: ${percent(load)} load; planning limit 90%`}>
     <div><i style={{ width: `${Math.min(100, load / 1.5 * 100)}%` }} /><span /></div><b className="num">{percent(load)}</b>
   </div>;
+}
+
+function Signal({ value }) {
+  return <span className={`sl-signal ${value.tone}`} title={value.basis}><Icon k={value.tone === 'good' ? 'done' : 'priority'} size={12} />{value.label}<span className="sr">: {value.basis}</span></span>;
+}
+function Trend({ value, metric }) {
+  const ratio = ['utilization', 'rightFirstTime', 'load'].includes(metric);
+  const magnitude = Math.abs(value.delta);
+  const amount = ratio ? `${(magnitude * 100).toFixed(1)} pp` : metric === 'goodPerHour' ? magnitude.toFixed(magnitude > 0 && magnitude < .01 ? 3 : 2) : metric === 'costPerUser' ? `$${magnitude.toFixed(2)}` : hours(magnitude);
+  const delta = value.direction === 'Single week' ? 'no interval' : `${value.delta > 0 ? '+' : value.delta < 0 ? '−' : ''}${amount}`;
+  const min = Math.min(...value.values), max = Math.max(...value.values);
+  const points = value.values.map((n, i) => `${i * 48 / Math.max(1, value.values.length - 1)},${16 - (n - min) / (max - min || 1) * 12}`).join(' ');
+  return <span className="sl-trend"><svg viewBox="0 0 50 20" aria-hidden="true"><polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" /></svg><span>{value.direction} · {delta}</span></span>;
 }
 
 export default function ServiceLeadership({ state, setState, onOpenSupport }) {
@@ -53,11 +66,12 @@ export default function ServiceLeadership({ state, setState, onOpenSupport }) {
   const patch = (values) => setState((previous) => ({ ...previous, ...values }));
   const before = simulate({ scenarioId, horizonId });
   const after = simulate(state);
+  const context = leadershipContext(state);
   const ranked = recommendations(state);
   const best = ranked[0];
   const constraint = [...before.services].sort((a, b) => (b.demand - b.capacity) - (a.demand - a.capacity))[0];
   const constrained = constraint.load > ASSUMPTIONS.loadLimit;
-  const row = before.services.find((s) => s.id === serviceId);
+  const row = after.services.find((s) => s.id === serviceId);
   const toggle = (id) => setState((previous) => ({ ...previous, selected: previous.selected.includes(id) ? previous.selected.filter((x) => x !== id) : [...previous.selected, id] }));
   const changed = selected.length > 0;
   const isPlan = COMBINED_PLAN.length === selected.length && COMBINED_PLAN.every((id) => selected.includes(id));
@@ -84,20 +98,24 @@ export default function ServiceLeadership({ state, setState, onOpenSupport }) {
         {constrained && <button className="btn small primary" onClick={() => patch({ selected: [best.id], serviceId: 'onboarding' })} disabled={selected.length === 1 && selected[0] === best.id}>Test this change</button>}
       </div>
     </section>
+    <details className="card sl-context"><summary>Planning signals and projected trends</summary><p>Coverage: Good at or below 90% load; Watch above 90%; Needs attention above 100%. Demand, capacity and utilization share this planning signal. Waiting work needs attention if any remains at the horizon end. Quality, good work per hour and cost compare with the same scenario before changes: Reference met or Watch, with no approved business target.</p><p>{context.period}. Lines and deltas come from the weekly sample simulation, not historical telemetry. A single week has no time comparison. Demand falling, capacity rising, lower load, less waiting and lower cost are favorable directions; read them with quality. A good total can still hide an overloaded service or queue. pp means percentage points.</p></details>
+    <p className="sl-period">{context.period} · synthetic projection</p>
     <section className="sl-measures" aria-label="Seven service measures">{MEASURES.map(([key, name, show, unit]) => <div className="card" key={key}>
-      <h2>{name}</h2><strong className="num">{show(after.kpi[key])}</strong><small>{unit}</small>{changed && <small>Before: {show(before.kpi[key])}</small>}
+      <h2>{name}</h2><Signal value={context.signals[key]} /><strong className="num">{show(after.kpi[key])}</strong><small>{unit}</small><Trend value={context.trends[key]} metric={key} />{changed && <small>Before: {show(before.kpi[key])}</small>}
     </div>)}</section>
     <div className="sl-service-workspace">
     <section ref={tableRef} className="card" aria-labelledby="sl-services-heading">
-      <div className="sec-head"><h2 id="sl-services-heading">Service demand and capacity</h2><span className="muted">Before changes · weekly hours · 90% planning limit</span></div>
+      <div className="sec-head"><h2 id="sl-services-heading">Service demand and capacity</h2><span className="muted">{changed ? 'Selected plan, final week' : 'Before changes'} · weekly hours · 90% limit</span></div>
+      <p className="sl-period">{context.period} · synthetic projection</p>
       <table className="tbl stack sl-services">
-        <thead><tr><th scope="col">Service</th><th scope="col">Demand / capacity</th><th scope="col">Load</th><th scope="col">Right first time</th><th scope="col">What needs attention</th><th scope="col">Details</th></tr></thead>
-        <tbody>{[...before.services].sort((a, b) => (b.demand - b.capacity) - (a.demand - a.capacity)).map((s) => <tr key={s.id} id={`sl-service-${s.id}`} data-selected={s.id === serviceId || undefined}>
-          <td><b>{s.name}</b><small>{s.people} people · {s.area}</small></td>
-          <td data-label="Demand / capacity" className="num">{hours(s.demand)} / {hours(s.capacity)}</td>
-          <td data-label="Load"><LoadBar load={s.load} name={s.name} /></td>
-          <td data-label="Right first time" className="num">{percent(s.rightFirstTime)}</td>
+        <thead><tr><th scope="col">Service</th><th scope="col">Demand / capacity</th><th scope="col">Load</th><th scope="col">Right first time</th><th scope="col">What needs attention</th><th scope="col">Projected load trend</th><th scope="col">Details</th></tr></thead>
+        <tbody>{[...after.services].sort((a, b) => (b.demand - b.capacity) - (a.demand - a.capacity)).map((s) => <tr key={s.id} id={`sl-service-${s.id}`} data-selected={s.id === serviceId || undefined}>
+          <td><b>{s.name}</b><small>Baseline {s.people} people · {s.area}</small></td>
+          <td data-label="Demand / capacity" className="num">{hours(s.demand)} / {hours(s.capacity)}<Signal value={context.rows[s.id].load} /></td>
+          <td data-label="Load"><LoadBar load={s.load} name={s.name} /><Signal value={context.rows[s.id].load} /></td>
+          <td data-label="Right first time" className="num">{percent(s.rightFirstTime)}<Signal value={context.rows[s.id].quality} /></td>
           <td data-label="Attention"><span className={s.load > .9 || s.worstQueue?.load > .9 ? 'sl-flag' : ''}><Icon k={s.load > .9 || s.worstQueue?.load > .9 ? 'priority' : 'done'} size={13} />{s.id === 'desk' && s.worstQueue.load > .9 ? `${s.worstQueue.name}: ${percent(s.worstQueue.load)} load` : s.load > .9 ? 'Not enough trained people' : s.load > .85 ? 'Close to its limit' : 'Within limit'}</span></td>
+          <td data-label="Load trend"><Trend value={context.rows[s.id].trend} metric="load" /></td>
           <td><button className="btn small" aria-label={`View ${s.name.toLowerCase()}`} aria-pressed={serviceId === s.id} aria-controls="sl-selected-service" data-service-view={s.id} onClick={() => viewService(s.id)}>View</button>{s.id === 'desk' && <button className="btn small" onClick={onOpenSupport}>Open Support operations</button>}</td>
         </tr>)}</tbody>
       </table>

@@ -85,3 +85,49 @@ test('all horizons expose finite quality and cost measures; shorter horizons spr
   }
   assert.ok(simulate({ horizonId: 'month', selected: ['product'] }).kpi.costPerUser > simulate({ selected: ['product'] }).kpi.costPerUser);
 });
+
+test('planning signals use the existing load limit and capacity boundary, while reference signals claim no target', async () => {
+  const { coverageSignal, referenceSignal } = await import('./serviceLeadershipModel.js');
+  for (const [load, label] of [[.9, 'Good'], [.90001, 'Watch'], [1, 'Watch'], [1.00001, 'Needs attention']]) assert.equal(coverageSignal(load).label, label);
+  assert.equal(referenceSignal(1, 1, true).label, 'Reference met');
+  assert.equal(referenceSignal(.9, 1, true).label, 'Watch');
+  assert.equal(referenceSignal(1.1, 1, false).label, 'Watch');
+  assert.match(referenceSignal(1, 1, true).basis, /no approved target/);
+});
+test('all seven headline and five row contexts derive deterministically from the selected weekly projection', async () => {
+  const { leadershipContext } = await import('./serviceLeadershipModel.js');
+  for (const scenarioId of ['normal', 'release']) for (const horizonId of ['week', 'month', 'quarter']) for (const selected of [[], COMBINED_PLAN]) {
+    const options = { scenarioId, horizonId, selected }, result = simulate(options), context = leadershipContext(options);
+    assert.deepEqual(context, leadershipContext(options));
+    assert.equal(Object.keys(context.signals).length, 7);
+    assert.equal(Object.keys(context.trends).length, 7);
+    assert.equal(Object.keys(context.rows).length, 5);
+    for (const [key, trend] of Object.entries(context.trends)) {
+      assert.equal(trend.values.length, result.horizon.weeks);
+      near(trend.delta, trend.values.at(-1) - trend.values[0]);
+      assert.equal(trend.direction === 'Single week', horizonId === 'week');
+      assert.ok(context.signals[key].basis.length > 10);
+    }
+    for (const s of result.services) {
+      const r = context.rows[s.id];
+      near(r.trend.values.at(-1), s.load);
+      assert.equal(r.load.label, s.load > 1 ? 'Needs attention' : s.load > .9 ? 'Watch' : 'Good');
+      assert.equal(r.quality.label, 'Reference met');
+    }
+  }
+});
+test('waiting worsens without action, improves with the quarter plan, and retains a shortfall over four weeks', async () => {
+  const { leadershipContext } = await import('./serviceLeadershipModel.js');
+  const baseline = leadershipContext({ scenarioId: 'release' });
+  assert.equal(baseline.trends.waiting.direction, 'Worsening');
+  assert.equal(baseline.signals.waiting.label, 'Needs attention');
+  assert.equal(baseline.rows.onboarding.load.label, 'Needs attention');
+  const quarter = leadershipContext({ selected: COMBINED_PLAN });
+  assert.equal(quarter.trends.waiting.direction, 'Improving');
+  assert.equal(quarter.signals.waiting.label, 'Good');
+  assert.equal(quarter.rows.onboarding.trend.direction, 'Improving');
+  assert.equal(quarter.rows.onboarding.load.label, 'Good');
+  assert.equal(quarter.signals.costPerUser.label, 'Watch');
+  assert.equal(leadershipContext({ horizonId: 'month', selected: COMBINED_PLAN }).signals.waiting.label, 'Needs attention');
+  assert.equal(leadershipContext({ scenarioId: 'normal' }).trends.waiting.direction, 'Stable');
+});
