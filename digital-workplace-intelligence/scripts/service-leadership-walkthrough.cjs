@@ -28,6 +28,11 @@ async function walk(browser, width, theme) {
   const overflow = async (label) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${tag} ${label}: sideways overflow`);
   const inView = (selector) => page.locator(selector).evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; });
 
+  // The calendar: open it, use a quick choice, or pick a first and a last week.
+  const calendar = page.locator('.sl-cal-open'), week = (n) => page.getByRole('gridcell', { name: `Week ${n}`, exact: true });
+  const focused = () => page.evaluate(() => document.activeElement.getAttribute('aria-label') || document.activeElement.className);
+  const preset = async (name) => { await press(calendar); await press(page.locator('.sl-cal-presets button').filter({ hasText: name })); };
+
   // The answer, seven measures and five services.
   await page.goto(`${BASE}#leadership`);
   await page.getByRole('heading', { name: 'Service leadership', exact: true }).waitFor();
@@ -76,34 +81,71 @@ async function walk(browser, width, theme) {
   // Each change toggles, and each horizon and scenario gives its own answer.
   for (const box of await page.getByRole('checkbox').all()) { const was = await box.isChecked(); await press(box, 'Space'); assert.equal(await box.isChecked(), !was); await press(box, 'Space'); }
   await press(button('Clear changes'));
-  await press(radio('4 weeks'), 'Space');
+  await preset('4 weeks');
   assert.match(await text('.sl-next'), /Borrow one person from on-site support and train users in groups.*238 h/s);
-  await press(radio('This week'), 'Space');
+  await preset('This week');
   assert.equal(await page.locator('.sl-trend .sl-line.demand').count(), 1, 'one week shows points, with the legend stroke only');
   await overflow('this week');
   await press(radio('Normal quarter'), 'Space');
   assert.match(await text('.sl-verdict'), /Supply covers demand in every service.*Hold/s);
   await press(radio('New release'), 'Space');
-  await press(radio('Quarter'), 'Space');
+  await preset('Quarter');
 
-  // One calendar icon marks the time control. It is decoration, so the group keeps its plain name.
-  assert.equal(await page.locator('.sl-seg .ico').count(), 1);
-  assert.equal(await page.getByRole('group', { name: 'Looking ahead', exact: true }).locator('legend .ico[aria-hidden="true"]').count(), 1);
+  // The time control is a calendar. Opening it changes nothing, and Escape puts everything back.
+  assert.equal(await page.getByRole('button', { name: 'Looking ahead Weeks 1 to 13 Quarter', exact: true }).getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.locator('.sl-cal-page i[data-on]').count(), 13);
+  await press(calendar);
+  assert.equal(await calendar.getAttribute('aria-expanded'), 'true');
+  assert.equal(await page.getByRole('dialog', { name: 'Choose the weeks to show' }).getByRole('gridcell').count(), 13);
+  assert.equal(await page.getByRole('gridcell', { selected: true }).count(), 13);
+  assert.equal(await focused(), 'Week 1');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.sl-cal-panel').count(), 0);
+  assert.equal(await focused(), 'sl-cal-open');
+  assert.match(await text('.sl-verdict'), /1,135 h/, 'a half-made choice is dropped');
 
-  // Any weeks in the quarter can be chosen. The range carries work in, and picking a later start pushes the end.
-  await press(radio('Choose weeks'), 'Space');
-  assert.match(await text('.sl-verdict'), /1,135 h/, 'switching to a range changes nothing until weeks are picked');
-  const [first, last] = await page.locator('.sl-range select').all();
-  await first.selectOption('5'); await last.selectOption('9');
+  // Weeks 5 to 9 from the keyboard: down a month, choose, down and back, choose.
+  await press(calendar);
+  for (const [key, name] of [['End', 'Week 4'], ['ArrowDown', 'Week 8'], ['ArrowDown', 'Week 12'], ['Control+End', 'Week 13'], ['ArrowRight', 'Week 13'], ['ArrowUp', 'Week 8'], ['Home', 'Week 5']]) { await page.keyboard.press(key); assert.equal(await focused(), name); }
+  await page.keyboard.press('Space');
+  assert.match(await text('.sl-cal-weeks [role="status"]'), /From week 5\. Now pick the last week/);
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.getByRole('gridcell', { selected: true }).count(), 5);
+  await overflow('calendar');
+  const panel = await page.locator('.sl-cal-panel').boundingBox();
+  assert.ok(panel.x >= 0 && panel.x + panel.width <= width, `${tag}: calendar fits`);
+  await page.screenshot({ path: path.join(OUT, `${tag}-calendar.png`) });
+  await page.keyboard.press('Enter');
+  assert.equal(await focused(), 'sl-cal-open');
+  assert.match(await text('.sl-cal-open'), /Weeks 5 to 9\s+Chosen weeks/);
+  assert.equal(await page.locator('.sl-cal-page i[data-on]').count(), 5);
   assert.match(await text('.sl-verdict'), /786 h of work is waiting by the end of week 9.*Over the full quarter the suggestion changes.*week 11/s);
   assert.match(await text('.sl-trend figcaption'), /Weeks 5 to 9.*Week 9/s);
   await overflow('range');
   await page.screenshot({ path: path.join(OUT, `${tag}-range.png`), fullPage: true });
-  await first.selectOption('11');
-  assert.equal(await last.inputValue(), '11');
+
+  // By pointer: either order works, one week is a range, and weeks that match a quick choice take its name.
+  const pickWeeks = async (a, b) => { await calendar.click(); await week(a).click(); await week(b).click(); };
+  await pickWeeks(9, 6);
+  assert.match(await text('.sl-cal-open'), /Weeks 6 to 9/);
+  await pickWeeks(11, 11);
+  assert.match(await text('.sl-cal-open'), /Week 11\s+Chosen weeks/);
   assert.match(await text('.sl-trend figcaption'), /Week 11/);
-  await press(radio('Quarter'), 'Space');
-  assert.equal(await text('.sl-range'), 'Weeks 1 to 13');
+  await pickWeeks(1, 4);
+  assert.match(await text('.sl-cal-open'), /Weeks 1 to 4\s+4 weeks/);
+
+  // A click or a Tab to somewhere else closes it, and that click still lands.
+  await calendar.click();
+  const [other, back] = width < 640 ? ['EMEA', 'All regions'] : ['Normal quarter', 'New release'];
+  await radio(other).click();
+  assert.ok(await radio(other).isChecked());
+  assert.equal(await page.locator('.sl-cal-panel').count(), 0);
+  await radio(back).click();
+  await press(calendar); await page.keyboard.press('Tab');
+  assert.equal(await page.locator('.sl-cal-panel').count(), 0);
+  await preset('Quarter');
+  assert.match(await text('.sl-cal-open'), /Weeks 1 to 13\s+Quarter/);
 
   // The links between services: one map, and the chosen service in words.
   assert.match(await text('.sl-links'), /Onboarding and training is over its limit.*What affects it.*Integrations.*What it affects.*Support desk.*43 h more/s);

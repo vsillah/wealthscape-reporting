@@ -20,7 +20,7 @@ Two things apply to the whole page: the **context** (scenario and horizon) and *
 
 ```text
 Service leadership                                  [Sample data] [Start over]
-What's happening: Normal quarter | New release     Looking ahead: Week | 4 weeks | Quarter
+What's happening: Normal quarter | New release     Looking ahead: [calendar] Weeks 1 to 13
 
 THE ANSWER    one sentence                          Suggested plan  [Try this plan]
 Can supply meet demand?  (4)      Is the work good?  (2)      What does it cost?  (1)
@@ -87,8 +87,10 @@ This slice replaces the four rows of chips and adds two things a leader asked fo
 
 | Part | Decision |
 | --- | --- |
-| Scenario and weeks | Two grouped switches on the left. They set the question. One calendar icon beside "Looking ahead" marks the time control. |
-| Choose weeks | A fourth option beside the three presets. It opens two menus, first week and last week, in the space where the presets state their range. It is the same height either way. |
+| Scenario | One grouped switch on the left. It sets the question. |
+| Looking ahead | A small calendar page. The filled squares and the text beside it show the weeks in view. It opens a panel with three quick choices (This week, 4 weeks, Quarter) and the quarter's 13 weeks. Pick a first week, then a last week, in either order. |
+| Calendar layout | Weeks sit in months of 4, 4 and 5, the common planning quarter. The panel floats on a wide screen and opens in place at 760 px and below. |
+| Calendar behavior | Opening it changes nothing. The page updates once both weeks are picked. Escape, or a click or Tab elsewhere, drops a half-made choice. The weeks are an ARIA grid: arrows, Home, End, Enter and Space. |
 | Region | A small map with labeled radio buttons beside it. The radio buttons carry the meaning, so screen readers skip the map. Clicks in the sea count for the nearest region. |
 | Service area | A menu, because it has no geography. |
 | Scope line | Appears only when the view is narrowed, with "Show everything". |
