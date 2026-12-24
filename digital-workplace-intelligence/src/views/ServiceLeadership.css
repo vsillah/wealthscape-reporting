@@ -16,6 +16,9 @@
 .sl-seg input:hover + span { color: var(--ink); }
 .sl-seg input:checked + span { background: var(--surface); color: var(--accent); box-shadow: 0 0 0 1.5px var(--accent); }
 .sl-seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* Read aloud, not shown. */
+.sl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: pre; }
+
 /* Looking ahead: a small calendar page that opens into the quarter’s weeks. */
 .sl-cal { position: relative; }
 .sl-cal-open { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 12px 0 0; border: 0; border-radius: 6px; background: none; text-align: left; cursor: pointer; }
@@ -40,7 +43,7 @@
 .sl-cal-weeks table { border-collapse: separate; border-spacing: 0 4px; }
 .sl-cal-weeks th { padding: 0 10px 0 0; font-size: 12px; font-weight: 600; text-align: left; white-space: nowrap; color: var(--ink-3); }
 .sl-cal-weeks td { width: 44px; min-width: 44px; padding: 0; cursor: pointer; outline: none; }
-.sl-cal-weeks td > span { display: grid; place-content: center; justify-items: center; gap: 4px; height: 46px; font-size: 14px; font-weight: 640; line-height: 1; font-variant-numeric: tabular-nums; }
+.sl-cal-weeks td > span { position: relative; display: grid; place-content: center; justify-items: center; gap: 4px; height: 46px; font-size: 14px; font-weight: 640; line-height: 1; font-variant-numeric: tabular-nums; }
 .sl-cal-weeks td i { width: 27px; height: 3px; background: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 6px); opacity: .5; }
 .sl-cal-weeks td:hover > span { box-shadow: inset 0 0 0 1.5px var(--accent); border-radius: 5px; }
 .sl-cal-weeks td[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 20%, var(--surface)); }
@@ -259,12 +262,13 @@
   .sl-cal-weeks table { width: 100%; }
   .sl-cal-weeks td { width: 16%; min-width: 0; }
   .sl-map svg { width: 136px; }
-  .sl-map > div { gap: 12px; }
+  .sl-map > div { flex-wrap: wrap; gap: 8px 12px; }
   .sl-map svg + div { flex: 1; gap: 0 10px; }
   .sl-map label { min-height: 44px; gap: 6px; }
   .sl-scope-note .link { min-height: 32px; }
   .sl-sides { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 360px) { .sl-cal-presets { padding-inline: 5px; } .sl-cal-presets button { padding-inline: 5px; } }
 @media (prefers-reduced-motion: reduce) { .sl-bar i, .sl-map path { transition: none; } }
 @media (forced-colors: active) { .sl-cal-page, .sl-cal-page i, .sl-cal-weeks td, .sl-cal-weeks td > span, .sl-bar i, .sl-bar span, .sl-timing i { forced-color-adjust: none; } }
 

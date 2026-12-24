@@ -44,10 +44,10 @@ function WeekGrid({ from, to, onChange }) {
         <th scope="row">Month {i + 1}</th>
         {weeks.map((week) => {
           const on = week >= shown[0] && week <= shown[1];
-          return <td key={week} role="gridcell" data-week={week} aria-label={`Week ${week}`} aria-selected={on} tabIndex={week === at ? 0 : -1}
+          return <td key={week} role="gridcell" data-week={week} aria-selected={on} tabIndex={week === at ? 0 : -1}
             data-end={week === shown[0] || week === shown[1] || undefined}
             onClick={() => pick(week)} onFocus={() => setAt(week)} onPointerEnter={() => first !== null && setAt(week)} onKeyDown={(e) => onKeyDown(e, week)}>
-            <span>{week}<i aria-hidden="true" /></span>
+            <span><span><span className="sl-sr">Week </span>{week}</span><i aria-hidden="true" /></span>
           </td>;
         })}
       </tr>)}
@@ -78,10 +78,10 @@ export default function WeekPicker({ horizonId, from, to, onChange }) {
   };
 
   return <div className="sl-cal" ref={root} onKeyDown={(e) => { if (open && e.key === 'Escape') { e.stopPropagation(); close(); } }}>
-    <span className="sl-ctl-label" id="sl-cal-label">Looking ahead</span>
-    <button type="button" ref={trigger} className="sl-cal-open" aria-labelledby="sl-cal-label sl-cal-value" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? 'sl-cal-panel' : undefined} onClick={() => setOpen(!open)}>
+    <span className="sl-ctl-label" aria-hidden="true">Looking ahead</span>
+    <button type="button" ref={trigger} className="sl-cal-open" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? 'sl-cal-panel' : undefined} onClick={() => setOpen(!open)}>
       <span className="sl-cal-page" aria-hidden="true">{MONTHS.map((weeks) => <span key={weeks[0]}>{weeks.map((w) => <i key={w} data-on={(w >= from && w <= to) || undefined} />)}</span>)}</span>
-      <span id="sl-cal-value"><b>{weeksText(from, to)}</b> <small>{preset ? preset.name : 'Chosen weeks'}</small></span>
+      <span><span className="sl-sr">Looking ahead </span><b>{weeksText(from, to)}</b> <small>{preset ? preset.name : 'Chosen weeks'}</small></span>
     </button>
     {open && <div className="sl-cal-panel" id="sl-cal-panel" role="dialog" aria-label="Choose the weeks to show">
       <div className="sl-cal-presets" role="group" aria-label="Quick choices">

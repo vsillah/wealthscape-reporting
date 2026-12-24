@@ -30,7 +30,7 @@ async function walk(browser, width, theme) {
 
   // The calendar: open it, use a quick choice, or pick a first and a last week.
   const calendar = page.locator('.sl-cal-open'), week = (n) => page.getByRole('gridcell', { name: `Week ${n}`, exact: true });
-  const focused = () => page.evaluate(() => document.activeElement.getAttribute('aria-label') || document.activeElement.className);
+  const focused = () => page.evaluate(() => document.activeElement.role === 'gridcell' ? document.activeElement.textContent : document.activeElement.className);
   const preset = async (name) => { await press(calendar); await press(page.locator('.sl-cal-presets button').filter({ hasText: name })); };
 
   // The answer, seven measures and five services.
@@ -229,7 +229,7 @@ async function walk(browser, width, theme) {
 (async () => {
   const browser = await chromium.launch({ headless: true });
   try {
-    const runs = [1440, 1000, 390].flatMap((w) => ['light', 'dark'].map((t) => walk(browser, w, t)));
+    const runs = [1440, 1000, 390, 320].flatMap((w) => ['light', 'dark'].map((t) => walk(browser, w, t)));
     for (const run of await Promise.allSettled(runs)) {
       if (run.status === 'fulfilled') console.log(`ok ${run.value}`);
       else { console.error(run.reason); process.exitCode = 1; }
