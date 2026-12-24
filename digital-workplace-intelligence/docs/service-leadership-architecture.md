@@ -53,12 +53,43 @@ The page used to suggest the best single change, which still left 457 hours wait
 | 4 weeks | Borrow and train | 238 h waiting |
 | Quarter | Borrow, train and automate | Clears in week 11 |
 
+## Filters, trends and confidence
+
+This slice adds four things and moves nothing.
+
+| Part | Decision |
+| --- | --- |
+| Service area and region filters | They sit with the scenario and horizon, above everything they change. They narrow what is shown. The suggested plan stays one decision for every service and region. |
+| Trends | Each service row shows its waiting work by week, on one shared scale. The full chart stays in the chosen service. All of it comes from the weekly simulation. |
+| By region | The chosen service lists its three regions, each standing alone. Choosing one sets the filter. |
+| How sure is this? | Reruns the model with demand 10% lower and higher, and says whether the answer holds. A closed table shows where each input comes from and what a pilot would measure. |
+
+**Pooled or alone.** With all regions in view, a region with spare time helps one that is short. With one region in view, it has only its own people. So the suggested plan clears in week 11 overall, while APAC on its own would still have 123 hours waiting. The answer says this as soon as the plan is applied.
+
+**Confidence.** A label such as "good data" would be a claim about invented numbers. The page shows how far the answer moves instead. This also replaces the old "close to its limit" mark, which used an arbitrary 85%.
+
+### Data model changes
+
+| Change | What it holds |
+| --- | --- |
+| `regionPeople` on each service | Whole people in each region. They add up to the service's team. |
+| `demandSplit` on a service or scenario | Share of work by region. Without one, work follows people. |
+| `REGION_USERS` | 3,000, 1,800 and 1,200 users. They add up to 6,000. |
+| `demandSwing` | 10%, used by the confidence check. |
+| `simulate()` options | `areaId`, `regionId` and `demandFactor`. Leaving them out gives the same results as before. |
+| New functions | `byRegion()`, `demandRange()` and `inputBasis()`. |
+
+Regions use the list in `supportOpsModel.js`. Added and borrowed people spread across regions in line with the team.
+
 ## Limits
 
 - The weeks ahead are a projection. There is no history behind them, and the page says so.
 - Only onboarding has supply changes. The other services say this plainly.
 - Each service's quality rate is held steady, so the page can't show a plan harming quality.
-- Filters by service area and region, data health and the decision record are still to come.
+- The model can't send a hire or a borrowed person to one region. That is the natural next step, because APAC is where the plan falls short.
+- The confidence check moves demand only. It does not test hours, cost or timing.
+- Support operations has no region view, so the desk's queues always cover all regions.
+- The decision record is still to come.
 
 ## Boundaries kept
 

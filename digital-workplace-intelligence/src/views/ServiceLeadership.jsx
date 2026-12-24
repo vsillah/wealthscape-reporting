@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { ASSUMPTIONS, HORIZONS, LEVERS, SCENARIOS, initialLeadershipState, recommendations, simulate, suggestPlan } from '../serviceLeadershipModel.js';
+import { AREAS, ASSUMPTIONS, HORIZONS, LEVERS, REGIONS, SCENARIOS, byRegion, demandRange, initialLeadershipState, inputBasis, recommendations, simulate, suggestPlan } from '../serviceLeadershipModel.js';
 import { Filter, Icon, Info, Label, WsHead } from '../ui.jsx';
 import ServiceTrend from './ServiceTrend.jsx';
 import './ServiceLeadership.css';
@@ -8,7 +8,7 @@ const hours = (n) => `${Math.round(n).toLocaleString('en-US')} h`;
 const percent = (n) => `${Math.round(n * 100)}%`;
 const money = (n) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const LIMIT = ASSUMPTIONS.loadLimit;
-const CLOSE = 0.85;
+const SWING = ASSUMPTIONS.demandSwing;
 const SCALE = 1.5; // load bars run from 0 to 150% of capacity
 const SHORT = { hire: 'Hire', borrow: 'Borrow', train: 'Train', automate: 'Automate', product: 'Product' };
 const PHRASE = { hire: 'hire three people', borrow: 'borrow one person from on-site support', train: 'train users in groups', automate: 'automate account setup', product: 'improve in-product setup' };
@@ -18,7 +18,7 @@ const QUESTIONS = [
   ['Can supply meet demand?', [
     ['demand', 'Demand', hours, 'a week', 'Hours of work arriving each week, including rework. Averaged over the horizon.'],
     ['capacity', 'Available capacity', hours, 'a week', 'Hours people can spend on service work each week. Averaged over the horizon.'],
-    ['utilization', 'Utilization', percent, 'of capacity', 'Demand divided by capacity across all five services. A healthy total can hide one overloaded service.'],
+    ['utilization', 'Utilization', percent, 'of capacity', 'Demand divided by capacity across the services in view. A healthy total can hide one overloaded service.'],
     ['waiting', 'Waiting work', hours, 'at the end', 'Hours of work not yet done when the horizon ends.'],
   ]],
   ['Is the work good?', [
@@ -37,7 +37,7 @@ const same = (a, b) => a.length === b.length && a.every((id) => b.includes(id));
 function standing(s) {
   if (s.load > LIMIT) return { flag: true, icon: 'priority', text: s.demand > s.capacity ? `${hours(s.demand - s.capacity)} a week short` : 'Over the limit' };
   if (s.worstQueue?.load > LIMIT) return { flag: true, icon: 'priority', text: `${s.worstQueue.name} queue at ${percent(s.worstQueue.load)}` };
-  if (s.load > CLOSE) return { icon: 'waiting', text: 'Close to its limit' };
+  if (s.load * (1 + SWING) > LIMIT) return { icon: 'waiting', text: `Over if demand rises ${percent(SWING)}` };
   return { icon: 'done', text: 'Within its limit' };
 }
 
@@ -53,6 +53,17 @@ function LoadBar({ load, was, name }) {
   </div>;
 }
 
+// Waiting work by week, on one scale for every service so the rows can be compared.
+function Spark({ values, max }) {
+  if (values.length === 1 || values.every((v) => v < 0.5)) return null;
+  const x = (i) => 2 + i / (values.length - 1) * 66, y = (v) => 24 - v / max * 20;
+  return <svg className="sl-spark" width="72" height="28" aria-hidden="true">
+    <line className="sl-grid" x1="0" x2="72" y1="24" y2="24" />
+    <path className="sl-line waiting" d={values.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join('')} />
+    <circle className="sl-dot waiting" cx={x(values.length - 1)} cy={y(values.at(-1))} r="4" />
+  </svg>;
+}
+
 function Timing({ lever, weeks }) {
   const full = lever.firstWeek + lever.rampWeeks - 1;
   const late = lever.firstWeek > weeks;
@@ -64,13 +75,16 @@ function Timing({ lever, weeks }) {
 }
 
 export default function ServiceLeadership({ state, setState, onOpenSupport }) {
-  const { scenarioId, horizonId, selected, serviceId } = state;
+  const { scenarioId, horizonId, selected, areaId, regionId } = state;
   const detail = useRef(null);
   const list = useRef(null);
   const patch = (values) => setState((previous) => ({ ...previous, ...values }));
-  const before = simulate({ scenarioId, horizonId });
+  const view = { scenarioId, horizonId, areaId, regionId };
+  const before = simulate(view);
   const after = simulate(state);
+  // The plan is one decision for every service and region, so the view never changes it.
   const plan = suggestPlan(state);
+  const wholeBefore = simulate({ scenarioId, horizonId });
   const ranked = recommendations(state);
   const weeks = before.horizon.weeks;
   const changed = selected.length > 0;
@@ -78,12 +92,28 @@ export default function ServiceLeadership({ state, setState, onOpenSupport }) {
   const order = [...before.services].sort((a, b) => (b.demand - b.capacity) - (a.demand - a.capacity));
   const constraint = order[0];
   const constrained = constraint.load > LIMIT;
+  const anyConstrained = wholeBefore.services.some((s) => s.load > LIMIT);
+  const inScope = (id) => before.services.some((s) => s.id === id);
+  const serviceId = inScope(state.serviceId) ? state.serviceId : constraint.id;
+  const region = REGIONS.find((x) => x.id === regionId);
+  const place = region ? ` in ${region.name}` : '';
+  const filtered = areaId !== 'all' || regionId !== 'all';
+  const only = order.length === 1;
   const find = (result, id) => result.services.find((s) => s.id === id);
   const row = find(after, serviceId);
   const rowBefore = find(before, serviceId);
   const overall = percent(before.kpi.utilization);
   const monthly = LEVERS.filter((l) => selected.includes(l.id)).reduce((n, l) => n + l.monthly, 0);
-  const cost = [after.cost.oneOff > 0 && `${money(after.cost.oneOff)} one-off`, monthly > 0 && `${money(monthly)} a month once running`].filter(Boolean);
+  const oneOff = LEVERS.filter((l) => selected.includes(l.id)).reduce((n, l) => n + l.oneOff, 0);
+  const cost = [oneOff > 0 && `${money(oneOff)} one-off`, monthly > 0 && `${money(monthly)} a month once running`].filter(Boolean);
+  const regions = region ? [] : byRegion({ scenarioId, horizonId, selected, serviceId });
+  // With regions pooled, a plan can clear the total and still leave one region behind.
+  const stuck = region || !changed || after.kpi.waiting >= 0.5 || !inScope('onboarding') ? null
+    : byRegion({ scenarioId, horizonId, selected, serviceId: 'onboarding' }).filter((x) => x.waiting >= 0.5).sort((a, b) => b.waiting - a.waiting)[0];
+  const range = demandRange({ ...view, selected, serviceId });
+  const steady = range.holds && !(row.waiting < 0.5 && range.high.waiting >= 0.5);
+  const split = byRegion({ scenarioId, horizonId, serviceId }).map((x, _, all) => `${x.name} ${percent(x.demand / all.reduce((n, y) => n + y.demand, 0))}`).join(', ');
+  const sparkMax = Math.max(1, ...before.weeks.concat(after.weeks).flatMap((w) => w.services.map((s) => s.waiting)));
   const donor = LEVERS.find((l) => l.donor === serviceId && selected.includes(l.id));
   const starts = LEVERS.filter((l) => selected.includes(l.id) && l.firstWeek <= weeks && (serviceId === 'onboarding' || l.donor === serviceId))
     .sort((a, b) => a.firstWeek - b.firstWeek).map((l) => ({ id: l.id, week: l.firstWeek, name: SHORT[l.id] }));
@@ -96,10 +126,11 @@ export default function ServiceLeadership({ state, setState, onOpenSupport }) {
   });
   const open = (id) => { patch({ serviceId: id }); reveal(detail); };
 
-  const headline = !constrained ? 'Supply covers demand in every service.'
-    : !changed ? `${constraint.name} can’t keep up.`
-      : after.kpi.waiting < 0.5 ? (after.clearWeek ? `This plan clears the waiting work in week ${after.clearWeek}.` : 'This plan stops waiting work building up.')
-        : `This plan leaves ${hours(after.kpi.waiting)} waiting in week ${weeks}.`;
+  const headline = !constrained ? (only ? `${constraint.name} can keep up${place}.` : `Supply covers demand in every service${place}.`)
+    : !changed ? `${constraint.name} can’t keep up${place}.`
+      : after.kpi.waiting < 0.5 ? (after.clearWeek ? `This plan clears the waiting work${place} in week ${after.clearWeek}.` : `This plan stops waiting work building up${place}.`)
+        : `This plan leaves ${hours(after.kpi.waiting)} waiting${place} in week ${weeks}.`;
+  const together = only ? '' : ` The ${order.length} services run at ${overall} of capacity together${before.kpi.utilization <= 1 ? ', which hides it' : ''}.`;
 
   return <div className="ws sl">
     <WsHead crumb="Operations" title="Service leadership" desc="See whether supply meets demand, find the service that can’t keep up, and test what would fix it.">
@@ -110,22 +141,27 @@ export default function ServiceLeadership({ state, setState, onOpenSupport }) {
     <div className="sl-context" role="group" aria-label="What the whole page shows">
       <Filter label="What’s happening" value={scenarioId} onChange={(id) => patch({ scenarioId: id })} options={SCENARIOS.map((s) => [s.id, s.name])} />
       <Filter label="Looking ahead" value={horizonId} onChange={(id) => patch({ horizonId: id })} options={HORIZONS.map((h) => [h.id, h.name])} />
+      <span className="sl-break" aria-hidden="true" />
+      <Filter label="Service area" value={areaId} onChange={(id) => patch({ areaId: id })} options={[['all', 'All'], ...AREAS.map((a) => [a, a])]} />
+      <Filter label="Region" value={regionId} onChange={(id) => patch({ regionId: id })} options={[['all', 'All'], ...REGIONS.map((x) => [x.id, x.name])]} />
+      {filtered && <button className="btn small" onClick={() => patch({ areaId: 'all', regionId: 'all' })}>Show everything</button>}
     </div>
 
     <section className="card sl-answer" aria-label="The answer">
       <div className="sl-verdict">
         <div role="status" aria-atomic="true">
           <h2><Icon k={constrained && after.kpi.waiting >= 0.5 ? 'priority' : 'done'} size={20} />{headline}</h2>
-          {!constrained ? <p>The five services run at {overall} of capacity together, and none is over {percent(LIMIT)}.</p>
-            : !changed ? <p>It is short by {hours(constraint.demand - constraint.capacity)} a week. The five services run at {overall} of capacity together, which hides it. With no change, <b>{hours(before.kpi.waiting)} of work</b> is waiting by the end of week {weeks}.</p>
-              : <p>With no change, {hours(before.kpi.waiting)} would be waiting. The plan costs {cost.length ? joined(cost) : 'nothing extra'}.</p>}
+          {!constrained ? <p>{only ? `It runs at ${overall} of capacity, under the ${percent(LIMIT)} limit.` : `The ${order.length} services run at ${overall} of capacity together, and none is over ${percent(LIMIT)}.`}</p>
+            : !changed ? <p>It is short by {hours(constraint.demand - constraint.capacity)} a week.{together} With no change, <b>{hours(before.kpi.waiting)} of work</b> is waiting by the end of week {weeks}.</p>
+              : <p>With no change, {hours(before.kpi.waiting)} would be waiting. The {region ? 'whole plan' : 'plan'} costs {cost.length ? joined(cost) : 'nothing extra'}.</p>}
+          {stuck && <p className="sl-flag"><Icon k="priority" size={15} />{stuck.name} would still have {hours(stuck.waiting)} waiting if regions can’t share work.</p>}
           {after.warnings.length > 0 && <p className="sl-flag"><Icon k="priority" size={15} />{after.warnings.join(' ')}</p>}
         </div>
         <div className="sl-next">
-          <h3>{constrained ? 'Suggested plan' : 'Suggested call'}</h3>
-          {constrained ? <>
+          <h3>{anyConstrained ? 'Suggested plan' : 'Suggested call'}</h3>
+          {anyConstrained ? <>
             <p>{sentence(joined(plan.selected.map((id) => PHRASE[id])))}.</p>
-            <p className="muted">{plan.clearWeek ? `Clears in week ${plan.clearWeek}.` : `Leaves ${hours(plan.waiting)} waiting in week ${weeks}, the least of any plan.`}{weeks < 13 && ' Some changes start later. Check Quarter before ruling them out.'}</p>
+            <p className="muted">{plan.clearWeek ? `Clears in week ${plan.clearWeek}` : `Leaves ${hours(plan.waiting)} waiting in week ${weeks}, the least of any plan`}{region ? ' when regions share work' : ''}.{weeks < 13 && ' Some changes start later. Check Quarter before ruling them out.'}{!inScope('onboarding') && ' It is for onboarding, which is outside this view.'}</p>
             <div className="row">
               <button className="btn small primary" disabled={isPlan} onClick={() => patch({ selected: [...plan.selected], serviceId: 'onboarding' })}>{isPlan ? 'Plan applied' : 'Try this plan'}</button>
               {changed && <button className="btn small" onClick={() => patch({ selected: [] })}>Clear changes</button>}
@@ -140,14 +176,15 @@ export default function ServiceLeadership({ state, setState, onOpenSupport }) {
           return <div key={key} data-measure={key}><dt>{name}<Info label={name}>{tip}</Info></dt><dd><b className="num">{show(after.kpi[key])}</b> <span>{unit}</span>{changed && <small className="num">{moved ? `was ${show(before.kpi[key])}` : 'no change'}</small>}</dd></div>;
         })}</dl>
       </section>)}</div>
+      <p className="sl-source"><Icon k="sample" size={13} />All seven are modeled from invented inputs. None is measured. Choose a service to see where its numbers come from.</p>
     </section>
 
     <div className="sl-work">
       <section className="card sl-list" aria-labelledby="sl-services-heading">
         <h2 id="sl-services-heading" ref={list} tabIndex={-1}>Services</h2>
-        <p className="muted">{changed ? `Week ${weeks} with your changes.` : 'Biggest shortfall first.'} Choose one to see its weeks ahead.</p>
+        <p className="muted">{changed ? `Week ${weeks} with your changes.` : 'Biggest shortfall first.'} Choose one to see more.</p>
         <table className="tbl sl-services">
-          <thead><tr><th scope="col">Service</th><th scope="col">Load</th><th scope="col">Right first time</th></tr></thead>
+          <thead><tr><th scope="col">Service</th><th scope="col">Load</th><th scope="col">Waiting</th><th scope="col">Right first time</th></tr></thead>
           <tbody>{order.map(({ id }) => {
             const s = find(after, id), state = standing(s);
             return <tr key={id} id={`sl-service-${id}`} data-selected={id === serviceId || undefined}>
@@ -156,6 +193,7 @@ export default function ServiceLeadership({ state, setState, onOpenSupport }) {
                 <small className={state.flag ? 'sl-flag' : ''}><Icon k={state.icon} size={12} />{state.text}</small>
               </td>
               <td><LoadBar load={s.load} was={changed ? find(before, id).load : undefined} name={s.name} /><small className="num">{changed && percent(find(before, id).load) !== percent(s.load) && `Was ${percent(find(before, id).load)}. `}{hours(s.demand)} of work, {hours(s.capacity)} of capacity</small></td>
+              <td className="num"><b>{hours(s.waiting)}</b><Spark max={sparkMax} values={after.weeks.map((w) => w.services.find((x) => x.id === id).waiting)} /></td>
               <td className="num">{percent(s.rightFirstTime)}</td>
             </tr>;
           })}</tbody>
@@ -164,23 +202,24 @@ export default function ServiceLeadership({ state, setState, onOpenSupport }) {
           <li><span className="sl-key-limit" aria-hidden="true" />{percent(LIMIT)} planning limit</li>
           {changed && <li><span className="sl-key-was" aria-hidden="true" />Before your changes</li>}
           <li><Icon k="priority" size={12} />Over the limit</li>
-          <li><Icon k="waiting" size={12} />Over {percent(CLOSE)}</li>
+          <li><Icon k="waiting" size={12} />Over if demand rises {percent(SWING)}</li>
           <li><Icon k="done" size={12} />Within it</li>
+          {weeks > 1 && <li><svg width="22" height="8" aria-hidden="true"><line x1="1" x2="21" y1="6" y2="2" className="sl-line waiting" /></svg>Hours waiting, week 1 to {weeks}</li>}
         </ul>
       </section>
 
       <section className="card sl-detail" aria-labelledby="sl-detail-heading">
         <button type="button" className="btn small sl-back" onClick={() => reveal(list)}>Back to services</button>
         <div className="sec-head">
-          <div><h2 id="sl-detail-heading" ref={detail} tabIndex={-1}>{row.name}</h2><p className="muted">{row.people} people. {row.owner}.</p></div>
+          <div><h2 id="sl-detail-heading" ref={detail} tabIndex={-1}>{row.name}</h2><p className="muted">{row.people} people{place}. {row.owner}.</p></div>
           {row.id === 'desk' && <button className="btn small primary" onClick={onOpenSupport}>Open Support operations</button>}
         </div>
-        <ServiceTrend key={`${serviceId}-${horizonId}`} name={row.name} changed={changed && (serviceId === 'onboarding' || Boolean(donor))} starts={starts}
+        <ServiceTrend key={`${serviceId}-${horizonId}`} name={`${row.name}${place}`} changed={changed && (serviceId === 'onboarding' || Boolean(donor))} starts={starts}
           before={before.weeks.map((w) => w.services.find((s) => s.id === serviceId))} after={after.weeks.map((w) => w.services.find((s) => s.id === serviceId))} />
 
         {row.id === 'onboarding' ? <section className="sl-changes" aria-labelledby="sl-changes-heading">
           <h3 id="sl-changes-heading">What would fix it</h3>
-          <p className="muted">Tick a change to add it to your plan. Hours show what each one removes on its own by week {weeks}.</p>
+          <p className="muted">Tick a change to add it to your plan. Hours show what each one removes on its own{place} by week {weeks}. Costs are for the whole change.</p>
           <ul>{ranked.map((lever) => <li key={lever.id} data-on={selected.includes(lever.id) || undefined}>
             <label><input type="checkbox" checked={selected.includes(lever.id)} onChange={() => toggle(lever.id)} /><span><b>{lever.name}</b><small>{lever.type}</small></span></label>
             <Timing lever={lever} weeks={weeks} />
@@ -191,14 +230,34 @@ export default function ServiceLeadership({ state, setState, onOpenSupport }) {
         </section>
           : row.id === 'desk' ? <section className="sl-queues" aria-labelledby="sl-queues-heading">
             <h3 id="sl-queues-heading">Inside the desk</h3>
-            <p className="muted">The total can hide one slow queue. Move people between queues in Support operations, which opens in the same scenario.</p>
+            <p className="muted">The total can hide one slow queue. Move people between queues in Support operations, which opens in the same scenario.{region && ' Queues cover all regions.'}</p>
             <ul>{[...row.queues].sort((a, b) => b.load - a.load).map((q) => <li key={q.id}><span>{q.name}</span><LoadBar load={q.load} name={q.name} /></li>)}</ul>
           </section>
             : <div className="sl-none">
               {donor && <p><b>Your plan takes one person from here.</b> Load goes from {percent(rowBefore.load)} to {percent(row.load)}.</p>}
-              <p>{constrained ? 'This sample has no supply changes for this service. The shortfall is in onboarding and training.' : 'This sample has no supply changes for this service, and it is within its limit.'}</p>
-              {constrained && <button className="btn small" onClick={() => open('onboarding')}>See onboarding changes</button>}
+              <p>{anyConstrained ? 'This sample has no supply changes for this service. The shortfall is in onboarding and training.' : 'This sample has no supply changes for this service, and it is within its limit.'}</p>
+              {anyConstrained && <button className="btn small" onClick={() => { patch({ areaId: 'all' }); open('onboarding'); }}>See onboarding changes</button>}
             </div>}
+
+        {regions.length > 0 && <section className="sl-regions" aria-labelledby="sl-regions-heading">
+          <h3 id="sl-regions-heading">By region, standing alone</h3>
+          <p className="muted">The figures above let regions share work. These show each region with only its own people{changed ? ', with your changes' : ''}, in week {weeks}.</p>
+          <ul>{regions.map((x) => <li key={x.id}>
+            <button type="button" className="link" aria-label={`Show only ${x.name}`} onClick={() => patch({ regionId: x.id })}>{x.name}</button>
+            <LoadBar load={x.load} name={x.name} /><span className="num">{hours(x.waiting)} waiting</span>
+          </li>)}</ul>
+        </section>}
+
+        <section className="sl-trust" aria-labelledby="sl-trust-heading">
+          <h3 id="sl-trust-heading">How sure is this?</h3>
+          <p><b>{steady ? 'The answer holds.' : 'This could change.'}</b> If demand is {percent(SWING)} lower or higher, load ends between {percent(range.low.load)} and {percent(range.high.load)}{range.holds ? `, ${range.low.load > LIMIT ? 'over' : 'within'} the ${percent(LIMIT)} limit either way` : `, on both sides of the ${percent(LIMIT)} limit`}.{range.high.waiting >= 0.5 && ` Waiting work ends between ${hours(range.low.waiting)} and ${hours(range.high.waiting)}.`}</p>
+          <details><summary>Where these numbers come from</summary>
+            <table className="tbl stack sl-inputs">
+              <thead><tr><th scope="col">Input</th><th scope="col">Sample value</th><th scope="col">Comes from</th><th scope="col">A pilot would measure</th></tr></thead>
+              <tbody>{inputBasis(rowBefore).map((x) => <tr key={x.id}><td>{x.name}</td><td data-label="Sample value" className="num">{x.id === 'quality' ? percent(x.value) : x.id === 'region' ? split : `${hours(x.value)} a week`}</td><td data-label="Comes from">{x.basis}</td><td data-label="A pilot would measure">{x.pilot}</td></tr>)}</tbody>
+            </table>
+          </details>
+        </section>
       </section>
     </div>
 
@@ -208,6 +267,8 @@ export default function ServiceLeadership({ state, setState, onOpenSupport }) {
       <li>Waiting work starts at zero. Each week adds demand and takes away capacity. Demand in a scenario stays the same every week, so the weeks ahead are a projection with no history behind it.</li>
       <li>A change does nothing before its first week, then builds evenly. Training, automation and product cuts multiply. Borrowing takes 30 hours from on-site support and adds 24 here.</li>
       <li>The suggested plan checks every mix of the five changes. It picks the least waiting work, then the lowest cost, and skips any plan that puts another service over {percent(LIMIT)}.</li>
+      <li>Filters change what you see. The suggested plan always covers every service and region.</li>
+      <li>With all regions in view, a region with spare time helps one that is short. With one region in view, it has only its own people. Added or borrowed people are spread across regions in line with the team.</li>
       <li>Support desk figures come from the Support operations sample, before any moves you make there.</li>
       <li>One-off costs count in full at once. Monthly costs start when the change starts to help.</li>
     </ul></details>

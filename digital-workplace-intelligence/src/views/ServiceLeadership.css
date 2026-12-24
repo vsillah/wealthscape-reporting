@@ -5,6 +5,7 @@
 .sl h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sl-flag, .sl small.sl-flag { color: var(--bad); }
 .sl-context { display: flex; flex-wrap: wrap; gap: 12px 32px; }
+.sl-break { flex-basis: 100%; height: 0; margin-top: -12px; }
 
 /* The answer: verdict and suggested plan, then the measures behind it. */
 .sl-answer { padding: 0; }
@@ -16,6 +17,8 @@
 .sl-verdict [role="status"] .sl-flag { display: flex; gap: 6px; align-items: center; color: var(--bad); font-weight: 600; }
 .sl-next { border-left: 1px solid var(--line); padding-left: 32px; display: grid; gap: 6px; align-content: start; justify-items: start; }
 .sl-next .btn { margin-top: 4px; }
+.sl-source { display: flex; gap: 7px; align-items: center; padding: 11px 24px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-2); }
+.sl-source .ico { flex: none; }
 .sl-questions { display: grid; grid-template-columns: 4fr 2fr 1.15fr; border-top: 1px solid var(--line); }
 .sl-questions section { padding: 16px 24px 18px; min-width: 0; }
 .sl-questions section + section { border-left: 1px solid var(--line); }
@@ -29,13 +32,15 @@
 @media (min-width: 1101px) { .sl-list { position: sticky; top: 88px; } }
 
 /* The work: choose a service on the left, see and change it on the right. */
-.sl-work { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 20px; align-items: start; }
+.sl-work { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 7.6fr); gap: 20px; align-items: start; }
 .sl-services { margin-top: 14px; }
 .sl-services td { vertical-align: top; padding: 13px 14px 13px 0; }
 .sl-services th:first-child, .sl-services td:first-child { padding-left: 12px; }
 .sl-services th:last-child, .sl-services td:last-child { width: 64px; padding-right: 8px; }
 .sl-services th { vertical-align: bottom; text-transform: none; letter-spacing: 0; font-size: 12px; }
-.sl-services th:nth-child(2) { width: 48%; }
+.sl-services th:nth-child(2) { width: 36%; }
+.sl-services th:nth-child(3) { width: 86px; }
+.sl-spark { display: block; margin-top: 2px; }
 .sl-services tr { position: relative; }
 .sl-services tbody tr:hover { background: var(--hover-fill); }
 .sl-services tbody tr[data-selected] { background: var(--selection-fill); box-shadow: var(--selection-shadow); }
@@ -95,8 +100,8 @@
 .sl-numbers td { padding-block: 7px; }
 .sl summary { cursor: pointer; }
 
-.sl-changes, .sl-queues, .sl-none { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 18px; }
-.sl-changes ul, .sl-queues ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.sl-changes, .sl-queues, .sl-none, .sl-regions, .sl-trust { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 18px; }
+.sl-changes ul, .sl-queues ul, .sl-regions ul { list-style: none; margin: 10px 0 0; padding: 0; }
 .sl-changes li { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(120px, 1.1fr) 92px 112px; gap: 4px 18px; padding: 13px 0; border-top: 1px solid var(--line); align-items: start; }
 .sl-changes label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
 .sl-changes input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--accent); flex: none; }
@@ -112,6 +117,13 @@
 .sl-changes li[data-on] .sl-timing i { background-color: var(--accent); }
 .sl-changes li[data-on] .sl-timing i.ramp { background: repeating-linear-gradient(135deg, var(--accent) 0 2px, transparent 2px 5px); }
 .sl-queues li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); align-items: center; }
+.sl-regions li { display: grid; grid-template-columns: 90px minmax(0, 1fr) 110px; gap: 16px; padding: 9px 0; border-top: 1px solid var(--line); align-items: center; }
+.sl-regions li > span { text-align: right; font-size: 13px; }
+.sl-regions .link { text-align: left; }
+.sl-trust p { margin-top: 6px; color: var(--ink-2); }
+.sl-trust p b { color: var(--ink); }
+.sl-trust details { margin-top: 10px; font-size: 13px; }
+.sl-inputs { margin-top: 10px; }
 .sl-none { display: grid; gap: 8px; justify-items: start; }
 .sl #sl-assumptions ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--ink-2); }
 
@@ -132,8 +144,19 @@
   .sl-questions section + section { border-left: 0; }
   .sl-questions section:nth-child(2) { border-bottom: 1px solid var(--line); }
   .sl-questions dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sl-services th:nth-child(2) { width: 44%; }
-  .sl-services td:last-child, .sl-services th:last-child { width: 52px; }
+  .sl-source { padding: 12px 18px; align-items: flex-start; }
+  .sl-services tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 8px 14px; padding: 13px 12px; border-bottom: 1px solid var(--line); }
+  .sl-services thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sl-services, .sl-services tbody { display: block; }
+  .sl .sl-services td { display: block; width: auto; padding: 0; border: 0; }
+  .sl-services td:nth-child(1) { order: 1; }
+  .sl-services td:nth-child(2) { order: 3; }
+  .sl-services td:nth-child(3) { order: 2; }
+  .sl-services td:nth-child(4) { order: 4; }
+  .sl-services td:nth-child(3)::after { content: "waiting"; display: block; font-size: 12px; color: var(--ink-3); }
+  .sl-services td:nth-child(4)::after { content: "right first time"; display: block; font-size: 12px; color: var(--ink-3); }
+  .sl-regions li { grid-template-columns: 76px minmax(0, 1fr); }
+  .sl-regions li > span { grid-column: 2; text-align: left; }
   .sl-changes li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .sl-changes label, .sl-timing { grid-column: 1 / -1; }
   .sl-changes label { min-height: 44px; }

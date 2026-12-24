@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ASSUMPTIONS, COMBINED_PLAN, HORIZONS, LEVERS, SCENARIOS, effectAt, recommendations, serviceInputs, simulate, suggestPlan } from './serviceLeadershipModel.js';
+import { AREAS, ASSUMPTIONS, COMBINED_PLAN, HORIZONS, LEVERS, REGIONS, REGION_USERS, SCENARIOS, SERVICES, byRegion, demandRange, effectAt, inputBasis, recommendations, regionShare, serviceInputs, simulate, suggestPlan } from './serviceLeadershipModel.js';
 import { evaluate, ASSUMPTIONS as DESK } from './supportOpsModel.js';
 import { routeFromHash } from './navigation.js';
 const row = (result, id) => result.services.find((s) => s.id === id);
@@ -99,4 +99,47 @@ test('the suggested plan leaves the least waiting work, then costs least, for ea
 });
 test('the desk row carries the same queues as Support operations', () => {
   for (const scenario of SCENARIOS) assert.deepEqual(row(simulate({ scenarioId: scenario.id }), 'desk').queues, evaluate(scenario.supportScenario).queues);
+});
+
+test('regions add up to the whole for people, work, capacity, cost and users', () => {
+  assert.equal(REGIONS.reduce((n, r) => n + REGION_USERS[r.id], 0), ASSUMPTIONS.users);
+  for (const s of SERVICES) assert.equal(REGIONS.reduce((n, r) => n + s.regionPeople[r.id], 0), s.people);
+  for (const scenario of SCENARIOS) {
+    for (const s of SERVICES) near(REGIONS.reduce((n, r) => n + regionShare(s, scenario, r.id).demand, 0), 1);
+    for (const selected of [[], COMBINED_PLAN]) {
+      const whole = simulate({ scenarioId: scenario.id, selected });
+      const parts = REGIONS.map((r) => simulate({ scenarioId: scenario.id, selected, regionId: r.id }));
+      for (const key of ['demand', 'capacity']) near(parts.reduce((n, p) => n + p.kpi[key], 0), whole.kpi[key]);
+      near(parts.reduce((n, p, i) => n + p.kpi.costPerUser * REGION_USERS[REGIONS[i].id], 0), whole.kpi.costPerUser * ASSUMPTIONS.users);
+    }
+  }
+});
+test('service areas add up to the whole, and only the area that holds onboarding pays for changes', () => {
+  const whole = simulate({ selected: COMBINED_PLAN });
+  const parts = AREAS.map((areaId) => simulate({ selected: COMBINED_PLAN, areaId }));
+  for (const key of ['demand', 'capacity', 'waiting', 'costPerUser']) near(parts.reduce((n, p) => n + p.kpi[key], 0), whole.kpi[key]);
+  assert.equal(simulate({ selected: COMBINED_PLAN, areaId: 'Platform' }).cost.oneOff, 0);
+  assert.throws(() => simulate({ areaId: 'Nowhere' }));
+  assert.throws(() => simulate({ regionId: 'nowhere' }));
+});
+test('a region standing alone can stay behind when the pooled plan clears', () => {
+  const rows = byRegion({ serviceId: 'onboarding', selected: COMBINED_PLAN });
+  assert.equal(simulate({ selected: COMBINED_PLAN }).kpi.waiting, 0);
+  assert.deepEqual(rows.map((r) => Math.round(r.waiting)), [0, 0, 123]);
+  assert.equal(Math.round(rows[2].load * 100), 95);
+});
+test('no region is over the limit in a normal quarter', () => {
+  for (const s of SERVICES) for (const r of byRegion({ scenarioId: 'normal', serviceId: s.id })) assert.ok(r.load <= ASSUMPTIONS.loadLimit, `${s.id} ${r.id}`);
+});
+test('the demand range shows which answers would flip', () => {
+  const holds = Object.fromEntries(SERVICES.map((s) => [s.id, demandRange({ serviceId: s.id }).holds]));
+  assert.deepEqual(holds, { desk: false, onsite: true, onboarding: true, integrations: false, review: false });
+  const { low, high } = demandRange({ serviceId: 'onboarding' });
+  assert.deepEqual([low.load, high.load].map((n) => Math.round(n * 100)), [116, 142]);
+});
+test('no input claims to be measured, and each names what a pilot would measure', () => {
+  for (const s of serviceInputs('release')) for (const input of inputBasis(s)) {
+    assert.doesNotMatch(input.basis, /measured/i);
+    assert.ok(input.pilot);
+  }
 });
