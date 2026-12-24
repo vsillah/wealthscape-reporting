@@ -4,8 +4,70 @@
 .sl h2:focus { outline: none; }
 .sl h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sl-flag, .sl small.sl-flag { color: var(--bad); }
-.sl-context { display: flex; flex-wrap: wrap; gap: 12px 32px; }
-.sl-break { flex-basis: 100%; height: 0; margin-top: -12px; }
+
+/* Controls: the question on the left, what part of it to show on the right. */
+.sl-controls { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-start; }
+.sl-controls fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.sl-ctl-label { display: block; padding: 0; margin-bottom: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.sl-seg > div:first-of-type { display: flex; background: var(--sunken); box-shadow: inset 0 0 0 1px var(--line); border-radius: 6px; padding: 3px; }
+.sl-seg > div:first-of-type label { flex: 1 1 auto; position: relative; }
+.sl-seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.sl-seg label > span { display: block; padding: 8px 13px; border-radius: 4px; text-align: center; white-space: nowrap; font-size: 13.5px; line-height: 21px; font-weight: 600; color: var(--ink-2); }
+.sl-seg input:hover + span { color: var(--ink); }
+.sl-seg input:checked + span { background: var(--surface); color: var(--accent); box-shadow: 0 0 0 1.5px var(--accent); }
+.sl-seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* Read aloud, not shown. */
+.sl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: pre; }
+
+/* Looking ahead: a small calendar page that opens into the quarter’s weeks. */
+.sl-cal { position: relative; }
+.sl-cal-open { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 12px 0 0; border: 0; border-radius: 6px; background: none; text-align: left; cursor: pointer; }
+.sl-cal-open::after { content: ""; flex: none; width: 7px; height: 7px; margin: -4px 2px 0 4px; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.sl-cal-open[aria-expanded="true"]::after { margin-top: 4px; transform: rotate(225deg); }
+.sl-cal-open:hover b { color: var(--accent); }
+.sl-cal-open:focus-visible, .sl-cal-presets button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sl-cal-open b { display: block; font-size: 15px; font-weight: 660; line-height: 1.3; white-space: nowrap; }
+.sl-cal-page { flex: none; display: grid; gap: 3px; width: 66px; padding: 15px 7px 7px; border-radius: 6px; background: linear-gradient(var(--accent) 9px, var(--surface) 9px); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.sl-cal-page > span { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.sl-cal-page i { height: 8px; border-radius: 2px; background: color-mix(in srgb, var(--ink-3) 30%, var(--surface)); }
+.sl-cal-page i[data-on] { background: var(--accent); }
+.sl-cal-panel { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; display: grid; grid-template-columns: 148px auto; width: max-content; border-radius: 8px; background: linear-gradient(var(--accent) 8px, var(--surface) 8px); box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgb(0 0 0 / .2); overflow: hidden; }
+.sl-cal-presets { display: grid; align-content: start; gap: 2px; padding: 20px 8px 12px; border-right: 1px solid var(--line); }
+.sl-cal-presets button { min-height: 46px; padding: 5px 10px; border: 0; border-radius: 5px; background: none; text-align: left; font-size: 13.5px; cursor: pointer; }
+.sl-cal-presets button:hover { background: var(--hover-fill); }
+.sl-cal-presets button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.sl-cal-presets b { font-weight: 640; }
+.sl-cal-presets small { display: block; }
+.sl-cal-weeks { padding: 20px 16px 14px; }
+.sl-cal-weeks p { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.sl-cal-weeks table { border-collapse: separate; border-spacing: 0 4px; }
+.sl-cal-weeks th { padding: 0 10px 0 0; font-size: 12px; font-weight: 600; text-align: left; white-space: nowrap; color: var(--ink-3); }
+.sl-cal-weeks td { width: 44px; min-width: 44px; padding: 0; cursor: pointer; outline: none; }
+.sl-cal-weeks td > span { position: relative; display: grid; place-content: center; justify-items: center; gap: 4px; height: 46px; font-size: 14px; font-weight: 640; line-height: 1; font-variant-numeric: tabular-nums; }
+.sl-cal-weeks td i { width: 27px; height: 3px; background: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 6px); opacity: .5; }
+.sl-cal-weeks td:hover > span { box-shadow: inset 0 0 0 1.5px var(--accent); border-radius: 5px; }
+.sl-cal-weeks td[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 20%, var(--surface)); }
+.sl-cal-weeks td[data-end] > span { border-radius: 5px; background: var(--accent); color: var(--accent-ink); }
+.sl-cal-weeks td:focus-visible > span { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 5px; }
+.sl-scope { display: flex; flex-wrap: wrap; gap: 16px 24px; margin-left: auto; }
+.sl-scope > label > select { min-height: 43px; font-weight: 600; cursor: pointer; }
+.sl-scope select[data-on] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.sl-map > div { display: flex; align-items: center; gap: 14px; }
+.sl-map .sl-ctl-label { margin-bottom: 2px; }
+.sl-map svg { width: 168px; height: auto; flex: none; }
+.sl-map rect { fill: transparent; cursor: pointer; }
+.sl-map path { fill: color-mix(in srgb, var(--ink-3) 38%, var(--bg)); stroke: var(--bg); stroke-width: 1; cursor: pointer; transition: fill .15s; }
+.sl-map path[data-all] { fill: color-mix(in srgb, var(--accent) 62%, var(--bg)); }
+.sl-map path:hover { fill: color-mix(in srgb, var(--accent) 80%, var(--bg)); }
+.sl-map path[data-on] { fill: var(--accent); }
+.sl-map svg + div { display: grid; grid-template-columns: auto auto; gap: 2px 14px; }
+.sl-map label { display: flex; align-items: center; gap: 7px; min-height: 30px; font-size: 13px; font-weight: 500; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.sl-map label:has(:checked) { color: var(--accent); font-weight: 680; }
+.sl-map input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+.sl-map input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sl-scope-note { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; margin: -4px 0 0; font-size: 13px; color: var(--ink-2); }
+.sl-scope-note .link { font-size: 13px; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 1420px) { .sl-scope { margin-left: 0; } .sl-scope-note { justify-content: flex-start; } }
 
 /* The answer: verdict and suggested plan, then the measures behind it. */
 .sl-answer { padding: 0; }
@@ -29,10 +91,12 @@
 .sl-questions dd b { font-size: 21px; font-weight: 670; letter-spacing: -.02em; color: var(--ink); }
 .sl-questions dd small { display: block; }
 
-@media (min-width: 1101px) { .sl-list { position: sticky; top: 88px; } }
+/* The left column is taller than most screens, so it holds at its foot while the longer right side scrolls. */
+@media (min-width: 1101px) { .sl-side { position: sticky; bottom: 20px; align-self: end; } }
 
 /* The work: choose a service on the left, see and change it on the right. */
 .sl-work { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 7.6fr); gap: 20px; align-items: start; }
+.sl-side { display: grid; gap: 20px; min-width: 0; }
 .sl-services { margin-top: 14px; }
 .sl-services td { vertical-align: top; padding: 13px 14px 13px 0; }
 .sl-services th:first-child, .sl-services td:first-child { padding-left: 12px; }
@@ -124,6 +188,29 @@
 .sl-trust p b { color: var(--ink); }
 .sl-trust details { margin-top: 10px; font-size: 13px; }
 .sl-inputs { margin-top: 10px; }
+
+/* How the services connect: a small map of all five, then the chosen one in words. */
+.sl-net { position: relative; margin-top: 16px; }
+.sl-net > svg { position: absolute; inset: 0; overflow: visible; }
+.sl-link { fill: none; stroke: var(--ink-3); stroke-width: 1.5; }
+.sl-link.limits { stroke-width: 3; }
+.sl-link.helps { stroke-dasharray: 4 4; }
+.sl-link[data-on] { stroke: var(--accent); }
+.sl-tip path { fill: var(--ink-3); }
+.sl-tip.on path { fill: var(--accent); }
+.sl-net button { position: absolute; display: grid; align-content: center; gap: 1px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); text-align: center; font-size: 12.5px; font-weight: 600; line-height: 1.2; cursor: pointer; }
+.sl-net button:hover { border-color: var(--accent); }
+.sl-net button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+.sl-net button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sl-net small { display: flex; gap: 4px; align-items: center; justify-content: center; font-weight: 600; }
+.sl-links .sl-key { margin-top: 14px; }
+.sl-lead { margin-top: 14px; font-size: 13.5px; }
+.sl-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin-top: 12px; }
+.sl-sides ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 12px; }
+.sl-sides li { font-size: 13px; color: var(--ink-2); }
+.sl-sides li b { color: var(--ink); }
+.sl-sides li small { display: block; margin-top: 2px; }
+.sl-caveat { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-2); }
 .sl-none { display: grid; gap: 8px; justify-items: start; }
 .sl #sl-assumptions ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--ink-2); }
 
@@ -163,9 +250,27 @@
   .sl-timing, .sl-effect { margin-left: 28px; }
   .sl-effect { text-align: left; }
   .sl .btn { min-height: 44px; }
+  .sl-seg, .sl-cal, .sl-scope, .sl-scope > label, .sl-map { flex-basis: 100%; }
+  .sl-seg label > span { padding: 11px 5px; font-size: 13px; }
+  .sl-scope > label > select { min-height: 44px; }
+  .sl-scope > label > select { width: 100%; }
+  .sl-cal-open { width: 100%; }
+  .sl-cal-open::after { margin-left: auto; }
+  .sl-cal-panel { position: static; width: auto; margin-top: 10px; grid-template-columns: minmax(0, 1fr); box-shadow: 0 0 0 1px var(--line); }
+  .sl-cal-presets { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 16px 8px 8px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .sl-cal-weeks { padding: 14px 12px 12px; }
+  .sl-cal-weeks table { width: 100%; }
+  .sl-cal-weeks td { width: 16%; min-width: 0; }
+  .sl-map svg { width: 136px; }
+  .sl-map > div { flex-wrap: wrap; gap: 8px 12px; }
+  .sl-map svg + div { flex: 1; gap: 0 10px; }
+  .sl-map label { min-height: 44px; gap: 6px; }
+  .sl-scope-note .link { min-height: 32px; }
+  .sl-sides { grid-template-columns: minmax(0, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) { .sl-bar i { transition: none; } }
-@media (forced-colors: active) { .sl-bar i, .sl-bar span, .sl-timing i { forced-color-adjust: none; } }
+@media (max-width: 360px) { .sl-cal-presets { padding-inline: 5px; } .sl-cal-presets button { padding-inline: 5px; } }
+@media (prefers-reduced-motion: reduce) { .sl-bar i, .sl-map path { transition: none; } }
+@media (forced-colors: active) { .sl-cal-page, .sl-cal-page i, .sl-cal-weeks td, .sl-cal-weeks td > span, .sl-bar i, .sl-bar span, .sl-timing i { forced-color-adjust: none; } }
 
 /* The shared light theme gives page labels a white ink. Restore a readable one on this page only. */
 .sl .crumb { color: var(--ink-3); }

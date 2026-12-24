@@ -1,4 +1,5 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
+import { useWidth } from '../useWidth.js';
 
 const hours = (n) => `${Math.round(n).toLocaleString('en-US')} h`;
 const LEFT = 48, RIGHT = 10, TOP = 34, FLOW = 150, GAP = 30, WAIT = 96, AXIS = 24;
@@ -9,27 +10,15 @@ function niceMax(value) {
   return [1, 1.5, 2, 3, 4, 5, 6, 8, 10].map((n) => n * step).find((n) => n >= value);
 }
 
-function useWidth() {
-  const ref = useRef(null);
-  const [width, setWidth] = useState(640);
-  useLayoutEffect(() => {
-    const measure = () => setWidth(Math.max(260, Math.floor(ref.current.clientWidth)));
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width];
-}
-
 const Swatch = ({ kind }) => <svg className="sl-swatch" width="22" height="8" aria-hidden="true"><line x1="1" x2="21" y1="4" y2="4" className={`sl-line ${kind}`} /></svg>;
 
-// One service over the chosen horizon. Two panels share the weeks, because hours a week and hours waiting are different measures.
-export default function ServiceTrend({ name, before, after, changed, starts }) {
+// One service over the weeks shown, which start at week `from`. Two panels share the weeks, because hours a week and hours waiting are different measures.
+export default function ServiceTrend({ name, before, after, changed, starts, from = 1 }) {
   const [ref, width] = useWidth();
   const [picked, setPicked] = useState(null);
   const count = after.length;
-  const week = Math.min(picked ?? count, count);
+  const week = Math.min(picked ?? count, count); // position in the range, counted from 1
+  const label = (i) => from + i - 1;
   const now = after[week - 1], was = before[week - 1];
   const band = (width - LEFT - RIGHT) / count;
   const x = (w) => LEFT + band * (w - 0.5);
@@ -57,13 +46,13 @@ export default function ServiceTrend({ name, before, after, changed, starts }) {
     setPicked(Math.max(1, Math.min(count, Math.ceil((event.clientX - box.left - LEFT) / band))));
   };
   const every = band < 26 && count > 6 ? 2 : 1;
-  const reading = `Week ${week}: ${hours(now.demand)} of demand, ${hours(now.capacity)} of capacity, ${hours(now.waiting)} waiting${changed ? `. Without changes, ${hours(was.waiting)} waiting` : ''}`;
+  const reading = `Week ${label(week)}: ${hours(now.demand)} of demand, ${hours(now.capacity)} of capacity, ${hours(now.waiting)} waiting${changed ? `. Without changes, ${hours(was.waiting)} waiting` : ''}`;
 
   return <figure className="sl-trend" ref={ref}>
     <figcaption>
-      <h3>{count === 1 ? 'This week' : `The next ${count} weeks`}</h3>
+      <h3>{count === 1 ? (from === 1 ? 'This week' : `Week ${from}`) : from === 1 ? `The next ${count} weeks` : `Weeks ${from} to ${label(count)}`}</h3>
       <dl className="num">
-        <div className="sl-at"><dt className="sr">Week shown</dt><dd>Week {week}</dd></div>
+        <div className="sl-at"><dt className="sr">Week shown</dt><dd>Week {label(week)}</dd></div>
         <div><dt><Swatch kind="demand" />Demand</dt><dd>{hours(now.demand)}</dd></div>
         <div><dt><Swatch kind="capacity" />Capacity</dt><dd>{hours(now.capacity)}</dd></div>
         <div><dt><Swatch kind="waiting" />Waiting</dt><dd>{hours(now.waiting)}</dd></div>
@@ -77,15 +66,15 @@ export default function ServiceTrend({ name, before, after, changed, starts }) {
       {gap}
       <line className="sl-cross" x1={x(week)} x2={x(week)} y1={TOP} y2={waitTop + WAIT} />
       {starts.map((s, i) => <g key={s.id}>
-        <line className="sl-start" x1={x(s.week)} x2={x(s.week)} y1={i % 2 ? 28 : 15} y2={TOP + FLOW} />
-        <text className="sl-start-name" x={x(s.week) + 4} y={i % 2 ? 29 : 14}>{s.name}</text>
+        <line className="sl-start" x1={x(s.week - from + 1)} x2={x(s.week - from + 1)} y1={i % 2 ? 28 : 15} y2={TOP + FLOW} />
+        <text className="sl-start-name" x={x(s.week - from + 1) + 4} y={i % 2 ? 29 : 14}>{s.name}</text>
       </g>)}
       {changed && <>{before.some((d, i) => d.capacity !== after[i].capacity) && series(before, 'capacity', yFlow, 'was')}{before.some((d, i) => d.demand !== after[i].demand) && series(before, 'demand', yFlow, 'was')}{series(before, 'waiting', yWait, 'was')}</>}
       {series(after, 'capacity', yFlow, 'capacity')}
       {series(after, 'demand', yFlow, 'demand')}
       {series(after, 'waiting', yWait, 'waiting')}
       {count > 1 && <><circle className="sl-dot demand" cx={x(week)} cy={yFlow(now.demand)} r="4.5" /><circle className="sl-dot capacity" cx={x(week)} cy={yFlow(now.capacity)} r="4.5" /><circle className="sl-dot waiting" cx={x(week)} cy={yWait(now.waiting)} r="4.5" /></>}
-      {after.map((_, i) => (i % every === 0 || i === count - 1) && <text key={i} className={`sl-tick mid${i + 1 === week ? ' on' : ''}`} x={x(i + 1)} y={HEIGHT - 6}>{i + 1}</text>)}
+      {after.map((_, i) => (i % every === 0 || i === count - 1) && <text key={i} className={`sl-tick mid${i + 1 === week ? ' on' : ''}`} x={x(i + 1)} y={HEIGHT - 6}>{label(i + 1)}</text>)}
       <text className="sl-tick" x="0" y={HEIGHT - 6}>Week</text>
       <text className="sl-panel end" x={x(count) - 10} y={TOP + FLOW - 7}>Hours a week</text>
     </svg>
@@ -96,7 +85,7 @@ export default function ServiceTrend({ name, before, after, changed, starts }) {
       <div className="scroll"><table className="tbl num">
         <caption className="sr">{name}: sample hours by week</caption>
         <thead><tr><th scope="col">Week</th><th scope="col">Demand</th><th scope="col">Capacity</th><th scope="col">Waiting</th>{changed && <th scope="col">Waiting without changes</th>}</tr></thead>
-        <tbody>{after.map((d, i) => <tr key={i}><th scope="row">{i + 1}</th><td>{hours(d.demand)}</td><td>{hours(d.capacity)}</td><td>{hours(d.waiting)}</td>{changed && <td>{hours(before[i].waiting)}</td>}</tr>)}</tbody>
+        <tbody>{after.map((d, i) => <tr key={i}><th scope="row">{label(i + 1)}</th><td>{hours(d.demand)}</td><td>{hours(d.capacity)}</td><td>{hours(d.waiting)}</td>{changed && <td>{hours(before[i].waiting)}</td>}</tr>)}</tbody>
       </table></div>
     </details>
   </figure>;

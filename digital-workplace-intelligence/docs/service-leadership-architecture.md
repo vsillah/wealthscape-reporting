@@ -20,7 +20,7 @@ Two things apply to the whole page: the **context** (scenario and horizon) and *
 
 ```text
 Service leadership                                  [Sample data] [Start over]
-What's happening: Normal quarter | New release     Looking ahead: Week | 4 weeks | Quarter
+Scenario: Normal quarter | New release     Looking ahead: [calendar] Weeks 1 to 13
 
 THE ANSWER    one sentence                          Suggested plan  [Try this plan]
 Can supply meet demand?  (4)      Is the work good?  (2)      What does it cost?  (1)
@@ -81,6 +81,48 @@ This slice adds four things and moves nothing.
 
 Regions use the list in `supportOpsModel.js`. Added and borrowed people spread across regions in line with the team.
 
+## Controls, week range and service links
+
+This slice replaces the four rows of chips and adds two things a leader asked for.
+
+| Part | Decision |
+| --- | --- |
+| Scenario | One grouped switch on the left, named like the other controls. The answer panel says what is happening, so the control doesn't. |
+| Looking ahead | A small calendar page. The filled squares and the text beside it show the weeks in view. It opens a panel with three quick choices (This week, 4 weeks, Quarter) and the quarter's 13 weeks. Pick a first week, then a last week, in either order. |
+| Calendar layout | Weeks sit in months of 4, 4 and 5, the common planning quarter. The panel floats on a wide screen and opens in place at 760 px and below. |
+| Calendar behavior | Opening it changes nothing. The page updates once both weeks are picked. Escape, or a click or Tab elsewhere, drops a half-made choice. The weeks are an ARIA grid: arrows, Home, End, Enter and Space. |
+| Screen reader | Checked with Orca 46.1 and Chromium on Linux. It reads the range on the button, and again as the calendar opens ("Weeks 5 to 9 selected"). It then reads each month and week, the next step after a first pick, and the new range and answer once focus returns. Orca doesn't repeat "selected" on each week, so the opening line carries it. |
+| Region | A small map with labeled radio buttons beside it. The radio buttons carry the meaning, so screen readers skip the map. Clicks in the sea count for the nearest region. |
+| Service area | A menu, because it has no geography. |
+| Scope line | Appears only when the view is narrowed, with "Show everything". |
+| How the services connect | Under the service list. A map of all five, then the chosen service in words: what affects it, what it affects, and the hours each neighbor can still take. |
+
+**Week range.** Every run still starts in week 1. A later first week shows part of the same run, so work already waiting is carried in. The range stops at week 13, because a scenario describes one quarter of demand. The page uses week numbers, because the sample has no calendar dates.
+
+**Suggested plan.** Changes start now, so the plan depends only on the last week. A short range can favor a costly plan. Ending in week 9 brings in all five changes, while the full quarter needs three and clears in week 11. The page says when the two differ.
+
+**Service links.** A dependency map fits better than a straight value chain, because review feeds back into training and on-site support lends people. There are three kinds: limits, sends work, and makes easier.
+
+| From | To | Kind | Moves hours? |
+| --- | --- | --- | --- |
+| Integrations | Onboarding and training | Limits | No |
+| Onboarding and training | Support desk | Sends work | No |
+| On-site room support | Onboarding and training | Limits | Yes, through borrowing |
+| Support desk | Report review | Sends work | No |
+| On-site room support | Report review | Makes easier | No |
+| Report review | Onboarding and training | Makes easier | No |
+
+The links are judgments made for the sample. They carry no rate, because an invented rate would look like a finding. The spare hours beside each one do come from the model.
+
+### Data model changes
+
+| Change | What it holds |
+| --- | --- |
+| `horizonId: 'custom'` with `range: { from, to }` | The chosen weeks. Presets give the same results as before. |
+| `resolveHorizon()` | Turns a preset or a range into a first week, a last week and a count. |
+| `LINKS` and `relationships()` | The six links, and one service's side of them. |
+| `src/regionShapes.js` | Three outlines, simplified once from Natural Earth public-domain data. The country grouping is a sample choice. |
+
 ## Limits
 
 - The weeks ahead are a projection. There is no history behind them, and the page says so.
@@ -89,6 +131,8 @@ Regions use the list in `supportOpsModel.js`. Added and borrowed people spread a
 - The model can't send a hire or a borrowed person to one region. That is the natural next step, because APAC is where the plan falls short.
 - The confidence check moves demand only. It does not test hours, cost or timing.
 - Support operations has no region view, so the desk's queues always cover all regions.
+- Service links don't pass a shortfall on. A pilot would need request records that show where the work came from.
+- A range can't run past one quarter.
 - The decision record is still to come.
 
 ## Boundaries kept
