@@ -85,8 +85,36 @@ async function walk(browser, width, theme) {
   await press(button('New release'));
   await press(button('Quarter'));
 
+  // Filters narrow every number, keep the plan, and leave the suggestion alone.
+  await press(button('Try this plan'));
+  assert.match(await text('.sl-verdict'), /week 11.*APAC would still have 123 h waiting/s);
+  await press(button('Show only APAC'));
+  assert.equal(await button('APAC').getAttribute('aria-pressed'), 'true');
+  assert.match(await text('.sl-verdict'), /leaves 123 h waiting in APAC.*Clears in week 11 when regions share work/s);
+  assert.match(await text('.sl-detail'), /2 people in APAC/);
+  await overflow('region');
+  await page.screenshot({ path: path.join(OUT, `${tag}-region.png`), fullPage: true });
+  await press(button('Platform'));
+  assert.equal(await page.locator('.sl-services tbody tr').count(), 1);
+  assert.match(await text('.sl-verdict'), /Integrations can keep up in APAC.*outside this view/s);
+  await overflow('area');
+  await press(button('See onboarding changes'));
+  assert.equal(await text('#sl-detail-heading'), 'Onboarding and training');
+  await press(button('Show everything'));
+  assert.equal(await page.locator('.sl-services tbody tr').count(), 5);
+
+  // Confidence and sources are stated, and nothing claims to be measured.
+  assert.match(await text('.sl-source'), /None is measured/);
+  assert.match(await text('.sl-trust'), /This could change.*71% and 87%.*210 h/s);
+  await press(page.getByText('Where these numbers come from', { exact: true }));
+  assert.equal(await page.locator('.sl-inputs tbody tr').count(), 4);
+  await overflow('sources');
+  await press(button('Clear changes'));
+  assert.match(await text('.sl-trust'), /The answer holds.*116% and 142%/s);
+
   // Drill down to Support operations and return with everything kept.
   await press(button('Try this plan'));
+  await press(button('EMEA'));
   await press(page.locator('#sl-service-desk .sl-pick'));
   assert.equal(await page.locator('.sl-queues li').count(), 5);
   await overflow('desk');
@@ -97,6 +125,7 @@ async function walk(browser, width, theme) {
   const desk = await text('.so-queues');
   await press(page.getByRole('button', { name: 'Back to Service leadership' }));
   assert.equal(await text('#sl-detail-heading'), 'Support desk');
+  assert.equal(await button('EMEA').getAttribute('aria-pressed'), 'true');
   assert.match(await measure('waiting'), /^0 h/);
   await press(button('Open Support operations'));
   assert.equal(await text('.so-queues'), desk);
