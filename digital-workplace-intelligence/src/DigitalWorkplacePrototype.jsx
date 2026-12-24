@@ -14,6 +14,9 @@ import CasePlan from "./views/CasePlan.jsx";
 import Evidence from "./views/Evidence.jsx";
 import Research from "./views/Research.jsx";
 import SupportOps from "./views/SupportOps.jsx";
+import ServiceLeadership from "./views/ServiceLeadership.jsx";
+import { availableStaff } from "./supportOpsModel.js";
+import { initialLeadershipState, SCENARIOS as LEADERSHIP_SCENARIOS } from "./serviceLeadershipModel.js";
 import { hashForRoute, routeFromHash } from "./navigation.js";
 import ShellProfile from "./ShellProfile.jsx";
 import { profileGreeting } from "./profileName.js";
@@ -27,7 +30,7 @@ import WorkPatternHelp from "./WorkPatternHelp.jsx";
 const NAV = [
   { stage: "Today", items: [{ id: "today" }] },
   { stage: "Sample workflow", items: [{ id: "caseplan" }, { id: "rooms" }, { id: "handoff" }, { id: "interop" }] },
-  { stage: "Operations", items: [{ id: "supportops" }] },
+  { stage: "Operations", items: [{ id: "leadership" }, { id: "supportops" }] },
   { stage: "BCG case study", items: [
     { id: "brief" }, { id: "research" }, { id: "workday" }, { id: "outcomes" },
     { id: "finder" }, { id: "support" }, { id: "waves" }, { id: "scorecard" },
@@ -51,6 +54,8 @@ export default function DigitalWorkplacePrototype() {
   const [days, setDays] = useState({});                    // one day record per group: confirmed steps, tool state, closed
   const [active, setActive] = useState(null);              // the spine step opened from the hub
   const [back, setBack] = useState(null);                  // the workspace an evidence link came from
+  const [leadership, setLeadership] = useState(initialLeadershipState);
+  const [supportOps, setSupportOps] = useState(() => ({ scenarioId: "release", staff: availableStaff("release"), actions: [] }));
   const [navOpen, setNavOpen] = useState(false);
   const [theme, setTheme] = useState(readTheme);
   const [profileName, setProfileName] = useState(RELATIONSHIP_CONTEXT.facilitator.name);
@@ -111,6 +116,11 @@ export default function DigitalWorkplacePrototype() {
     const hash = hashForRoute(next);
     try { if (window.location.hash !== hash) window.history.pushState(null, "", hash); } catch (e) { /* preview frames */ }
     window.scrollTo(0, 0);
+  };
+  const openSupportOps = () => {
+    const scenarioId = LEADERSHIP_SCENARIOS.find((s) => s.id === leadership.scenarioId).supportScenario;
+    setSupportOps((previous) => previous.scenarioId === scenarioId ? previous : { scenarioId, staff: availableStaff(scenarioId), actions: [] });
+    go("supportops", { back: "leadership" });
   };
   const openDemo = () => { didOpenNav.current = false; closeWelcome(); setDemoIndex(0); setDemoSkipped(false); setDemoMode("demo"); closeNav(); window.scrollTo(0, 0); };
   const exitDemo = () => { setDemoMode(null); go("today"); };
@@ -247,7 +257,8 @@ export default function DigitalWorkplacePrototype() {
           {!welcomeOpen && demoMode !== "demo" && view === "waves" && <Waves ctx={ctx} />}
           {!welcomeOpen && demoMode !== "demo" && view === "scorecard" && <Scorecard ctx={ctx} />}
           {!welcomeOpen && demoMode !== "demo" && view === "caseplan" && <CasePlan ctx={ctx} />}
-          {!welcomeOpen && demoMode !== "demo" && view === "supportops" && <SupportOps />}
+          {!welcomeOpen && demoMode !== "demo" && view === "leadership" && <ServiceLeadership state={leadership} setState={setLeadership} onOpenSupport={openSupportOps} />}
+          {!welcomeOpen && demoMode !== "demo" && view === "supportops" && <SupportOps state={supportOps} setState={setSupportOps} />}
           {!welcomeOpen && demoMode !== "demo" && p === "Evidence" && <Evidence ctx={ctx} tab={view} />}
         </main>
         <footer className="foot">{CASE_STUDY_VIEWS.has(view) ? AUTHOR.disclaimer : "Joonta is an AmaduTown product. This sample uses invented case records and synthetic portraits; no customer systems are connected."} Prepared by {AUTHOR.name}, {AUTHOR.date}.</footer>
