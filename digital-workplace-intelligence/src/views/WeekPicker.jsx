@@ -38,7 +38,9 @@ function WeekGrid({ from, to, onChange }) {
     grid.current.querySelector(`[data-week="${next}"]`).focus();
   };
   return <div className="sl-cal-weeks">
-    <p role="status">{first === null ? 'Pick the first week.' : `From week ${first}. Now pick the last week.`}</p>
+    {/* The dialog reads this line when it opens. After that, only the next step is announced. */}
+    <p id="sl-cal-help">{first === null && <><span className="sl-sr">{weeksText(from, to)} selected. </span>Pick the first week.</>}
+      <span role="status">{first !== null && `From week ${first}. Now pick the last week.`}</span></p>
     <table ref={grid} role="grid" aria-label="Weeks in the quarter" aria-multiselectable="true"><tbody>
       {MONTHS.map((weeks, i) => <tr key={weeks[0]}>
         <th scope="row">Month {i + 1}</th>
@@ -83,7 +85,7 @@ export default function WeekPicker({ horizonId, from, to, onChange }) {
       <span className="sl-cal-page" aria-hidden="true">{MONTHS.map((weeks) => <span key={weeks[0]}>{weeks.map((w) => <i key={w} data-on={(w >= from && w <= to) || undefined} />)}</span>)}</span>
       <span><span className="sl-sr">Looking ahead </span><b>{weeksText(from, to)}</b> <small>{preset ? preset.name : 'Chosen weeks'}</small></span>
     </button>
-    {open && <div className="sl-cal-panel" id="sl-cal-panel" role="dialog" aria-label="Choose the weeks to show">
+    {open && <div className="sl-cal-panel" id="sl-cal-panel" role="dialog" aria-label="Choose the weeks to show" aria-describedby="sl-cal-help">
       <div className="sl-cal-presets" role="group" aria-label="Quick choices">
         {HORIZONS.map((h) => <button key={h.id} type="button" aria-pressed={h.id === horizonId} onClick={() => choose({ horizonId: h.id })}><b>{h.name}</b> <small>{weeksText(1, h.weeks)}</small></button>)}
       </div>

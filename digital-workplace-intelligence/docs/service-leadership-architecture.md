@@ -91,7 +91,7 @@ This slice replaces the four rows of chips and adds two things a leader asked fo
 | Looking ahead | A small calendar page. The filled squares and the text beside it show the weeks in view. It opens a panel with three quick choices (This week, 4 weeks, Quarter) and the quarter's 13 weeks. Pick a first week, then a last week, in either order. |
 | Calendar layout | Weeks sit in months of 4, 4 and 5, the common planning quarter. The panel floats on a wide screen and opens in place at 760 px and below. |
 | Calendar behavior | Opening it changes nothing. The page updates once both weeks are picked. Escape, or a click or Tab elsewhere, drops a half-made choice. The weeks are an ARIA grid: arrows, Home, End, Enter and Space. |
-| Screen reader | Checked with Orca 46.1 and Chromium on Linux. It reads the range on the button, each month and week, the next step after a first pick, and the new range and answer once focus returns. Orca does not say which weeks are already selected, though the state is set. |
+| Screen reader | Checked with Orca 46.1 and Chromium on Linux. It reads the range on the button, and again as the calendar opens ("Weeks 5 to 9 selected"). It then reads each month and week, the next step after a first pick, and the new range and answer once focus returns. Orca doesn't repeat "selected" on each week, so the opening line carries it. |
 | Region | A small map with labeled radio buttons beside it. The radio buttons carry the meaning, so screen readers skip the map. Clicks in the sea count for the nearest region. |
 | Service area | A menu, because it has no geography. |
 | Scope line | Appears only when the view is narrowed, with "Show everything". |

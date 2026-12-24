@@ -99,6 +99,8 @@ async function walk(browser, width, theme) {
   assert.equal(await page.getByRole('dialog', { name: 'Choose the weeks to show' }).getByRole('gridcell').count(), 13);
   assert.equal(await page.getByRole('gridcell', { selected: true }).count(), 13);
   assert.equal(await focused(), 'Week 1');
+  const says = () => page.locator('#sl-cal-help').textContent();
+  assert.equal(await says(), 'Weeks 1 to 13 selected. Pick the first week.');
   await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('.sl-cal-panel').count(), 0);
@@ -124,6 +126,10 @@ async function walk(browser, width, theme) {
   assert.match(await text('.sl-trend figcaption'), /Weeks 5 to 9.*Week 9/s);
   await overflow('range');
   await page.screenshot({ path: path.join(OUT, `${tag}-range.png`), fullPage: true });
+
+  await press(calendar);
+  assert.equal(await says(), 'Weeks 5 to 9 selected. Pick the first week.');
+  await page.keyboard.press('Escape');
 
   // By pointer: either order works, one week is a range, and weeks that match a quick choice take its name.
   const pickWeeks = async (a, b) => { await calendar.click(); await week(a).click(); await week(b).click(); };
