@@ -9,6 +9,7 @@
 .sl-controls { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-start; }
 .sl-controls fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .sl-ctl-label { display: block; padding: 0; margin-bottom: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.sl-ctl-label .ico { margin-right: 6px; vertical-align: -2.5px; color: var(--accent); }
 .sl-seg > div:first-of-type { display: flex; background: var(--sunken); box-shadow: inset 0 0 0 1px var(--line); border-radius: 6px; padding: 3px; }
 .sl-seg > div:first-of-type label { flex: 1 1 auto; position: relative; }
 .sl-seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }

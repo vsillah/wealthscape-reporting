@@ -87,7 +87,7 @@ This slice replaces the four rows of chips and adds two things a leader asked fo
 
 | Part | Decision |
 | --- | --- |
-| Scenario and weeks | Two grouped switches on the left. They set the question. |
+| Scenario and weeks | Two grouped switches on the left. They set the question. One calendar icon beside "Looking ahead" marks the time control. |
 | Choose weeks | A fourth option beside the three presets. It opens two menus, first week and last week, in the space where the presets state their range. It is the same height either way. |
 | Region | A small map with labeled radio buttons beside it. The radio buttons carry the meaning, so screen readers skip the map. Clicks in the sea count for the nearest region. |
 | Service area | A menu, because it has no geography. |

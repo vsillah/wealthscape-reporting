@@ -1,13 +1,14 @@
 import React from 'react';
 import { AREAS, HORIZONS, LAST_WEEK, REGIONS, SCENARIOS } from '../serviceLeadershipModel.js';
+import { Icon } from '../ui.jsx';
 import { REGION_SHAPES } from '../regionShapes.js';
 
 const WEEKS = Array.from({ length: LAST_WEEK }, (_, i) => i + 1);
 // Clicks in the sea count for the nearest region, because the smaller islands are hard to hit.
 const SEA = [['amer', 0, 78], ['emea', 78, 44], ['apac', 122, 78]];
 
-function Segments({ label, name, value, onChange, options, children }) {
-  return <fieldset className="sl-seg"><legend className="sl-ctl-label">{label}</legend>
+function Segments({ label, icon, name, value, onChange, options, children }) {
+  return <fieldset className="sl-seg"><legend className="sl-ctl-label">{icon && <Icon k={icon} size={15} />}{label}</legend>
     <div>{options.map(([id, text]) => <label key={id}><input type="radio" name={`sl-${name}`} checked={value === id} onChange={() => onChange(id)} /><span>{text}</span></label>)}</div>
     {children}
   </fieldset>;
@@ -32,7 +33,7 @@ export default function LeadershipControls({ state, horizon, patch }) {
   const pickHorizon = (id) => patch(id === 'custom' ? { horizonId: id, range: { from, to } } : { horizonId: id });
   return <div className="sl-controls" role="group" aria-label="What the whole page shows">
     <Segments label="What’s happening" name="scenario" value={scenarioId} onChange={(id) => patch({ scenarioId: id })} options={SCENARIOS.map((s) => [s.id, s.name])} />
-    <Segments label="Looking ahead" name="horizon" value={horizonId} onChange={pickHorizon} options={[...HORIZONS.map((h) => [h.id, h.name]), ['custom', 'Choose weeks']]}>
+    <Segments label="Looking ahead" icon="date" name="horizon" value={horizonId} onChange={pickHorizon} options={[...HORIZONS.map((h) => [h.id, h.name]), ['custom', 'Choose weeks']]}>
       {horizonId === 'custom' ? <div className="sl-range" role="group" aria-label="Weeks to show">
         <label>From <select value={from} onChange={(e) => { const next = Number(e.target.value); patch({ range: { from: next, to: Math.max(next, to) } }); }}>{WEEKS.map((w) => <option key={w} value={w}>week {w}</option>)}</select></label>
         <label>to <select value={to} onChange={(e) => patch({ range: { from, to: Number(e.target.value) } })}>{WEEKS.filter((w) => w >= from).map((w) => <option key={w} value={w}>week {w}</option>)}</select></label>

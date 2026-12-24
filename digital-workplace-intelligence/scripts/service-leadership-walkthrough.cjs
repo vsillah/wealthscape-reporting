@@ -86,6 +86,10 @@ async function walk(browser, width, theme) {
   await press(radio('New release'), 'Space');
   await press(radio('Quarter'), 'Space');
 
+  // One calendar icon marks the time control. It is decoration, so the group keeps its plain name.
+  assert.equal(await page.locator('.sl-seg .ico').count(), 1);
+  assert.equal(await page.getByRole('group', { name: 'Looking ahead', exact: true }).locator('legend .ico[aria-hidden="true"]').count(), 1);
+
   // Any weeks in the quarter can be chosen. The range carries work in, and picking a later start pushes the end.
   await press(radio('Choose weeks'), 'Space');
   assert.match(await text('.sl-verdict'), /1,135 h/, 'switching to a range changes nothing until weeks are picked');
