@@ -27,7 +27,7 @@ export default function LeadershipControls({ state, horizon, patch }) {
   const { scenarioId, horizonId, areaId, regionId } = state;
   const region = REGIONS.find((r) => r.id === regionId);
   return <div className="sl-controls" role="group" aria-label="What the whole page shows">
-    <Segments label="What’s happening" name="scenario" value={scenarioId} onChange={(id) => patch({ scenarioId: id })} options={SCENARIOS.map((s) => [s.id, s.name])} />
+    <Segments label="Scenario" name="scenario" value={scenarioId} onChange={(id) => patch({ scenarioId: id })} options={SCENARIOS.map((s) => [s.id, s.name])} />
     <WeekPicker horizonId={horizonId} from={horizon.from} to={horizon.to} onChange={patch} />
     <div className="sl-scope">
       <label><span className="sl-ctl-label">Service area</span>

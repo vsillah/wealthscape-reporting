@@ -91,6 +91,10 @@ async function walk(browser, width, theme) {
   await press(radio('New release'), 'Space');
   await preset('Quarter');
 
+  // The scenario control is named plainly, because the answer already says what is happening.
+  assert.equal(await page.getByRole('group', { name: 'Scenario', exact: true }).getByRole('radio').count(), 2);
+  assert.equal(await page.getByText(/what.s happening/i).count(), 0);
+
   // The time control is a calendar. Opening it changes nothing, and Escape puts everything back.
   assert.equal(await page.getByRole('button', { name: 'Looking ahead Weeks 1 to 13 Quarter', exact: true }).getAttribute('aria-expanded'), 'false');
   assert.equal(await page.locator('.sl-cal-page i[data-on]').count(), 13);
