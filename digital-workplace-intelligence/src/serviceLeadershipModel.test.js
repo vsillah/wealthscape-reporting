@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { AREAS, ASSUMPTIONS, COMBINED_PLAN, HORIZONS, LEVERS, REGIONS, REGION_USERS, SCENARIOS, SERVICES, byRegion, demandRange, effectAt, inputBasis, recommendations, regionShare, serviceInputs, simulate, suggestPlan } from './serviceLeadershipModel.js';
+import { AREAS, ASSUMPTIONS, COMBINED_PLAN, HORIZONS, LAST_WEEK, LEVERS, LINKS, REGIONS, REGION_USERS, SCENARIOS, SERVICES, byRegion, demandRange, effectAt, inputBasis, recommendations, regionShare, relationships, serviceInputs, simulate, suggestPlan } from './serviceLeadershipModel.js';
 import { evaluate, ASSUMPTIONS as DESK } from './supportOpsModel.js';
 import { routeFromHash } from './navigation.js';
 const row = (result, id) => result.services.find((s) => s.id === id);
@@ -64,7 +64,7 @@ test('ranking changes from borrowing at four weeks to automation in a quarter', 
   assert.equal(recommendations({ scenarioId: 'normal' }).every((r) => r.removed === 0), true);
 });
 test('new view and model label sample data and name no employer or client', () => {
-  const text = ['./views/ServiceLeadership.jsx', './views/ServiceTrend.jsx', './serviceLeadershipModel.js'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
+  const text = ['./views/ServiceLeadership.jsx', './views/LeadershipControls.jsx', './views/ServiceLinks.jsx', './views/ServiceTrend.jsx', './regionShapes.js', './serviceLeadershipModel.js'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
   assert.match(text, /<Label>Sample data<\/Label>/);
   assert.doesNotMatch(text, /BCG|Fidelity|Wealthscape/i);
   assert.doesNotMatch(text, /fetch\(|localStorage|sessionStorage|https?:\/\//);
@@ -142,4 +142,54 @@ test('no input claims to be measured, and each names what a pilot would measure'
     assert.doesNotMatch(input.basis, /measured/i);
     assert.ok(input.pilot);
   }
+});
+
+test('a chosen range matches the preset that covers the same weeks', () => {
+  for (const horizon of HORIZONS) for (const selected of [[], COMBINED_PLAN]) {
+    const preset = simulate({ horizonId: horizon.id, selected });
+    const chosen = simulate({ horizonId: 'custom', range: { from: 1, to: horizon.weeks }, selected });
+    for (const key of ['weeks', 'services', 'kpi', 'clearWeek', 'warnings', 'cost']) assert.deepEqual(chosen[key], preset[key]);
+  }
+});
+test('a range that starts later is a window on the same run, with waiting work carried in', () => {
+  const quarter = simulate({ selected: COMBINED_PLAN });
+  const later = simulate({ selected: COMBINED_PLAN, horizonId: 'custom', range: { from: 5, to: 9 } });
+  assert.deepEqual(later.weeks, quarter.weeks.slice(4, 9));
+  assert.ok(later.weeks[0].waiting > 0);
+  near(later.kpi.demand, quarter.weeks.slice(4, 9).reduce((n, w) => n + w.demand, 0) / 5);
+  const end = simulate({ selected: COMBINED_PLAN, horizonId: 'custom', range: { from: 12, to: 13 } });
+  assert.equal(end.clearWeek, 11);
+  assert.ok(Object.values(end.kpi).every(Number.isFinite));
+  // Automation runs in every week shown, so its full monthly cost counts.
+  assert.equal(Math.round(end.cost.monthlyAdded), 1500);
+});
+test('the suggested plan follows the last week and ignores the first', () => {
+  for (let to = 1; to <= LAST_WEEK; to += 1) {
+    const plan = suggestPlan({ horizonId: 'custom', range: { from: 1, to } });
+    assert.deepEqual(plan.warnings, []);
+    assert.deepEqual(suggestPlan({ horizonId: 'custom', range: { from: to, to } }), plan);
+  }
+  assert.deepEqual(suggestPlan({ horizonId: 'custom', range: { from: 6, to: LAST_WEEK } }), suggestPlan());
+});
+test('a range outside the quarter, or back to front, is refused', () => {
+  for (const range of [undefined, { from: 0, to: 4 }, { from: 5, to: 4 }, { from: 1, to: LAST_WEEK + 1 }, { from: 1.5, to: 3 }]) assert.throws(() => simulate({ horizonId: 'custom', range }));
+});
+test('links join real services, connect all five, and only the shared team moves hours', () => {
+  const ids = SERVICES.map((s) => s.id);
+  for (const link of LINKS) { assert.ok(ids.includes(link.from) && ids.includes(link.to) && link.from !== link.to); assert.ok(link.why); }
+  for (const id of ids) assert.ok(LINKS.some((l) => l.from === id || l.to === id));
+  assert.deepEqual(LINKS.filter((l) => l.modeled).map((l) => [l.from, l.to]), [['onsite', 'onboarding']]);
+  const before = simulate();
+  for (const lever of LEVERS) for (const s of simulate({ selected: [lever.id] }).services) {
+    if (s.id !== 'onboarding' && s.id !== lever.donor) assert.deepEqual(s, row(before, s.id));
+  }
+});
+test('relationships show the hours a neighbor can take before its limit', () => {
+  const result = simulate({ selected: COMBINED_PLAN });
+  const { reliesOn, affects } = relationships(result, 'onboarding');
+  assert.deepEqual(reliesOn.map((l) => l.other), ['integrations', 'onsite', 'review']);
+  assert.deepEqual(affects.map((l) => l.other), ['desk']);
+  const desk = row(result, 'desk');
+  near(affects[0].room, desk.capacity * ASSUMPTIONS.loadLimit - desk.demand);
+  assert.ok(relationships(simulate(), 'desk').reliesOn[0].room < 0);
 });

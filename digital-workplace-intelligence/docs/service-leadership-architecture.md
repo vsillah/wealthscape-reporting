@@ -81,6 +81,45 @@ This slice adds four things and moves nothing.
 
 Regions use the list in `supportOpsModel.js`. Added and borrowed people spread across regions in line with the team.
 
+## Controls, week range and service links
+
+This slice replaces the four rows of chips and adds two things a leader asked for.
+
+| Part | Decision |
+| --- | --- |
+| Scenario and weeks | Two grouped switches on the left. They set the question. |
+| Choose weeks | A fourth option beside the three presets. It opens two menus, first week and last week, in the space where the presets state their range. It is the same height either way. |
+| Region | A small map with labeled radio buttons beside it. The radio buttons carry the meaning, so screen readers skip the map. Clicks in the sea count for the nearest region. |
+| Service area | A menu, because it has no geography. |
+| Scope line | Appears only when the view is narrowed, with "Show everything". |
+| How the services connect | Under the service list. A map of all five, then the chosen service in words: what affects it, what it affects, and the hours each neighbor can still take. |
+
+**Week range.** Every run still starts in week 1. A later first week shows part of the same run, so work already waiting is carried in. The range stops at week 13, because a scenario describes one quarter of demand. The page uses week numbers, because the sample has no calendar dates.
+
+**Suggested plan.** Changes start now, so the plan depends only on the last week. A short range can favor a costly plan. Ending in week 9 brings in all five changes, while the full quarter needs three and clears in week 11. The page says when the two differ.
+
+**Service links.** A dependency map fits better than a straight value chain, because review feeds back into training and on-site support lends people. There are three kinds: limits, sends work, and makes easier.
+
+| From | To | Kind | Moves hours? |
+| --- | --- | --- | --- |
+| Integrations | Onboarding and training | Limits | No |
+| Onboarding and training | Support desk | Sends work | No |
+| On-site room support | Onboarding and training | Limits | Yes, through borrowing |
+| Support desk | Report review | Sends work | No |
+| On-site room support | Report review | Makes easier | No |
+| Report review | Onboarding and training | Makes easier | No |
+
+The links are judgments made for the sample. They carry no rate, because an invented rate would look like a finding. The spare hours beside each one do come from the model.
+
+### Data model changes
+
+| Change | What it holds |
+| --- | --- |
+| `horizonId: 'custom'` with `range: { from, to }` | The chosen weeks. Presets give the same results as before. |
+| `resolveHorizon()` | Turns a preset or a range into a first week, a last week and a count. |
+| `LINKS` and `relationships()` | The six links, and one service's side of them. |
+| `src/regionShapes.js` | Three outlines, simplified once from Natural Earth public-domain data. The country grouping is a sample choice. |
+
 ## Limits
 
 - The weeks ahead are a projection. There is no history behind them, and the page says so.
@@ -89,6 +128,8 @@ Regions use the list in `supportOpsModel.js`. Added and borrowed people spread a
 - The model can't send a hire or a borrowed person to one region. That is the natural next step, because APAC is where the plan falls short.
 - The confidence check moves demand only. It does not test hours, cost or timing.
 - Support operations has no region view, so the desk's queues always cover all regions.
+- Service links don't pass a shortfall on. A pilot would need request records that show where the work came from.
+- A range can't run past one quarter.
 - The decision record is still to come.
 
 ## Boundaries kept
