@@ -455,11 +455,11 @@ svg.matrix { width: 100%; height: auto; display: block; }
 @media (max-width: 640px) {
   .today-lifecycle { padding: 12px 14px 0; }
   .today-lifecycle-heading .muted { display: none; }
-  .today-lifecycle-visual { --panel-slant: 24px; display: flex; height: 560px; margin: 10px -14px 0; flex-direction: column; }
-  .today-lifecycle-panel { position: relative; top: auto; left: 0 !important; width: 100% !important; height: auto; overflow: visible; container-type: size; flex: .9 1 0; clip-path: none; }
+  .today-lifecycle-visual { --panel-slant: 20px; --panel-gap: 2px; display: flex; height: 560px; margin: 10px -14px 0; flex-direction: column; }
+  .today-lifecycle-panel { position: relative; top: auto; left: 0 !important; width: 100% !important; height: auto; min-height: 0; overflow: visible; flex: .9 1 0; clip-path: none; }
   .today-lifecycle-panel.is-prepare, .today-lifecycle-panel.is-meet, .today-lifecycle-panel.is-report, .today-lifecycle-panel.is-next { clip-path: none; }
-  .today-lifecycle-panel-surface { --panel-slant: 15.6cqh; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--panel-slant)), 0 100%); }
-  .today-lifecycle-panel + .today-lifecycle-panel { margin-left: 0; margin-top: -18px; }
+  .today-lifecycle-panel-surface { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--panel-slant)), 0 100%); }
+  .today-lifecycle-panel + .today-lifecycle-panel { margin-left: 0; margin-top: calc(var(--panel-gap) - var(--panel-slant)); }
   .today-lifecycle-panel.is-active { flex: 1.75 1 0; }
   .today-lifecycle-panel.is-prepare .today-lifecycle-panel-surface { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--panel-slant)), 0 100%); }
   .today-lifecycle-panel.is-meet .today-lifecycle-panel-surface, .today-lifecycle-panel.is-report .today-lifecycle-panel-surface { clip-path: polygon(0 var(--panel-slant), 100% 0, 100% calc(100% - var(--panel-slant)), 0 100%); }
