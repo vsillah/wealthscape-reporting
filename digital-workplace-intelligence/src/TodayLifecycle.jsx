@@ -3,38 +3,25 @@ import { RELATIONSHIP_CONTEXT } from "./data.js";
 import { Icon } from "./ui.jsx";
 
 const { meeting, nextMeeting, lastContact } = RELATIONSHIP_CONTEXT;
-const DEFAULT_LAYOUT = {
-  prepare: { left: "0%", width: "34%" },
-  meet: { left: "23%", width: "33%" },
-  report: { left: "47%", width: "32%" },
-  next: { left: "71%", width: "29%" },
-};
-const ACTIVE_LAYOUTS = {
-  prepare: {
-    prepare: { left: "0%", width: "50%" },
-    meet: { left: "43%", width: "24%" },
-    report: { left: "64%", width: "22%" },
-    next: { left: "82%", width: "18%" },
-  },
-  meet: {
-    prepare: { left: "0%", width: "25%" },
-    meet: { left: "18%", width: "50%" },
-    report: { left: "62%", width: "22%" },
-    next: { left: "81%", width: "19%" },
-  },
-  report: {
-    prepare: { left: "0%", width: "22%" },
-    meet: { left: "17%", width: "30%" },
-    report: { left: "40%", width: "50%" },
-    next: { left: "81%", width: "19%" },
-  },
-  next: {
-    prepare: { left: "0%", width: "22%" },
-    meet: { left: "17%", width: "30%" },
-    report: { left: "39%", width: "35%" },
-    next: { left: "62%", width: "38%" },
-  },
-};
+const STAGE_IDS = ["prepare", "meet", "report", "next"];
+const OPEN_SHARE = 0.46;
+
+// Each panel overlaps the next by exactly one slant, so the diagonals meet at
+// any width and an open panel never covers its neighbor's icon or label.
+function panelLayout(activeId) {
+  const restShare = activeId ? (1 - OPEN_SHARE) / (STAGE_IDS.length - 1) : 1 / STAGE_IDS.length;
+  let start = 0;
+  return Object.fromEntries(STAGE_IDS.map((id) => {
+    const share = id === activeId ? OPEN_SHARE : restShare;
+    const panel = {
+      left: `calc((100% - var(--panel-slant)) * ${start.toFixed(4)})`,
+      width: `calc((100% - var(--panel-slant)) * ${share.toFixed(4)} + var(--panel-slant))`,
+    };
+    start += share;
+    return [id, panel];
+  }));
+}
+
 const STAGES = [
   { id: "prepare", label: "Prepare", icon: "setup", detail: nextMeeting.readiness, context: "Check the room, people, and agenda before anyone joins.", destination: "Room readiness", view: nextMeeting.view, image: "/assets/kickoff/room-readiness.webp" },
   { id: "meet", label: "Meet", icon: "transcript", detail: meeting.transcript, context: "Keep the conversation and its source record together while the work is fresh.", destination: "Meeting record", view: lastContact.view },
@@ -53,7 +40,7 @@ export default function TodayLifecycle({ go, onReport }) {
     return () => document.removeEventListener("visibilitychange", syncVisibility);
   }, []);
 
-  const layout = activeStage ? ACTIVE_LAYOUTS[activeStage] : DEFAULT_LAYOUT;
+  const layout = panelLayout(activeStage);
 
   return <section className={`today-lifecycle${paused ? " is-paused" : ""}`} aria-label="Project Meridian workflow">
     <div className="today-lifecycle-heading"><span className="cap-l">Project Meridian · connected workday</span><span className="muted">One case thread, four views</span></div>
@@ -82,8 +69,7 @@ export default function TodayLifecycle({ go, onReport }) {
       </div>)}
       {BOUNDARIES.map(({ id, previous }) => {
         const owner = activeStage === previous ? previous : id;
-        const edgeLeft = activeStage === previous ? `calc(${layout[owner].left} + ${layout[owner].width} - var(--panel-slant))` : layout[owner].left;
-        return <span className={`today-lifecycle-edge today-lifecycle-edge-${id}${activeStage === owner ? " is-active" : ""}`} aria-hidden="true" key={`edge-${id}`} style={{ "--edge-left": edgeLeft }} />;
+        return <span className={`today-lifecycle-edge today-lifecycle-edge-${id}${activeStage === owner ? " is-active" : ""}`} aria-hidden="true" key={`edge-${id}`} style={{ "--edge-left": layout[id].left }} />;
       })}
       <span className={`today-lifecycle-edge today-lifecycle-edge-next-outer${activeStage === "next" ? " is-active" : ""}`} aria-hidden="true" style={{ "--panel-left": layout.next.left, "--panel-width": layout.next.width }} />
     </nav>

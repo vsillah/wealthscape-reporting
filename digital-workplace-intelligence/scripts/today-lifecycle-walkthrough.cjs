@@ -91,7 +91,19 @@ async function run() {
       assert.ok(Math.max(...angles) - Math.min(...angles) < .08, `${tag}: ${label} keeps one fixed diagonal angle across all panels`);
       const activeGeometry = await flow.locator('.today-lifecycle-panel').evaluateAll((nodes) => nodes.map((node) => { const rect = node.getBoundingClientRect(); return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }; }));
       assert.ok(activeGeometry.every((panel, index) => index === 0 || (activeGeometry[index - 1].right > panel.left && activeGeometry[index - 1].bottom > panel.top)), `${tag}: ${label} preserves panel overlap`);
-      if (page.viewportSize().width <= 640) {
+      const covered = await flow.locator('.today-lifecycle-panel').evaluateAll((nodes) => nodes.flatMap((node) => ['.today-lifecycle-icon', '.today-lifecycle-label strong', '.today-lifecycle-label small'].filter((selector) => {
+        const range = document.createRange();
+        range.selectNodeContents(node.querySelector(selector));
+        const rect = range.getBoundingClientRect();
+        const y = (rect.top + rect.bottom) / 2;
+        return y > 0 && y < window.innerHeight && [rect.left + 1, rect.right - 1].some((x) => document.elementFromPoint(x, y)?.closest('.today-lifecycle-panel') !== node);
+      }).map((selector) => `${node.dataset.lifecycleStep} ${selector}`)));
+      assert.deepEqual(covered, [], `${tag}: opening ${label} leaves every icon and label uncovered`);
+      if (page.viewportSize().width > 640) {
+        const slant = await flow.locator('.today-lifecycle-panel').last().evaluate((node) => Math.max(...[...getComputedStyle(node).clipPath.matchAll(/([0-9.]+)px/g)].map((match) => Number(match[1]))));
+        const seams = activeGeometry.slice(1).map((panel, index) => slant - (activeGeometry[index].right - panel.left));
+        assert.ok(seams.every((seam) => Math.abs(seam) < 1), `${tag}: ${label} keeps panel edges flush, got ${seams.join(', ')}`);
+      } else {
         const slant = await flow.locator('.today-lifecycle-visual').evaluate((node) => parseFloat(getComputedStyle(node).getPropertyValue('--panel-slant')));
         const gaps = activeGeometry.slice(1).map((panel, index) => slant - (activeGeometry[index].bottom - panel.top));
         assert.ok(gaps.every((gap) => gap >= 0 && gap <= 3), `${tag}: ${label} leaves only a thin line between panels, got ${gaps.join(', ')}`);
