@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { ACTIONS, ASSUMPTIONS, LIMITS, QUEUES, REGIONS, SCENARIOS, availableStaff, evaluate, overLimit, rebalance, recommended } from "../supportOpsModel.js";
 import { Filter, Icon, Info, Label, Status, WsHead } from "../ui.jsx";
 import "./SupportOps.css";
@@ -59,10 +59,10 @@ function Queue({ q, canAdd, onMove }) {
 
 const same = (a, b) => QUEUES.every((q) => a[q.id] === b[q.id]);
 
-export default function SupportOps() {
-  const [scenarioId, setScenarioId] = useState("release");
-  const [staff, setStaff] = useState(() => availableStaff("release"));
-  const [actions, setActions] = useState([]);
+export default function SupportOps({ state, setState }) {
+  const { scenarioId, staff, actions } = state;
+  const setStaff = (value) => setState((previous) => ({ ...previous, staff: typeof value === "function" ? value(previous.staff) : value }));
+  const setActions = (value) => setState((previous) => ({ ...previous, actions: typeof value === "function" ? value(previous.actions) : value }));
   const scenario = SCENARIOS.find((s) => s.id === scenarioId);
   const start = availableStaff(scenarioId);
   const before = evaluate(scenarioId);
@@ -76,7 +76,7 @@ export default function SupportOps() {
   const red = KPIS.filter((k) => overLimit(k.key, now.kpi[k.key]));
   const crowded = now.queues.filter((q) => q.load > LIMITS.load);
 
-  const pick = (id) => { setScenarioId(id); setStaff(availableStaff(id)); setActions([]); };
+  const pick = (id) => setState({ scenarioId: id, staff: availableStaff(id), actions: [] });
   const reset = () => { setStaff(start); setActions([]); };
   const move = (id, by) => setStaff((s) => ({ ...s, [id]: s[id] + by }));
   const toggle = (id) => setActions((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]));
