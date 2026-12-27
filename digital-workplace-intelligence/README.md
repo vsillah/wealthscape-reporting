@@ -132,6 +132,7 @@ each blocked question and each feed's next step.
 | Act | Tools (`#finder`, `#rooms`, `#handoff`, `#support`) | Uses the tool finder, room readiness, case handoff and support in flow | Each tool's three measure tiles |
 | Plan | Wave planner (`#waves`) | Picks a group, applies its recommended sequence | Needs met per outcome and group, wave status |
 | Plan | Scorecard (`#scorecard`) | Loads or edits the plan | Experience, productivity, resilience and group lenses; cost to serve is blocked on run-cost data |
+| Operations | Support operations (`#supportops`) | Picks a scenario, moves people between queues, chooses what to fix, fund or stop | Six service measures, load per queue, satisfaction by region. See [the brief](docs/support-operations-brief.md) |
 | Review | Evidence (`#claims`, `#sources`, `#questions`, `#gates`) | Filters, searches and pages the claim ledger; reviews sources, blocked questions and decision gates | Ledger rows; links back to the workspaces that use a claim |
 
 The investment plan is one shared state: a move applied in Workday or a tool shows up

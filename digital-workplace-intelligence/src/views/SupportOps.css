@@ -1,0 +1,65 @@
+.so h2 { font-size: 15px; font-weight: 650; }
+.so .sec-head h2 { display: flex; align-items: center; gap: 4px; }
+
+.so-brief { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 24px; }
+.so-brief p { margin-top: 6px; color: var(--ink-2); }
+.so-call { border-left: 1px solid var(--line); padding-left: 24px; }
+.so-call ul { margin: 8px 0 12px; padding-left: 18px; }
+
+.so-verdict { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; }
+.so-verdict .ico { flex: none; margin-top: 3px; }
+
+.so-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.so-kpi { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 3px; padding: 14px; min-width: 0; }
+.so-kpi.over { border-color: var(--bad); }
+.so-kpi-name { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; font-weight: 600; font-size: 13px; line-height: 1.3; min-height: 34px; }
+.so-kpi-value { font-size: 28px; font-weight: 680; letter-spacing: -.03em; line-height: 1.15; }
+.so-kpi-per, .so-kpi-note { color: var(--ink-3); font-size: 12px; }
+.so-kpi-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 10px; font-size: 12px; color: var(--ink-2); }
+.so-kpi-foot .st-chip { gap: 4px; }
+.so-kpi-note { margin-top: 6px; min-height: 18px; }
+
+.so-work { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr); gap: 20px; align-items: start; }
+.so-queues, .so-actions { list-style: none; margin: 0; padding: 0; }
+.so-queue { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(190px, 1.3fr) auto; gap: 8px 20px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.so-queue-name { display: grid; }
+.so-queue-name span, .so-wait { font-size: 12px; color: var(--ink-3); }
+.so-load { display: grid; grid-template-columns: minmax(0, 1fr) 62px; gap: 2px 10px; align-items: center; }
+.so-load-value { display: inline-flex; gap: 4px; align-items: center; justify-content: flex-end; }
+.so-load-value .ico { color: var(--bad); }
+.so-wait { grid-column: 1; }
+.so-bar { position: relative; height: 10px; background: var(--sunken); }
+.so-bar i { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; transition: width .2s; }
+.so-bar i.over { background: var(--bad); }
+.so-bar span { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); box-shadow: 0 0 0 1px var(--surface); }
+.so-staff { display: flex; align-items: center; gap: 8px; }
+.so-staff > span { min-width: 84px; text-align: center; font-size: 13px; }
+.so-staff small { display: block; color: var(--ink-3); font-size: 11.5px; }
+.so-staff .btn { min-width: 34px; justify-content: center; font-size: 15px; }
+.so-actions { margin-top: 10px; }
+.so-actions li { border-top: 1px solid var(--line); }
+.so-actions label { display: flex; gap: 10px; padding: 12px 0; cursor: pointer; align-items: flex-start; }
+.so-actions input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--accent); flex: none; }
+.so-actions small { display: block; color: var(--ink-2); font-size: 12.5px; margin-top: 2px; }
+.so-none { margin-top: 8px; }
+
+.so-regions th:not(:first-child), .so-regions td:not(:first-child) { width: 20%; }
+.so-low { display: inline-flex; align-items: center; gap: 5px; color: var(--bad); font-weight: 650; }
+.so-notes { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 6px; color: var(--ink-2); }
+
+@media (max-width: 1180px) { .so-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .so-kpi-name { min-height: 0; } }
+@media (max-width: 900px) {
+  .so-brief, .so-work { grid-template-columns: minmax(0, 1fr); }
+  .so-brief { gap: 16px; }
+  .so-call { border-left: 0; border-top: 1px solid var(--line); padding: 16px 0 0; }
+}
+@media (max-width: 640px) {
+  .so-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .so-queue { grid-template-columns: minmax(0, 1fr); }
+  .so-staff { justify-content: space-between; }
+  .so-staff .btn { min-width: 44px; min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .so-bar i { transition: none; } }
+
+/* The shared light theme gives page labels a white ink. Restore a readable one on this page only. */
+.so .crumb { color: var(--ink-3); }
